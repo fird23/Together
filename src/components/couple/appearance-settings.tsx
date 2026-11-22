@@ -18,7 +18,6 @@ const modes: { id: ModePreference; label: string; icon: LucideIcon }[] = [
 export function AppearanceSettings() {
   const { theme, mode, resolved, setTheme, setMode } = useTheme();
   const { on: patterns, setOn: setPatterns } = usePatterns();
-
   return (
     <div className="space-y-7">
       <fieldset>
@@ -65,8 +64,9 @@ export function AppearanceSettings() {
                   )}
                 >
                   {/* Превью красится своей темой: атрибуты data-* на самом элементе подключают её цвета */}
-                  <span data-theme={item.id} data-mode={resolved} className="block rounded-control bg-milk p-2.5">
-                    <span className="block rounded-lg bg-paper p-2.5 shadow-soft ring-1 ring-sand-200">
+                  <span data-theme={item.id} data-mode={resolved} className="theme-preview relative block overflow-hidden rounded-control bg-milk p-2.5">
+                    <span aria-hidden="true" className="theme-pattern-preview" />
+                    <span className="relative z-10 block rounded-lg bg-paper/90 p-2.5 shadow-soft ring-1 ring-sand-200 backdrop-blur-[1px]">
                       <span className="flex gap-1.5">
                         <i className="size-3.5 rounded-full bg-accent-600" />
                         <i className="size-3.5 rounded-full bg-accent-300" />

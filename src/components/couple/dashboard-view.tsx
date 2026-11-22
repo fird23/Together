@@ -10,6 +10,7 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 import { CoupleHero } from "@/components/couple/couple-hero";
 import { CalendarPreview } from "@/components/couple/calendar-preview";
 import { WishlistView } from "@/components/wishlist/wishlist-view";
+import { SavingsView } from "@/components/savings/savings-view";
 import { HabitsView } from "@/components/habits/habits-view";
 import { MoodSelector } from "@/components/mood/mood-selector";
 import { InviteManager } from "@/components/couple/invite-manager";
@@ -72,6 +73,7 @@ export function DashboardView() {
     gratitude: { eyebrow: "МАЛЕНЬКИЕ СЛОВА ВАЖНЫ", title: "Благодарности", hint: "Одна строка в день", className: "dashboard-gratitude-section", feature: "gratitude", node: <GratitudeCard /> },
     album: { eyebrow: "ОБЩИЕ МОМЕНТЫ", title: "Фотоальбом", hint: "Ваши фотографии на двоих", className: "dashboard-album-section", feature: "album", node: <AlbumPreview /> },
     memories: { eyebrow: "ЧТО БЫЛО В ЭТОТ ДЕНЬ", title: "Воспоминания", hint: "Месяц, полгода, год назад", className: "dashboard-memories-section", feature: "memories", node: <MemoriesCard /> },
+    savings: { eyebrow: "ОТКЛАДЫВАЕМ НА МЕЧТЫ", title: "Копилка", hint: "Общие и личные цели", className: "dashboard-savings-section", feature: "savings", node: <SavingsView /> },
     weekly: { eyebrow: "ЗА ПОСЛЕДНИЕ 7 ДНЕЙ", title: "Итоги недели", hint: "Как прошла неделя у вас обоих", className: "dashboard-weekly-section", feature: "weekly", node: <WeeklySummary editing={editing} /> },
   };
   const visible = layout.order.filter((id) => !blocks[id].feature || featureOn(couple, blocks[id].feature));
@@ -83,7 +85,6 @@ export function DashboardView() {
         <div>
           <p className="eyebrow"><Heart size={13} fill="currentColor" /> ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</p>
           <h1 className="font-serif">Привет, {profile.display_name}</h1>
-          <p>{todayLabel}. Здесь всё, что помогает вам быть ближе.</p>
         </div>
         <div className="welcome-mark" aria-hidden="true"><span>t</span><i>ogether</i></div>
       </header>

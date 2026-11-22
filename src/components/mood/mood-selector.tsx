@@ -6,6 +6,7 @@ import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { loadMoodsForDay, saveMood } from "@/services/moods";
 import { MOOD_GROUPS, defaultMood, moodOf, moodsOfGroup, type MoodGroup } from "@/lib/moods";
+import { getDefaultMoodId } from "@/lib/mood-preference";
 import { MoodIcon } from "@/components/mood/mood-icons";
 import { useRealtime } from "@/hooks/use-realtime";
 import type { MoodRow as Mood } from "@/services/moods";
@@ -94,7 +95,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
     if (hold.current?.fired) { hold.current.fired = false; return; } // это было удержание, а не нажатие
     const current = moodOf(selected);
     if (current?.group === group) { setOpenGroup(openGroup === group ? null : group); return; } // повторное нажатие: выбрать точнее
-    setSelected(defaultMood(group).id);
+    setSelected(getDefaultMoodId(group));
     setOpenGroup(null);
   }
   const pick = (id: string) => { setSelected(id); setOpenGroup(null); };

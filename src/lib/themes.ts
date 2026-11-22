@@ -7,7 +7,7 @@ export const THEMES = [
     "id": "hydrangea",
     "name": "Гортензия",
     "bg": {
-      "light": "#F7F5EC",
+      "light": "#F4F1E7",
       "dark": "#12152A"
     }
   },
@@ -15,7 +15,7 @@ export const THEMES = [
     "id": "rose",
     "name": "Роза",
     "bg": {
-      "light": "#FBF7F2",
+      "light": "#F8ECEB",
       "dark": "#1B1417"
     }
   },
@@ -23,7 +23,7 @@ export const THEMES = [
     "id": "sage",
     "name": "Шалфей",
     "bg": {
-      "light": "#F4F6F1",
+      "light": "#EEF1E7",
       "dark": "#101713"
     }
   },
@@ -31,7 +31,7 @@ export const THEMES = [
     "id": "sunset",
     "name": "Закат",
     "bg": {
-      "light": "#FBF5EE",
+      "light": "#F8EDE2",
       "dark": "#1A1310"
     }
   },
@@ -39,7 +39,7 @@ export const THEMES = [
     "id": "ocean",
     "name": "Океан",
     "bg": {
-      "light": "#F1F7F8",
+      "light": "#EAF3F4",
       "dark": "#0B171A"
     }
   },
@@ -47,33 +47,27 @@ export const THEMES = [
     "id": "lavender",
     "name": "Лаванда",
     "bg": {
-      "light": "#F6F2FA",
+      "light": "#F1EBF7",
       "dark": "#171321"
     }
   },
   {
-    "id": "newyear",
-    "name": "Новый год ❄",
+    "id": "midnight",
+    "name": "Полночь",
     "bg": {
-      "light": "#F2F6FB",
-      "dark": "#0B1426"
+      "light": "#E9EDF5",
+      "dark": "#101827"
     }
   },
   {
-    "id": "halloween",
-    "name": "Хэллоуин 🎃",
-    "bg": {
-      "light": "#FBF4EA",
-      "dark": "#120D1A"
-    }
+    "id": "coffee",
+    "name": "Кофейня",
+    "bg": { "light": "#F2E7D8", "dark": "#211914" }
   },
   {
-    "id": "birthday",
-    "name": "День рождения 🎂",
-    "bg": {
-      "light": "#FFF8F0",
-      "dark": "#1D1020"
-    }
+    "id": "aurora",
+    "name": "Северное сияние",
+    "bg": { "light": "#E7F2EF", "dark": "#101C27" }
   }
 ] as const;
 

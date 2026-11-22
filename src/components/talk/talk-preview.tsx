@@ -11,6 +11,7 @@ import { listTalk } from "@/services/talk";
 import { cn } from "@/utils/cn";
 import type { TalkKind, TalkReply, TalkThread } from "@/types";
 import { useLoad } from "@/hooks/use-load";
+import { readTalkActivity, threadNeedsReply } from "@/lib/talk-read";
 
 const KIND_LABEL: Record<TalkKind, string> = { complain: "Обидки", say: "Сказать", ask: "Спросить", suggest: "Предложить" };
 const LIMIT = 3;
@@ -33,12 +34,9 @@ export function TalkPreview() {
   if (!couple || !profile) return null;
   const partnerName = partner?.display_name ?? "Партнёр";
   const open = (data?.threads ?? []).filter((t) => !t.resolved);
-  // Ждёт ответа от вас: последнее слово в обращении не ваше.
-  const lastAuthor = (t: TalkThread) => {
-    const replies = (data?.replies ?? []).filter((r) => r.thread_id === t.id);
-    return replies.length ? replies[replies.length - 1].author_id : t.author_id;
-  };
-  const waiting = open.filter((t) => lastAuthor(t) !== profile.id);
+  // В «Ждут ответа» попадают только новые входящие сообщения, которые ещё не открывали.
+  const seen = typeof window === "undefined" ? {} : readTalkActivity(couple.id, profile.id);
+  const waiting = open.filter((t) => threadNeedsReply(t, data?.replies ?? [], profile.id, seen));
   const shown = [...waiting, ...open.filter((t) => !waiting.includes(t))].slice(0, LIMIT);
 
   return (
@@ -62,7 +60,7 @@ export function TalkPreview() {
                 <Link href="/talk" className={cn(needsMe && "needs-me")}>
                   <span className="dash-talk-kind">{KIND_LABEL[t.kind]}<em>{mine ? "Вы" : partnerName}</em></span>
                   <span className="dash-talk-body">{t.body}</span>
-                  <span className="dash-talk-state">{needsMe ? "Ждёт вашего ответа" : "Идёт разговор"}</span>
+                  <span className="dash-talk-state">{needsMe ? "Ждёт вашего ответа" : "Открыто · просмотрено"}</span>
                 </Link>
               </li>
             );

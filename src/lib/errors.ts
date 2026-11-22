@@ -53,5 +53,9 @@ export function dbError(error: LikeError): AppError {
   if (message.toLowerCase().includes("failed to fetch")) {
     return new AppError("Нет соединения с сервером. Проверьте интернет и повторите.");
   }
+  // Лимит названия дела в базе: комментарий и подпункты хранятся внутри названия (миграция 038 расширяет лимит)
+  if (message.includes("todos_title_check")) {
+    return new AppError("Дело с комментарием и подпунктами не поместилось. Обновите базу миграцией 038_todos_title_limit.sql или сократите текст.");
+  }
   return new AppError(GENERIC_ERROR);
 }

@@ -10,6 +10,7 @@ import { useRealtime } from "@/hooks/use-realtime";
 import { GENERIC_ERROR } from "@/lib/errors";
 import { addTodo, listTodos, setTodoDone } from "@/services/todos";
 import { addDays, todayISO } from "@/utils/days";
+import { parseTodoTitle } from "@/utils/todo-title";
 import { cn } from "@/utils/cn";
 import { colorHex } from "@/utils/calendar";
 import type { Todo } from "@/types";
@@ -75,7 +76,15 @@ export function TodosPreview() {
               <li key={t.id}>
                 <button type="button" onClick={() => complete(t)} className="hb-check" aria-label={`Готово: ${t.title}`}><Check size={14} className="opacity-0" /></button>
                 {t.color && <i className="dash-todo-dot" style={{ background: colorHex(t.color) }} aria-hidden="true" />}
-                <span className="dash-todo-title">{t.title}</span>
+                <span className="dash-todo-title">
+                  <strong>{parseTodoTitle(t.title).cleanTitle}</strong>
+                  {(parseTodoTitle(t.title).comment || parseTodoTitle(t.title).subtasks.length > 0) && (
+                    <small className="dash-todo-details">
+                      {parseTodoTitle(t.title).comment && <span>Комментарий: {parseTodoTitle(t.title).comment}</span>}
+                      {parseTodoTitle(t.title).subtasks.length > 0 && <span>{parseTodoTitle(t.title).subtasks.filter((item) => item.done).length}/{parseTodoTitle(t.title).subtasks.length} подпунктов</span>}
+                    </small>
+                  )}
+                </span>
                 <span className="dash-todo-meta">
                   <em>{who(t.assignee_id)}</em>
                   {t.due_day && <b className={cn(overdue && "overdue")}><CalendarDays size={11} />{t.due_day === today ? "Сегодня" : t.due_day === tomorrow ? "Завтра" : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${t.due_day}T00:00:00Z`)).replace(".", "")}</b>}

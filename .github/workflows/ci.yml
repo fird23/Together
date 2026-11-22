@@ -1,0 +1,26 @@
+name: Проверки
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Типы
+        run: npm run typecheck
+      - name: Линтер
+        run: npm run lint
+      - name: Тесты
+        run: npm test
+      - name: Список настроений в уведомлениях актуален
+        run: npm run check:moods
+      - name: Разбор цен в серверной функции актуален
+        run: npm run check:price

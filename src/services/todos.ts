@@ -1,6 +1,12 @@
 import { db } from "@/lib/supabase";
 import { AppError, dbError } from "@/lib/errors";
+import { TODO_STORED_MAX } from "@/utils/todo-title";
 import type { EventColor, Todo } from "@/types";
+
+/** Проверяет заранее, что дело с комментарием и подпунктами поместится в базу, и объясняет, что сократить. */
+function assertFits(storedTitle: string) {
+  if (storedTitle.trim().length > TODO_STORED_MAX) throw new AppError("Слишком много текста в комментарии и подпунктах. Сократите их или разделите на два дела.");
+}
 
 const COLS = "id,couple_id,created_by,title,assignee_id,due_day,done_at,done_by,created_at,color";
 
@@ -20,6 +26,7 @@ export async function setTodoOrder(id: string, sortOrder: number) {
 }
 
 export async function addTodo(input: { coupleId: string; userId: string; title: string; assigneeId: string | null; dueDay: string | null; color?: EventColor | null }) {
+  assertFits(input.title);
   const { error } = await db().from("todos").insert({ couple_id: input.coupleId, created_by: input.userId, title: input.title.trim(), assignee_id: input.assigneeId, due_day: input.dueDay, color: input.color ?? null });
   if (error) throw dbError(error);
 }
@@ -35,6 +42,7 @@ export async function removeTodo(id: string) {
 }
 
 export async function updateTodo(id: string, input: { title: string; assigneeId: string | null; dueDay: string | null; color?: EventColor | null }) {
+  assertFits(input.title);
   const { error } = await db().from("todos").update({ title: input.title.trim(), assignee_id: input.assigneeId, due_day: input.dueDay, color: input.color ?? null }).eq("id", id);
   if (error) throw dbError(error);
 }

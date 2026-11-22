@@ -8,7 +8,7 @@ export type Profile = {
   real_name?: string;
 };
 
-export type CoupleFeatures = { habits?: boolean; wishlist?: boolean; todos?: boolean; talk?: boolean; gratitude?: boolean; weekly?: boolean; memories?: boolean; album?: boolean };
+export type CoupleFeatures = { habits?: boolean; wishlist?: boolean; todos?: boolean; talk?: boolean; gratitude?: boolean; weekly?: boolean; memories?: boolean; album?: boolean; savings?: boolean };
 
 export type Couple = {
   id: string;
@@ -125,6 +125,17 @@ export type NotificationPrefs = {
   events: boolean;
   partner_mood: boolean;
   partner_habits: boolean;
+  /** Ответы поддержки приходят пушем (в колокольчике они остаются всегда). */
+  support_replies: boolean;
+  /** Час утренних напоминаний: особенные дни и события календаря. */
+  morning_hour: number;
+  quiet_enabled: boolean;
+  quiet_from: number;
+  quiet_to: number;
+  /** Пауза: до этого момента (ISO) пуши не приходят. */
+  paused_until: string | null;
+  /** Копилка: взносы партнёра, цель достигнута, изменение цены. */
+  savings: boolean;
 };
 
 export type Todo = {

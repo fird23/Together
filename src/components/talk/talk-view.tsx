@@ -19,6 +19,7 @@ import { cn } from "@/utils/cn";
 import type { TalkKind, TalkReply, TalkThread } from "@/types";
 import { useLoad } from "@/hooks/use-load";
 import { PlainImage } from "@/components/ui/plain-image";
+import { markTalkAsViewed } from "@/lib/talk-read";
 
 const KINDS: { id: TalkKind; label: string; icon: LucideIcon; hint: string; quick: string[] }[] = [
   { id: "complain", label: "Обидки", icon: CloudRain, hint: "Что вас обидело? Лучше спокойно и без обвинений…", quick: ["Слышу тебя 💜", "Прости, давай обсудим", "Спасибо, что сказал(а)"] },
@@ -34,6 +35,7 @@ const when = (iso: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric",
 export function TalkView() {
   const { couple, profile, partner } = useWorkspace();
   const [data, setData] = useState<{ threads: TalkThread[]; replies: TalkReply[] } | null>(null);
+  const markedInitialView = useRef(false);
   const [kind, setKind] = useState<TalkKind>("say");
   const [body, setBody] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -61,6 +63,12 @@ export function TalkView() {
     catch (e) { setData((prev) => prev ?? { threads: [], replies: [] }); setError(e instanceof Error ? e.message : GENERIC_ERROR); }
   }, [couple]);
   useLoad(load);
+  // Сам факт открытия раздела означает, что текущие сообщения просмотрены.
+  useEffect(() => {
+    if (!data || !couple || !profile || markedInitialView.current) return;
+    markTalkAsViewed(couple.id, profile.id, data.threads, data.replies);
+    markedInitialView.current = true;
+  }, [data, couple, profile]);
   // Ссылки на фото из закрытого хранилища (обновляем, когда появляются новые снимки)
   useEffect(() => {
     if (!data) return;

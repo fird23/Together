@@ -2,16 +2,18 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Bell, Eye, HeartHandshake, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, Eye, HeartHandshake, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, Smile, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { AppearanceSettings } from "@/components/couple/appearance-settings";
+import { DefaultMoodSettings } from "@/components/couple/default-mood-settings";
 import { AppIconSettings } from "@/components/couple/app-icon-settings";
 import { ChangePasswordForm } from "@/components/couple/change-password-form";
 import { DissolveCouple } from "@/components/couple/dissolve-couple";
 import { DeleteAccount } from "@/components/couple/delete-account";
+import { ExportData } from "@/components/couple/export-data";
 import { NotificationSettings } from "@/components/couple/notification-settings";
 import { NativeAppSettings } from "@/components/native/native-app-settings";
 import { isNativeApp } from "@/lib/native";
@@ -79,7 +81,7 @@ export function SettingsView() {
 
   // Подсвечиваем в боковом меню раздел, который сейчас на экране.
   useEffect(() => {
-    const ids = ["appearance", "bottomnav", "notifications", ...(native ? ["app"] : []), ...(hasCouple ? ["features", "privacy"] : []), "account", "security", "couple", "danger"];
+    const ids = ["appearance", "mood", "bottomnav", "notifications", ...(native ? ["app"] : []), ...(hasCouple ? ["features", "privacy"] : []), "account", "security", "couple", "danger"];
     const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null);
     if (!els.length) return;
     const visible = new Set<string>();
@@ -102,6 +104,7 @@ export function SettingsView() {
 
   const nav = [
     { id: "appearance", label: "Оформление", icon: Palette },
+    { id: "mood", label: "Настройки эмоций", icon: Smile },
     { id: "bottomnav", label: "Нижняя панель", icon: PanelBottom },
     { id: "notifications", label: "Уведомления", icon: Bell },
     ...(native ? [{ id: "app", label: "Приложение", icon: Smartphone }] : []),
@@ -153,6 +156,10 @@ export function SettingsView() {
             <div className="mt-6 border-t border-sand-200 pt-6 md:hidden"><AppIconSettings /></div>
           </Section>
 
+          <Section id="mood" icon={Smile} title="Настройки эмоций" description="Ваш выбор эмоции по умолчанию. Настройка действует только для вашего аккаунта на этом устройстве.">
+            <DefaultMoodSettings />
+          </Section>
+
           {/* Нижняя панель есть только на телефоне, поэтому на компьютере этой настройки нет */}
           <div className="md:hidden">
             <Section id="bottomnav" icon={PanelBottom} title="Нижняя панель" description="Какие разделы и в каком порядке показывать внизу на телефоне.">
@@ -195,6 +202,9 @@ export function SettingsView() {
               <Row label="Email">{email}</Row>
               <Row label="Имя">{profile.display_name}</Row>
             </dl>
+            <div className="mt-5">
+              <ExportData />
+            </div>
           </Section>
 
           <Section id="security" icon={KeyRound} title="Безопасность" description="Смена пароля: сначала подтвердите текущий.">

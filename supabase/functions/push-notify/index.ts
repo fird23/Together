@@ -119,12 +119,34 @@ async function sendFcm(token: string, payload: Payload): Promise<boolean> {
   return !(res.status === 404 || text.includes("UNREGISTERED") || text.includes("INVALID_ARGUMENT"));
 }
 
+/** Тихие часы: окно может переходить через полночь (то же правило, что inQuietHours в src/utils/notification-time.ts). */
+function inQuiet(hour: number, from: number, to: number): boolean {
+  if (from === to) return false;
+  return from < to ? hour >= from && hour < to : hour >= from || hour < to;
+}
+
+// deno-lint-ignore no-explicit-any
+type PrefsRow = Record<string, any> | null | undefined;
+
+/** Нужно ли сейчас молчать для этого человека: пауза или тихие часы. Пробные уведомления это не касается. */
+function isSilenced(p: PrefsRow): boolean {
+  if (!p) return false;
+  if (p.paused_until && Date.parse(p.paused_until) > Date.now()) return true;
+  if (p.quiet_enabled) return inQuiet(localNow(p.timezone ?? "UTC").hour, p.quiet_from ?? 23, p.quiet_to ?? 8);
+  return false;
+}
+
 async function push(userId: string, payload: Payload) {
   const result = { android: 0, web: 0, failed: 0 };
   // Список уведомлений в приложении (колокольчик). Пробные пуши в него не попадают.
   if (payload.tag !== "test") {
     const { error } = await sb.from("notifications").insert({ user_id: userId, title: payload.title, body: payload.body, url: payload.url ?? null, tag: payload.tag ?? null });
     if (error) console.error("Inbox insert failed", error.message);
+    // В колокольчике уведомление остаётся всегда, а звук и всплывающее окно подчиняются паузе, тихим часам и настройкам.
+    // select("*"): работает и до миграции 039 (нет новых колонок: ограничений нет).
+    const prefs = (await sb.from("notification_prefs").select("*").eq("user_id", userId).maybeSingle()).data;
+    if (isSilenced(prefs)) return result;
+    if (payload.tag === "support" && prefs?.support_replies === false) return result;
   }
   const { data: devices } = await sb.from("device_tokens").select("id,token").eq("user_id", userId);
   for (const d of devices ?? []) {
@@ -226,7 +248,7 @@ async function runCron() {
       }
     }
 
-    if (hour === MORNING_HOUR) {
+    if (hour === (p.morning_hour ?? MORNING_HOUR)) {
       if (p.dates) {
         const label = keyDateToday(couple.start_date, date);
         if (label) await push(p.user_id, { title: "Особенный день 🎉", body: `Сегодня ${label}!`, url: "/dashboard", tag: "dates" });
@@ -265,8 +287,53 @@ const nameOf = async (id: string, forUser?: string) => {
   return (await sb.from("profiles").select("display_name").eq("id", id).maybeSingle()).data?.display_name ?? "Партнёр";
 };
 
+const money = (n: number) => `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n)} ₽`;
+
+/** Участники пары. */
+async function membersOf(coupleId: string): Promise<string[]> {
+  const { data } = await sb.from("couple_members").select("user_id").eq("couple_id", coupleId);
+  return (data ?? []).map((m) => m.user_id as string);
+}
+
+/** Уведомление о копилке, если человек не отключил его в настройках (до миграции 041 колонки нет: тогда включено). */
+async function pushSavings(userId: string, title: string, text: string) {
+  const prefs = (await sb.from("notification_prefs").select("*").eq("user_id", userId).maybeSingle()).data;
+  if (prefs?.savings === false) return;
+  await push(userId, { title, body: text, url: "/dashboard", tag: "savings" });
+}
+
 async function runWebhook(body: { type: string; table: string; record: Record<string, string>; old_record?: Record<string, string> }) {
   const r = body.record;
+  if (body.table === "savings_contributions") {
+    if (body.type !== "INSERT") return;
+    const { data: goal } = await sb.from("savings_goals").select("id,title,scope,owner_id,couple_id,price").eq("id", r.goal_id).maybeSingle();
+    if (!goal) return;
+    const amount = Number(r.amount), price = Number(goal.price);
+    const saved = ((await sb.from("savings_contributions").select("amount").eq("goal_id", goal.id)).data ?? []).reduce((sum, x) => sum + Number(x.amount), 0);
+    if (price > 0 && saved >= price && saved - amount < price) {
+      // Цель достигнута: радуем всех, у кого она есть (общая: обоих, личная: владельца)
+      const people = goal.scope === "shared" ? await membersOf(goal.couple_id) : [goal.owner_id as string];
+      for (const id of people) await pushSavings(id, "Копилка: цель достигнута", `«${goal.title}»: накоплено ${money(saved)} из ${money(price)}. Поздравляем! 🎉`);
+      return;
+    }
+    if (goal.scope !== "shared") return; // личные взносы партнёру не показываем
+    const partner = await partnerOf(goal.couple_id, r.user_id);
+    if (partner) await pushSavings(partner, "Копилка", `${await nameOf(r.user_id, partner)} добавил(а) ${money(amount)} в «${goal.title}»`);
+    return;
+  }
+  if (body.table === "savings_goals") {
+    if (body.type !== "UPDATE" || !body.old_record) return;
+    const was = Number(body.old_record.price), now = Number(r.price);
+    const people = r.scope === "shared" ? await membersOf(r.couple_id) : [r.owner_id];
+    if (now !== was) {
+      // Сообщаем только об изменениях, найденных проверкой ссылки; ручную правку человек делает сам
+      if (r.price_checked_at === body.old_record.price_checked_at) return;
+      for (const id of people) await pushSavings(id, "Копилка: цена изменилась", `«${r.title}»: ${money(was)} → ${money(now)} (${now > was ? "стало дороже" : "стало дешевле"})`);
+    } else if (r.pending_price && r.pending_price !== body.old_record.pending_price) {
+      for (const id of people) await pushSavings(id, "Копилка: проверьте цену", `«${r.title}»: на сайте теперь ${money(Number(r.pending_price))} (было ${money(now)}). Подтвердите изменение в приложении.`);
+    }
+    return;
+  }
   if (body.table === "mood_entries") {
     if (body.type === "UPDATE" && body.old_record?.mood === r.mood) return; // изменили только комментарий
     const partner = await partnerOf(r.couple_id, r.user_id);

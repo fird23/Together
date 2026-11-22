@@ -25,18 +25,22 @@ const fullDate = (iso: string) => new Intl.DateTimeFormat("ru-RU", { weekday: "l
 
 type Op =
   | { kind: "create"; day: string; a: number; b: number }
-  | { kind: "move"; key: string; day: string; start: number; end: number }
+  | { kind: "move"; key: string; day: string; start: number; end: number; copy: boolean }
   | { kind: "resize"; key: string; end: number };
 
 type Drag = { kind: "move" | "resize"; ev: CalendarEvent; key: string; day: string; start: number; end: number; grab: number; x0: number; y0: number; moved: boolean };
 
+const LONG_PRESS_MS = 520;
+
 /**
  * Неделя как в Google Календаре: события со временем стоят блоками по часам, пометки на весь день и дела
  * со сроком лежат сверху. Создать: протяните по свободному месту (мышь) или нажмите на него (телефон).
- * Блок можно перетащить (день и время) и растянуть за нижний край (мышь).
+ * Блок можно перетащить (день и время) и растянуть за нижний край (мышь). С зажатым Alt (или Ctrl) перетаскивание
+ * делает копию. ПКМ (на телефоне долгое нажатие) открывает меню на блоке и на свободном месте.
  */
 export function CalendarWeek({
-  weekStart, today, events, todos, onCreate, onCreateAllDay, onEdit, onChangeTimes, onOpenTodos,
+  weekStart, today, events, todos, onCreate, onCreateAllDay, onEdit, onChangeTimes, onCopyTimes, onOpenTodos,
+  onSlotContext, onEventContext, onCopyEvent, onHoverCell, onHoverEvent,
 }: {
   weekStart: string;
   today: string;
@@ -46,7 +50,17 @@ export function CalendarWeek({
   onCreateAllDay: (day: string) => void;
   onEdit: (ev: CalendarEvent) => void;
   onChangeTimes: (ev: CalendarEvent, day: string, startMin: number, endMin: number) => void;
+  /** Копия блока на новое место (перетаскивание с Alt). */
+  onCopyTimes: (ev: CalendarEvent, day: string, startMin: number, endMin: number) => void;
   onOpenTodos: () => void;
+  /** Меню на свободном месте: координаты экрана, день и время. */
+  onSlotContext: (x: number, y: number, day: string, minute: number) => void;
+  onEventContext: (x: number, y: number, ev: CalendarEvent) => void;
+  /** Ctrl+C на выбранном с клавиатуры блоке. */
+  onCopyEvent: (ev: CalendarEvent) => void;
+  /** Куда сейчас указывает мышь: нужно для Ctrl+V. */
+  onHoverCell: (day: string | null, minute: number | null) => void;
+  onHoverEvent: (ev: CalendarEvent | null) => void;
 }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const scroller = useRef<HTMLDivElement>(null);
@@ -55,10 +69,24 @@ export function CalendarWeek({
   const dragRef = useRef<Drag | null>(null);
   const tap = useRef<{ x: number; y: number; t: number; raw: number } | null>(null);
   const suppressClick = useRef(false);
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const [op, setOpState] = useState<Op | null>(null);
   const [now, setNow] = useState(() => new Date());
 
   const setOp = (next: Op | null) => { opRef.current = next; setOpState(next); };
+
+  /** Долгое нажатие пальцем: открывает меню. Сдвиг пальца больше 10 пикселей (прокрутка) отменяет его. */
+  const startPress = (e: ReactPointerEvent, open: (x: number, y: number) => void) => {
+    cancelPress();
+    const { clientX: x, clientY: y } = e;
+    press.current = { x, y, timer: window.setTimeout(() => {
+      press.current = null; tap.current = null; suppressClick.current = true;
+      window.setTimeout(() => { suppressClick.current = false; }, 700);
+      open(x, y);
+    }, LONG_PRESS_MS) };
+  };
+  const cancelPress = () => { if (press.current) { window.clearTimeout(press.current.timer); press.current = null; } };
+  const movePress = (e: ReactPointerEvent) => { if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancelPress(); };
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 60_000);
@@ -85,7 +113,7 @@ export function CalendarWeek({
   const placed = (ev: CalendarEvent) => {
     const k = keyOf(ev);
     let day = ev.start_day, start = timeToMin(ev.start_time!), end = timeToMin(ev.end_time!);
-    if (op?.kind === "move" && op.key === k) ({ day, start, end } = op);
+    if (op?.kind === "move" && op.key === k && !op.copy) ({ day, start, end } = op);
     if (op?.kind === "resize" && op.key === k) end = op.end;
     return { day, start, end };
   };
@@ -107,14 +135,20 @@ export function CalendarWeek({
       setOp({ kind: "create", day, a: raw, b: raw });
     } else {
       tap.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, raw };
+      startPress(e, (x, y) => onSlotContext(x, y, day, clamp(floorTo(raw, 30), 0, DAY_MIN - 30)));
     }
   }
   function onColMove(e: ReactPointerEvent<HTMLDivElement>) {
+    movePress(e);
     const o = opRef.current;
-    if (o?.kind !== "create") return;
+    if (o?.kind !== "create") {
+      if (e.pointerType === "mouse") onHoverCell(days[cols.current.indexOf(e.currentTarget)] ?? null, floorTo(clamp(minutesAt(e.currentTarget, e.clientY), 0, DAY_MIN - 1), 30));
+      return;
+    }
     setOp({ ...o, b: clamp(minutesAt(e.currentTarget, e.clientY), 0, DAY_MIN) });
   }
   function onColUp(e: ReactPointerEvent<HTMLDivElement>, day: string) {
+    cancelPress();
     const o = opRef.current;
     if (o?.kind === "create") {
       setOp(null);
@@ -134,12 +168,18 @@ export function CalendarWeek({
 
   // --- Перетаскивание блока (мышь) ---
   function onBlockDown(e: ReactPointerEvent<HTMLDivElement>, ev: CalendarEvent, day: string, start: number, end: number) {
-    if (e.button !== 0 || e.pointerType !== "mouse") return; // на телефоне блок открывается нажатием
+    if (e.button !== 0) return;
+    if (e.pointerType !== "mouse") { // на телефоне блок открывается нажатием, а долгое нажатие открывает меню
+      e.stopPropagation();
+      startPress(e, (x, y) => onEventContext(x, y, ev));
+      return;
+    }
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = { kind: "move", ev, key: keyOf(ev), day, start, end, grab: e.clientY - e.currentTarget.getBoundingClientRect().top, x0: e.clientX, y0: e.clientY, moved: false };
   }
   function onBlockMove(e: ReactPointerEvent<HTMLDivElement>) {
+    movePress(e);
     const d = dragRef.current;
     if (!d || d.kind !== "move") return;
     if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) return;
@@ -149,9 +189,10 @@ export function CalendarWeek({
     if (!col) return;
     const duration = d.end - d.start;
     const start = clamp(roundTo(minutesAt(col, e.clientY - d.grab)), 0, DAY_MIN - duration);
-    setOp({ kind: "move", key: d.key, day: days[idx], start, end: start + duration });
+    setOp({ kind: "move", key: d.key, day: days[idx], start, end: start + duration, copy: e.altKey || e.ctrlKey });
   }
   function onBlockUp(e: ReactPointerEvent<HTMLDivElement>) {
+    cancelPress();
     const d = dragRef.current;
     dragRef.current = null;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
@@ -160,7 +201,9 @@ export function CalendarWeek({
     window.setTimeout(() => { suppressClick.current = false; }, 0);
     const o = opRef.current;
     setOp(null);
-    if (o?.kind === "move" && (o.day !== d.day || o.start !== d.start)) onChangeTimes(d.ev, o.day, o.start, o.end);
+    if (o?.kind === "move" && (o.day !== d.day || o.start !== d.start)) {
+      if (o.copy) onCopyTimes(d.ev, o.day, o.start, o.end); else onChangeTimes(d.ev, o.day, o.start, o.end);
+    }
   }
 
   // --- Растягивание блока за нижний край ---
@@ -189,8 +232,12 @@ export function CalendarWeek({
     if (o?.kind === "resize" && o.end !== d.end) onChangeTimes(d.ev, d.day, d.start, o.end);
   }
 
-  const blocks = timed.map((ev) => ({ ev, ...placed(ev) })).filter((x) => days.includes(x.day));
-  const lanesByDay = new Map(days.map((day) => [day, layoutDay(blocks.filter((x) => x.day === day).map((x) => ({ id: keyOf(x.ev), start: x.start, end: Math.max(x.end, x.start + MIN_LAYOUT) })))]));
+  const blocks = timed.map((ev) => ({ ev, ghost: false, ...placed(ev) })).filter((x) => days.includes(x.day));
+  // Копия при перетаскивании с Alt: оригинал стоит на месте, а «призрак» показывает, куда ляжет копия
+  const copyOp = op?.kind === "move" && op.copy ? op : null;
+  const copySource = copyOp ? timed.find((e) => keyOf(e) === copyOp.key) : undefined;
+  if (copyOp && copySource && days.includes(copyOp.day)) blocks.push({ ev: copySource, ghost: true, day: copyOp.day, start: copyOp.start, end: copyOp.end });
+  const lanesByDay = new Map(days.map((day) => [day, layoutDay(blocks.filter((x) => x.day === day).map((x) => ({ id: x.ghost ? `${keyOf(x.ev)}:copy` : keyOf(x.ev), start: x.start, end: Math.max(x.end, x.start + MIN_LAYOUT) })))]));
 
   return (
     <div ref={scroller} className="cw-scroll" role="grid" aria-label="Неделя">
@@ -215,7 +262,9 @@ export function CalendarWeek({
                 <div key={d} className="cw-allday-cell" onDoubleClick={() => onCreateAllDay(d)} title="Двойной клик: пометка на весь день">
                   {evs.slice(0, shown).map((ev) => (
                     <div key={keyOf(ev)} role="button" tabIndex={0} className="cal-chip" style={evStyle(colorHex(ev.color))} title={ev.title}
-                      onClick={() => onEdit(ev)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEdit(ev); } }}>
+                      onClick={() => onEdit(ev)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEdit(ev); } }}
+                      onPointerEnter={() => onHoverEvent(ev)} onPointerLeave={() => onHoverEvent(null)}
+                      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onEventContext(e.clientX, e.clientY, ev); }}>
                       {ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}
                     </div>
                   ))}
@@ -232,7 +281,7 @@ export function CalendarWeek({
           </div>
         </div>
 
-        <div className="cw-body" style={{ height: px(DAY_MIN) }}>
+        <div className="cw-body" style={{ height: px(DAY_MIN) }} onPointerLeave={() => onHoverCell(null, null)}>
           <div className="cw-axis" aria-hidden="true">
             {Array.from({ length: 23 }, (_, i) => i + 1).map((h) => <span key={h} className="cw-hour" style={{ top: px(h * 60) }}>{String(h).padStart(2, "0")}:00</span>)}
           </div>
@@ -248,7 +297,12 @@ export function CalendarWeek({
                 onPointerDown={(e) => onColDown(e, day)}
                 onPointerMove={onColMove}
                 onPointerUp={(e) => onColUp(e, day)}
-                onPointerCancel={() => { tap.current = null; if (opRef.current?.kind === "create") setOp(null); }}
+                onPointerCancel={() => { cancelPress(); tap.current = null; if (opRef.current?.kind === "create") setOp(null); }}
+                onContextMenu={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  e.preventDefault(); cancelPress();
+                  onSlotContext(e.clientX, e.clientY, day, clamp(floorTo(minutesAt(e.currentTarget, e.clientY), 30), 0, DAY_MIN - 30));
+                }}
               >
                 {preview && <div className="cw-ghost" style={{ top: px(preview.start), height: px(preview.end - preview.start) }}><span>{minToTime(preview.start)}–{minToTime(preview.end)}</span></div>}
                 {day === today && <div className="cw-now" style={{ top: px(nowMin) }} aria-hidden="true"><i /></div>}
@@ -258,26 +312,39 @@ export function CalendarWeek({
 
           {/* Блоки лежат в общем слое, поэтому при переносе на другой день элемент не пересоздаётся */}
           <div className="cw-blocks">
-            {blocks.map(({ ev, day, start, end }) => {
+            {blocks.map(({ ev, ghost, day, start, end }) => {
               const k = keyOf(ev);
-              const pos = lanesByDay.get(day)?.get(k) ?? { lane: 0, lanes: 1 };
+              const laneId = ghost ? `${k}:copy` : k;
+              const pos = lanesByDay.get(day)?.get(laneId) ?? { lane: 0, lanes: 1 };
               const dayIdx = days.indexOf(day);
-              const dragging = (op?.kind === "move" || op?.kind === "resize") && op.key === k;
+              const dragging = ghost || ((op?.kind === "move" || op?.kind === "resize") && op.key === k && !(op.kind === "move" && op.copy));
               const short = end - start < 45;
               return (
                 <div
-                  key={k}
+                  key={laneId}
                   role="button"
-                  tabIndex={0}
+                  tabIndex={ghost ? -1 : 0}
+                  aria-hidden={ghost || undefined}
                   aria-label={`${ev.title}, ${minToTime(start)}–${minToTime(end)}`}
-                  className={cn("cw-block", short && "is-short", dragging && "is-dragging")}
+                  className={cn("cw-block", short && "is-short", dragging && "is-dragging", ghost && "is-copy")}
                   style={{ ...evStyle(colorHex(ev.color)), top: px(start), height: Math.max(px(end - start) - 2, 18), left: `calc((${dayIdx} + ${pos.lane} / ${pos.lanes}) * 100% / 7 + 1px)`, width: `calc(100% / 7 / ${pos.lanes} - 3px)` }}
                   onPointerDown={(e) => onBlockDown(e, ev, day, start, end)}
                   onPointerMove={onBlockMove}
                   onPointerUp={onBlockUp}
-                  onPointerCancel={() => { dragRef.current = null; setOp(null); }}
+                  onPointerCancel={() => { cancelPress(); dragRef.current = null; setOp(null); }}
+                  onPointerEnter={() => onHoverEvent(ev)}
+                  onPointerLeave={() => onHoverEvent(null)}
+                  onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); cancelPress(); onEventContext(e.clientX, e.clientY, ev); }}
                   onClick={() => { if (!suppressClick.current) onEdit(ev); }}
-                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEdit(ev); } }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") { e.preventDefault(); onEdit(ev); }
+                    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { e.preventDefault(); onCopyEvent(ev); }
+                    else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+                      e.preventDefault();
+                      const r = e.currentTarget.getBoundingClientRect();
+                      onEventContext(r.left + r.width / 2, r.top + Math.min(r.height / 2, 40), ev);
+                    }
+                  }}
                 >
                   {short
                     ? <span className="cw-line"><em>{minToTime(start)}</em> {ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</span>

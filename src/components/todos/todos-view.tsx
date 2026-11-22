@@ -1,39 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import { 
-  CalendarDays, 
-  Check, 
-  ChevronDown, 
-  ChevronUp, 
-  MessageSquare, 
-  Pencil, 
-  Plus, 
-  Trash2, 
-  X 
-} from "lucide-react";
+import { useCallback, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { PageHeader } from "@/components/layout/page-header";
 import { Illustration } from "@/components/ui/illustrations";
 import { FeatureOff } from "@/components/ui/feature-off";
 import { Modal } from "@/components/ui/modal";
-import { RowMenu } from "@/components/ui/row-menu";
-import { DueDateButton } from "@/components/todos/due-date-button";
-import { ColorPicker } from "@/components/ui/color-picker";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useRealtime } from "@/hooks/use-realtime";
 import { GENERIC_ERROR } from "@/lib/errors";
 import { addTodo, listTodos, removeTodo, setTodoDone, setTodoOrder, updateTodo } from "@/services/todos";
 import { addDays, todayISO } from "@/utils/days";
-import { SortableLi } from "@/components/todos/sortable-li";
+import { TodoRow } from "@/components/todos/todo-row";
+import { TodoAddForm, type NewTodoValues } from "@/components/todos/todo-add-form";
 import { EditForm, type Who } from "@/components/todos/todo-edit-form";
-import { parseTodoTitle, encodeTodoTitle, type Subtask } from "@/utils/todo-title";
+import { parseTodoTitle, encodeTodoTitle } from "@/utils/todo-title";
 import { featureOn } from "@/utils/features";
-import { cn } from "@/utils/cn";
-import { colorHex } from "@/utils/calendar";
-import type { EventColor, Todo } from "@/types";
+import type { Todo } from "@/types";
 import { useLoad } from "@/hooks/use-load";
 
 type Filter = "all" | Who;
@@ -46,29 +30,16 @@ const shortDate = (iso: string) =>
 export function TodosView() {
   const { couple, profile, partner } = useWorkspace();
   const [items, setItems] = useState<Todo[] | null>(null);
-  const [title, setTitle] = useState("");
-  const [comment, setComment] = useState("");
-  const [subtasks, setSubtasks] = useState<Subtask[]>([]);
-  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
-  const [showDetails, setShowDetails] = useState(false);
   
-  const [who, setWho] = useState<Who>("both");
-  const [due, setDue] = useState("");
-  const [color, setColor] = useState<EventColor | null>(null);
   const [tab, setTab] = useState<"active" | "done">("active");
   const [filter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<Todo | null>(null);
   const [expandedTodoIds, setExpandedTodoIds] = useState<Record<string, boolean>>({});
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const titleRef = useRef<HTMLInputElement>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-
-  const ready = Boolean(couple && profile);
-  useEffect(() => { if (ready && window.location.hash === "#new") titleRef.current?.focus(); }, [ready]);
 
   const load = useCallback(async () => {
     if (!couple) return;
@@ -136,33 +107,13 @@ export function TodosView() {
     try { await task(); await load(); } catch (e) { setError(e instanceof Error ? e.message : GENERIC_ERROR); }
   }
 
-  const addSubtaskToForm = () => {
-    if (!newSubtaskTitle.trim()) return;
-    setSubtasks([...subtasks, { id: Date.now().toString(), title: newSubtaskTitle.trim(), done: false }]);
-    setNewSubtaskTitle("");
-  };
-
-  const removeSubtaskFromForm = (id: string) => {
-    setSubtasks(subtasks.filter((s) => s.id !== id));
-  };
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!title.trim() || !couple || !profile) return;
-    setBusy(true);
-
-    const fullSubtasks = [...subtasks];
-    if (newSubtaskTitle.trim()) {
-      fullSubtasks.push({ id: Date.now().toString(), title: newSubtaskTitle.trim(), done: false });
-    }
-
-    const encodedTitle = encodeTodoTitle(title, comment, fullSubtasks);
-
+  async function addNewTodo(v: NewTodoValues): Promise<boolean> {
+    let saved = false;
     await run(async () => {
-      await addTodo({ coupleId: couple.id, userId: profile.id, title: encodedTitle, assigneeId: assigneeId(who), dueDay: due || null, color });
-      setTitle(""); setComment(""); setSubtasks([]); setNewSubtaskTitle(""); setDue(""); setColor(null); setShowDetails(false);
+      await addTodo({ coupleId: couple!.id, userId: profile!.id, title: encodeTodoTitle(v.title, v.comment, v.subtasks), assigneeId: assigneeId(v.who), dueDay: v.due || null, color: v.color });
+      saved = true;
     });
-    setBusy(false);
+    return saved;
   }
 
   const toggle = (t: Todo) => {
@@ -198,81 +149,7 @@ export function TodosView() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Список дел" description="Общие и личные дела: от «купить билеты» до «позвонить маме». Изменения видны обоим сразу." />
 
-      {/* Компактная и аккуратная форма добавления */}
-      <form onSubmit={submit} className="mb-6 rounded-card bg-paper p-4 shadow-soft ring-1 ring-sand-200 sm:p-5 space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <input 
-            ref={titleRef} 
-            value={title} 
-            onChange={(e) => setTitle(e.target.value)} 
-            maxLength={120} 
-            placeholder="Новое дело…" 
-            aria-label="Новое дело" 
-            className="hb-input flex-1 text-sm" 
-          />
-          <button disabled={!title.trim() || busy} className="hb-submit mt-0! sm:w-auto! sm:px-6">
-            <Plus className="mr-1.5 inline size-4" aria-hidden />Добавить
-          </button>
-        </div>
-
-        {/* Настройки (Кто, Срок, Цвет) и переключатель деталей в одной аккуратной строке */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="hb-segment mt-0!" role="radiogroup" aria-label="Для кого дело">
-              {([["both", "Вместе"], ["me", "Я"], ...(partner ? [["partner", partnerName]] : [])] as [Who, string][]).map(([id, label]) => (
-                <button type="button" key={id} role="radio" aria-checked={who === id} className={cn("px-2.5 py-1 text-xs", who === id && "active")} onClick={() => setWho(id)}>{label}</button>
-              ))}
-            </div>
-            <DueDateButton value={due} onChange={setDue} />
-            <ColorPicker value={color} onChange={setColor} label="Цвет дела" />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowDetails(!showDetails)}
-            className="text-xs font-medium text-accent-700 hover:underline flex items-center gap-1"
-          >
-            <MessageSquare size={13} />
-            {showDetails ? "Скрыть детали" : "+ Комментарий и подпункты"}
-          </button>
-        </div>
-
-        {/* Выдвигающийся блок деталей (комментарий и подпункты) */}
-        {showDetails && (
-          <div className="space-y-3 pt-3 border-t border-sand-200 animate-fadeIn">
-            <input
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Комментарий к делу…"
-              className="hb-input text-xs"
-            />
-
-            <div className="space-y-2">
-              {subtasks.map((st) => (
-                <div key={st.id} className="flex items-center gap-2 text-xs bg-sand-50 px-2.5 py-1.5 rounded-lg">
-                  <span className="flex-1 font-medium">{st.title}</span>
-                  <button type="button" onClick={() => removeSubtaskFromForm(st.id)} className="text-ink-faint hover:text-danger">
-                    <X size={14} />
-                  </button>
-                </div>
-              ))}
-
-              <div className="flex gap-2">
-                <input
-                  value={newSubtaskTitle}
-                  onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSubtaskToForm(); } }}
-                  placeholder="Добавить подпункт…"
-                  className="hb-input flex-1 text-xs"
-                />
-                <button type="button" onClick={addSubtaskToForm} className="hb-button text-xs px-3 py-1 bg-secondary hover:bg-secondary/80">
-                  + Подпункт
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </form>
+      <TodoAddForm hasPartner={Boolean(partner)} partnerName={partnerName} onAdd={addNewTodo} />
 
       {/* Панель вкладок и фильтров */}
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:mt-8" role="tablist">
@@ -299,78 +176,13 @@ export function TodosView() {
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => void onDragEnd(e)}>
         <SortableContext items={shown.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <ul className="space-y-2">
-          {shown.map((t) => {
-            const { cleanTitle, comment: itemComment, subtasks: itemSubtasks } = parseTodoTitle(t.title);
-            const overdue = !t.done_at && t.due_day !== null && t.due_day < today;
-            const completedSubtasks = itemSubtasks.filter((s) => s.done).length;
-            const hasDetails = Boolean(itemComment || itemSubtasks.length > 0);
-            const isExpanded = expandedTodoIds[t.id] ?? true;
-
-            return (
-              <SortableLi key={t.id} id={t.id} enabled={canReorder} style={t.color ? ({ "--hc": colorHex(t.color) } as React.CSSProperties) : undefined} className={cn("group flex flex-col rounded-2xl bg-paper px-4 py-3 shadow-soft ring-1 ring-sand-200", t.color && "todo-colored", t.done_at && "opacity-70")}>
-                {(grip) => (<>
-                <div className="flex items-center gap-3.5">
-                  {grip}
-                  <button type="button" onClick={() => toggle(t)} aria-pressed={Boolean(t.done_at)} aria-label={t.done_at ? `Вернуть: ${cleanTitle}` : `Готово: ${cleanTitle}`} className={cn("hb-check", t.done_at && "checked")}>
-                    {t.done_at && <Check size={14} />}
-                  </button>
-                  <div className="min-w-0 flex-1">
-                    <p className={cn("[overflow-wrap:anywhere] font-medium", t.done_at && "text-ink-faint line-through")}>{cleanTitle}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                      <span className="rounded-full bg-accent-50 px-2 py-0.5 font-semibold text-accent-700">{nameOf(t.assignee_id)}</span>
-                      {t.due_day && <span className={cn("inline-flex items-center gap-1", overdue ? "font-semibold text-danger" : "text-ink-faint")}><CalendarDays className="size-3" aria-hidden />{overdue ? "Просрочено · " : ""}{dueLabel(t.due_day)}</span>}
-                      {itemSubtasks.length > 0 && (
-                        <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-[11px] font-medium text-ink-soft">
-                          {completedSubtasks}/{itemSubtasks.length} подпунктов
-                        </span>
-                      )}
-                      {itemComment && <span className="inline-flex items-center gap-1 text-ink-faint"><MessageSquare className="size-3" />Комментарий</span>}
-                      {t.done_at && t.done_by && <span className="text-ink-faint">Сделал(а): {nameOf(t.done_by)}</span>}
-                    </p>
-                  </div>
-                  
-                  {hasDetails && (
-                    <button type="button" onClick={() => toggleExpand(t.id)} className="text-ink-faint hover:text-ink">
-                      {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                    </button>
-                  )}
-
-                  <span className="hb-actions">
-                    <button type="button" aria-label={`Изменить ${cleanTitle}`} onClick={() => setEditing(t)}><Pencil size={15} /></button>
-                    <button type="button" className="danger" aria-label={`Удалить ${cleanTitle}`} onClick={() => remove(t)}><Trash2 size={15} /></button>
-                  </span>
-                  <RowMenu label={cleanTitle} items={[{ label: "Изменить", icon: Pencil, onClick: () => setEditing(t) }, { label: "Удалить", icon: Trash2, danger: true, onClick: () => remove(t) }]} />
-                </div>
-
-                {hasDetails && isExpanded && (
-                  <div className="mt-3 border-t border-sand-100 pt-2.5 pl-8 space-y-2">
-                    {itemComment && (
-                      <p className="text-xs text-ink-soft bg-sand-50/70 p-2 rounded-lg italic">
-                        {itemComment}
-                      </p>
-                    )}
-                    {itemSubtasks.length > 0 && (
-                      <div className="space-y-1.5">
-                        {itemSubtasks.map((st) => (
-                          <div key={st.id} className="flex items-center gap-2 text-xs">
-                            <button
-                              type="button"
-                              onClick={() => toggleSubtask(t, st.id)}
-                              className={cn("size-4 rounded border flex items-center justify-center transition-colors", st.done ? "bg-accent-600 border-accent-600 text-white" : "border-sand-300 hover:border-accent-600")}
-                            >
-                              {st.done && <Check size={11} />}
-                            </button>
-                            <span className={cn(st.done && "line-through text-ink-faint")}>{st.title}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-                </>)}
-              </SortableLi>
-            );
-          })}
+          {shown.map((t) => (
+            <TodoRow
+              key={t.id} todo={t} today={today} canReorder={canReorder} expanded={expandedTodoIds[t.id] ?? true}
+              nameOf={nameOf} dueLabel={dueLabel}
+              onToggle={toggle} onToggleSubtask={toggleSubtask} onToggleExpand={toggleExpand} onEdit={setEditing} onRemove={remove}
+            />
+          ))}
         </ul>
         </SortableContext>
         </DndContext>

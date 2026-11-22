@@ -3,16 +3,13 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, BarChart3, Check, ChevronRight, Flame, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Flame, Plus, Sparkles } from "lucide-react";
 import { Illustration } from "@/components/ui/illustrations";
-import { RowMenu } from "@/components/ui/row-menu";
 import { ConfettiBurst } from "@/components/ui/confetti";
 import { HabitDetail } from "@/components/habits/habit-detail";
 import { HabitEditModal, HabitStyleFields, emptyDraft, scheduleColumns, targetColumns, validateDraft, type HabitDraft } from "@/components/habits/habit-form";
-import { HabitProgressModal, fmtAmount } from "@/components/habits/habit-progress-modal";
-import { colorHex } from "@/utils/calendar";
-import { HabitIcon } from "@/utils/habit-icons";
-import { computeStreak, dueToday, scheduleKind, scheduleLabel } from "@/utils/habit-stats";
+import { HabitProgressModal } from "@/components/habits/habit-progress-modal";
+import { dueToday } from "@/utils/habit-stats";
 import { featureOn } from "@/utils/features";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { deleteHabitRow, insertHabit, loadHabitData, saveHabitProgress, setHabitCheckin, updateHabitRow, type Checkin, type Freeze, type Habit, type Progress } from "@/services/habits";
@@ -21,48 +18,13 @@ import { Modal } from "@/components/ui/modal";
 import { HabitStreakCard } from "@/components/habits/habit-streak-card";
 import { HabitStatsPanel } from "@/components/habits/habit-stats-panel";
 import { HabitWeekStrip } from "@/components/habits/habit-week-strip";
-import { dayProgress, overallStreak, pairOverallStreak, recentDays } from "@/utils/habit-overview";
+import { dayProgress, overallStreak, pairOverallStreak } from "@/utils/habit-overview";
 import { useLoad } from "@/hooks/use-load";
+import { HabitRow } from "@/components/habits/habit-row";
+import { ProgressRing } from "@/components/habits/habit-rings";
+import { setOf } from "@/components/habits/habit-helpers";
+import { todayISO } from "@/utils/days";
 
-function localISO(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-const setOf = (rows: { habit_id: string; user_id: string; day: string }[], habitId: string, uid: string) =>
-  new Set(rows.filter((r) => r.habit_id === habitId && r.user_id === uid).map((r) => r.day));
-
-function ProgressRing({ done, total }: { done: number; total: number }) {
-  const r = 27, circ = 2 * Math.PI * r;
-  const frac = total ? done / total : 0;
-  return (
-    <div className={`hb-ring ${total > 0 && done === total ? "is-complete" : ""}`} role="img" aria-label={`Выполнено ${done} из ${total}`}>
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r={r} className="hb-ring-bg" />
-        <circle cx="32" cy="32" r={r} className="hb-ring-fg" strokeDasharray={circ} strokeDashoffset={circ * (1 - frac)} transform="rotate(-90 32 32)" />
-      </svg>
-      <span>{done}<small>/{total}</small></span>
-    </div>
-  );
-}
-
-/** Кружок привычки с числом: кольцо показывает долю нормы, внутри плюс, проценты или галочка. */
-function NumRing({ frac, done }: { frac: number; done: boolean }) {
-  const r = 19, circ = 2 * Math.PI * r;
-  return (
-    <>
-      <svg className="num-ring" viewBox="0 0 44 44" aria-hidden="true">
-        <circle cx="22" cy="22" r={r} className="bg" />
-        <circle cx="22" cy="22" r={r} className="fg" strokeDasharray={circ} strokeDashoffset={circ * (1 - frac)} transform="rotate(-90 22 22)" />
-      </svg>
-      {done ? <Check size={20} /> : frac > 0 ? <b>{Math.round(frac * 100)}%</b> : <Plus size={18} />}
-    </>
-  );
-}
-
-const initial = (name?: string) => (name?.trim()[0] ?? "?").toUpperCase();
 
 export function HabitsView({ compact = false }: { compact?: boolean }) {
   const { couple, profile, partner } = useWorkspace();
@@ -79,13 +41,13 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
   const [tab, setTab] = useState<"today" | "stats">("today");
   const [filter, setFilter] = useState<"today" | "all">("today");
   const [showAdd, setShowAdd] = useState(false);
-  const [selectedDay, setSelectedDay] = useState(() => localISO());
+  const [selectedDay, setSelectedDay] = useState(() => todayISO());
   const [weekOffset, setWeekOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const today = localISO();
+  const today = todayISO();
 
   const load = useCallback(async (silent = false) => {
     if (!couple || !profile) return;
@@ -112,17 +74,31 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
 
   const createHabit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!couple || !profile) return;
-    const problem = validateDraft(draft);
+    if (!couple || !profile || saving) return;
+    const submitted = { ...draft, title: draft.title.trim() };
+    const problem = validateDraft(submitted);
     if (problem) { setError(problem); return; }
-    setSaving(true); setError("");
-    const saved = await insertHabit({
-      couple_id: couple.id, owner_id: draft.scope === "personal" ? profile.id : null,
-      scope: draft.scope, title: draft.title.trim(), color: draft.color, icon: draft.icon, ...scheduleColumns(draft), ...(draft.kind === "number" ? targetColumns(draft) : {}),
-    });
-    if (!saved) setError(draft.kind === "number" ? "Не удалось создать привычку с числом. Проверьте, что применена миграция 023_habit_targets_and_moods.sql." : "Не удалось создать привычку.");
-    else { setDraft(emptyDraft()); setShowAdd(false); await load(); }
-    setSaving(false);
+    setSaving(true);
+    setError("");
+    try {
+      const saved = await insertHabit({
+        couple_id: couple.id, owner_id: submitted.scope === "personal" ? profile.id : null,
+        scope: submitted.scope, title: submitted.title, color: submitted.color, icon: submitted.icon,
+        ...scheduleColumns(submitted), ...(submitted.kind === "number" ? targetColumns(submitted) : {}),
+      });
+      if (!saved) {
+        setError(submitted.kind === "number" ? "Не удалось создать привычку с числом. Проверьте, что применена миграция 023_habit_targets_and_moods.sql." : "Не удалось создать привычку.");
+        return;
+      }
+      // Сбрасываем черновик до обновления списка, чтобы следующее открытие формы было пустым.
+      setDraft(emptyDraft());
+      setShowAdd(false);
+      await load();
+    } catch {
+      setError("Не удалось создать привычку. Проверьте соединение и попробуйте ещё раз.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   /** Конфетти за первую отметку дня и за все привычки дня (только для своих отметок за сегодня). */
@@ -167,7 +143,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
     if (reached && !wasDone) celebrateFor(habit.id, profile.id, dayStr);
   };
 
-  const yesterday = (() => { const d = new Date(`${today}T12:00:00`); d.setDate(d.getDate() - 1); return localISO(d); })();
+  const yesterday = (() => { const d = new Date(`${today}T12:00:00`); d.setDate(d.getDate() - 1); return todayISO(d); })();
 
   const saveEdit = async (id: string, d: HabitDraft) => {
     const hadTarget = Boolean(habits.find((h) => h.id === id)?.target_value);
@@ -205,73 +181,14 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
   const labelFor = (iso: string) => (iso === today ? "Сегодня" : iso === yesterday ? "Вчера" : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)));
   const dayLabel = labelFor(day);
 
-  const renderRow = (habit: Habit) => {
-    const isTheirs = habit.scope === "personal" && habit.owner_id !== profile.id;
-    const owner = isTheirs ? partner : profile;
-    const done = !!owner && dayDone.has(`${habit.id}:${owner.id}`);
-    const ownerSet = owner ? setOf(checkins, habit.id, owner.id) : new Set<string>();
-    const ownerFrozen = owner ? setOf(freezes, habit.id, owner.id) : new Set<string>();
-    const due = dueToday(habit, ownerSet, day);
-    const kind = scheduleKind(habit);
-    const label = scheduleLabel(habit);
-    const streak = computeStreak(habit, ownerSet, ownerFrozen, today);
-    const hue = habit.color ? colorHex(habit.color) : undefined;
-    const isNum = Boolean(habit.target_value);
-    const target = Number(habit.target_value ?? 0);
-    const amount = owner ? progressMap.get(`${habit.id}:${owner.id}:${day}`) ?? 0 : 0;
-    const frac = isNum && target > 0 ? Math.min(1, amount / target) : 0;
-    const amountText = isNum ? `${fmtAmount(amount)} из ${fmtAmount(target)}${habit.unit ? ` ${habit.unit}` : ""}` : null;
-    const sub = !due.due && !done ? (kind === "count" ? "Норма недели выполнена" : "В этот день не по расписанию")
-      : kind === "count" ? `${label} · ${due.weekDone}/${habit.per_week} на неделе` : label ?? "Каждый день";
-    const partnerOn = habit.scope === "shared" && partner ? dayDone.has(`${habit.id}:${partner.id}`) : null;
-    const dots = recentDays(habit, ownerSet, ownerFrozen, day, today, 7);
-    const menu = [
-      { label: "Статистика", icon: BarChart3, onClick: () => setDetail(habit) },
-      ...(!isTheirs ? [
-        { label: "Изменить", icon: Pencil, onClick: () => setEditing(habit) },
-        { label: "Удалить", icon: Trash2, danger: true, onClick: () => void remove(habit) },
-      ] : []),
-    ];
-    return (
-      <li key={habit.id} className={`hx-row2 ${done ? "is-done" : ""} ${!due.due && !done ? "not-due" : ""}`} style={hue ? ({ "--hc": hue } as React.CSSProperties) : undefined}>
-        <button type="button" className="hx-main" onClick={() => setDetail(habit)} aria-label={`Статистика: ${habit.title}`}>
-          <span className="hx-icon big" aria-hidden="true"><HabitIcon id={habit.icon} size={22} /></span>
-          <span className="hx-text">
-            <strong>{habit.title}</strong>
-            <small>
-              {streak.current > 0 && <span className="hx-streak-chip"><Flame size={12} aria-hidden />{streak.current}</span>}
-              {amountText && <b className={`hx-amount ${done ? "ok" : ""}`}>{amountText}</b>}
-              <span>{sub}</span>
-              {partnerOn !== null && <span className={`hx-pchip ${partnerOn ? "on" : ""}`} title={`${partnerName}: ${partnerOn ? "выполнено" : "не выполнено"}`}>{initial(partnerName)}{partnerOn ? " ✓" : ""}</span>}
-            </small>
-            <span className="hx-dots7" aria-hidden="true">{dots.map((d) => <i key={d.iso} className={d.state} />)}</span>
-          </span>
-        </button>
-        {isTheirs ? (
-          <span className={`hx-check2 is-static ${isNum ? "hx-num" : ""} ${done ? "checked" : ""}`} title={done ? `${partnerName} выполнил(а)` : amountText ? `${partnerName}: ${amountText}` : `${partnerName} ещё не отметил(а)`}>
-            {isNum ? <NumRing frac={frac} done={done} /> : done && <Check size={22} />}
-          </span>
-        ) : isNum ? (
-          <button type="button" onClick={() => setProgressModal({ habit, day })} className={`hx-check2 hx-num ${done ? "checked" : ""}`}
-            aria-label={`Ввести число: ${habit.title}. Сейчас ${amountText}`}>
-            <NumRing frac={frac} done={done} />
-          </button>
-        ) : (
-          <button type="button" onClick={() => void toggleDayCheck(habit.id, profile.id, day)} aria-pressed={done}
-            aria-label={done ? `Снять отметку: ${habit.title}` : `Отметить: ${habit.title}`} className={`hx-check2 ${done ? "checked" : ""}`}>
-            <Check size={22} />
-          </button>
-        )}
-        {!isTheirs && (
-          <span className="hb-actions hx-actions">
-            <button type="button" aria-label={`Изменить: ${habit.title}`} title="Изменить" onClick={() => setEditing(habit)}><Pencil size={16} /></button>
-            <button type="button" className="danger" aria-label={`Удалить: ${habit.title}`} title="Удалить" onClick={() => void remove(habit)}><Trash2 size={16} /></button>
-          </span>
-        )}
-        <RowMenu label={habit.title} items={menu} />
-      </li>
-    );
-  };
+  const renderRow = (habit: Habit) => (
+    <HabitRow
+      key={habit.id} habit={habit} profile={profile} partner={partner} partnerName={partnerName} day={day} today={today}
+      dayDone={dayDone} checkins={checkins} freezes={freezes} progressMap={progressMap}
+      onDetail={setDetail} onEdit={setEditing} onRemove={(h) => void remove(h)}
+      onProgress={(h, d) => setProgressModal({ habit: h, day: d })} onToggle={(id, uid, d) => void toggleDayCheck(id, uid, d)}
+    />
+  );
 
   /** Фильтр «На день» оставляет то, что запланировано на выбранный день или уже отмечено; невыполненные идут первыми. */
   const ownerOf = (h: Habit) => (h.scope === "personal" && h.owner_id !== profile.id ? partner : profile);
@@ -373,7 +290,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
           <p className="hb-muted hb-caption">{draft.scope === "shared" ? "Общая привычка: отмечаете вы оба, прогресс виден обоим." : "Личная привычка: отмечаете только вы, партнёр видит ваш прогресс."}</p>
           <HabitStyleFields draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} disabled={saving} />
           <div className="flex justify-end gap-3">
-            <button type="button" className="hx-cancel" onClick={() => setShowAdd(false)} disabled={saving}>Отмена</button>
+            <button type="button" className="hx-cancel" onClick={() => { setShowAdd(false); setDraft(emptyDraft()); setError(""); }} disabled={saving}>Отмена</button>
             <button disabled={saving || !draft.title.trim()} className="hb-submit">{saving ? "Добавляем…" : "Добавить"}</button>
           </div>
         </form>

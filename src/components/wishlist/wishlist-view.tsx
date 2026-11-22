@@ -11,22 +11,13 @@ import { removeTalkImages, talkImageUrls, uploadTalkImage } from "@/services/tal
 import { useRealtime } from "@/hooks/use-realtime";
 import { ViewableImage } from "@/components/ui/viewable-image";
 import { useLoad } from "@/hooks/use-load";
+import { hostOf, normalizeLink } from "@/utils/link";
 
 type Wish = {
   id: string; owner_id: string; title: string; details: string | null;
   link: string | null; media_path: string | null; created_at: string;
 };
 type Attachment = { blob: Blob; preview: string };
-
-/** Приводит ссылку к виду https://… и пропускает только http/https. Пустая строка → null. */
-function normalizeLink(raw: string): string | null {
-  const value = raw.trim();
-  if (!value) return null;
-  const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
-  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("bad protocol");
-  return url.href;
-}
-const hostOf = (href: string) => { try { return new URL(href).hostname.replace(/^www\./, ""); } catch { return href; } };
 
 /** Форма желания: используется и для добавления, и для редактирования. */
 function WishForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
