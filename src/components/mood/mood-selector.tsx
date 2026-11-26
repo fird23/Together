@@ -125,7 +125,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
       <div className="mg-groups" role="radiogroup" aria-label="Ваше настроение сегодня">
         {MOOD_GROUPS.map((group) => {
           const picked = selectedDef?.group === group.id ? selectedDef : null;
-          const shown = picked ?? defaultMood(group.id);
+          const shown = picked ?? moodOf(getDefaultMoodId(group.id)) ?? defaultMood(group.id);
           const open = openGroup === group.id;
           return (
             <div key={group.id} className="mg-group">

@@ -1,51 +1,90 @@
 "use client";
 
 import { useState } from "react";
-import { MOOD_GROUPS, moodsOfGroup, type MoodGroup } from "@/lib/moods";
+import type { CSSProperties } from "react";
+import { Check, ChevronDown } from "lucide-react";
+import { MOOD_GROUPS, moodOf, moodsOfGroup, type MoodGroup } from "@/lib/moods";
 import { getDefaultMoodIds, setDefaultMoodId } from "@/lib/mood-preference";
 import { MoodIcon } from "@/components/mood/mood-icons";
+import { cn } from "@/utils/cn";
 
 type MoodDefaults = Record<MoodGroup, string>;
-const GROUP_TONES: Record<MoodGroup, string> = {
-  positive: "border-emerald-200 bg-emerald-50/60",
-  neutral: "border-sky-200 bg-sky-50/60",
-  negative: "border-rose-200 bg-rose-50/60",
+
+const GROUP_STYLE: Record<MoodGroup, { accent: string; subtitle: string }> = {
+  positive: { accent: "#269b70", subtitle: "Хорошее настроение" },
+  neutral: { accent: "#5798c8", subtitle: "Спокойное состояние" },
+  negative: { accent: "#d66e78", subtitle: "Сложные эмоции" },
 };
 
-/** Три независимых значения быстрого выбора — по одному для каждой группы настроения. */
+/** Выбор эмоции по умолчанию для каждой группы на главной странице. */
 export function DefaultMoodSettings() {
-  // Страница настроек открывается только после входа, поэтому localStorage можно читать сразу, без лишней перерисовки
   const [defaults, setDefaults] = useState<MoodDefaults>(() => getDefaultMoodIds());
+  const [openGroup, setOpenGroup] = useState<MoodGroup | null>(null);
 
-  const changeDefaultMood = (group: MoodGroup, id: string) => {
+  const choose = (group: MoodGroup, id: string) => {
     setDefaults((current) => ({ ...current, [group]: id }));
     setDefaultMoodId(group, id);
+    setOpenGroup(null);
   };
 
   return (
-    <div className="space-y-4">
-      <p className="max-w-xl text-sm text-ink-soft">
-        Выберите, какая эмоция будет ставиться при обычном нажатии на каждую из трёх групп на главной. Долгое нажатие по-прежнему открывает полный список эмоций.
+    <div className="default-mood-settings">
+      <p className="default-mood-description">
+        Выберите эмоцию по умолчанию для каждой категории. Нажмите на карточку, чтобы открыть список и выбрать нужную эмоцию.
       </p>
-      <div className="grid gap-3 sm:grid-cols-3">
+
+      <div className="default-mood-groups">
         {MOOD_GROUPS.map((group) => {
-          const options = moodsOfGroup(group.id);
-          const selected = options.find((mood) => mood.id === defaults[group.id]) ?? options[0];
+          const style = GROUP_STYLE[group.id];
+          const current = moodOf(defaults[group.id]);
+          const open = openGroup === group.id;
           return (
-            <fieldset key={group.id} className={`min-w-0 rounded-2xl border p-3 ${GROUP_TONES[group.id]}`}>
-              <legend className="px-1 text-sm font-semibold text-ink">{group.label}</legend>
-              <div className="mb-3 flex min-h-16 items-center gap-3 rounded-xl bg-paper/80 p-3 shadow-sm">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-milk"><MoodIcon mood={selected.id} size={30} /></span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-medium uppercase tracking-wide text-ink-faint">По умолчанию</span>
-                  <strong className="block truncate text-sm text-ink">{selected.label}</strong>
+            <section
+              key={group.id}
+              className={cn("default-mood-group", open && "is-open")}
+              style={{ "--default-mood-accent": style.accent, "--mood-hue": current?.hue ?? style.accent } as CSSProperties}
+              aria-label={group.label}
+            >
+              <button
+                type="button"
+                className="default-mood-trigger"
+                onClick={() => setOpenGroup(open ? null : group.id)}
+                aria-expanded={open}
+              >
+                <span className="default-mood-trigger-copy">
+                  <span className="default-mood-trigger-title">{group.label}</span>
+                  <span className="default-mood-trigger-subtitle">{style.subtitle}</span>
                 </span>
-              </div>
-              <label className="mb-1.5 block text-xs font-medium text-ink-soft" htmlFor={`default-mood-${group.id}`}>Эмоция</label>
-              <select id={`default-mood-${group.id}`} value={defaults[group.id]} onChange={(event) => changeDefaultMood(group.id, event.target.value)} className="h-10 w-full rounded-control border border-sand-200 bg-paper px-2 text-sm text-ink outline-none focus:border-accent-600">
-                {options.map((mood) => <option key={mood.id} value={mood.id}>{mood.emoji} {mood.label}</option>)}
-              </select>
-            </fieldset>
+                <span className="default-mood-trigger-current">
+                  {current && <MoodIcon mood={current.id} size={34} />}
+                  <span>{current?.label ?? "Не выбрано"}</span>
+                  <ChevronDown size={17} className="default-mood-chevron" aria-hidden="true" />
+                </span>
+              </button>
+
+              {open && (
+                <div className="default-mood-options" role="listbox" aria-label={`Эмоции: ${group.label}`}>
+                  {moodsOfGroup(group.id).map((mood) => {
+                    const selected = defaults[group.id] === mood.id;
+                    return (
+                      <button
+                        key={mood.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => choose(group.id, mood.id)}
+                        className={cn("default-mood-option", selected && "is-selected")}
+                        style={{ "--option-hue": mood.hue } as CSSProperties}
+                      >
+                        <MoodIcon mood={mood.id} size={32} />
+                        <span className="default-mood-option-label">{mood.label}</span>
+                        {selected && <Check className="default-mood-option-check" size={15} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           );
         })}
       </div>

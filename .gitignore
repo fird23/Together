@@ -38,7 +38,6 @@ yarn-error.log*
 .vercel
 
 # typescript
-*.tsbuildinfo
 next-env.d.ts
 
 # capacitor / android
@@ -51,3 +50,10 @@ android/app/google-services.json
 *.jks
 *.keystore
 android/.idea/
+
+# Local build/cache artifacts
+/.turbo
+/android/**/build/
+
+# Local deployment configuration
+/server-url.txt

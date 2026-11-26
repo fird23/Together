@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  CalendarDays, Check, Heart, RotateCcw, SlidersHorizontal,
+  CalendarDays, Check, Eye, Heart, RotateCcw, SlidersHorizontal,
 } from "lucide-react";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { CoupleHero } from "@/components/couple/couple-hero";
@@ -25,11 +25,11 @@ import { AlbumPreview } from "@/components/album/album-preview";
 import { MemoriesCard } from "@/components/couple/memories-card";
 import { WeeklySummary } from "@/components/couple/weekly-summary";
 import { useDashboardLayout } from "@/hooks/use-dashboard-layout";
-import { moveBlock, reorderBlock, resetLayout, toggleCollapsed, type BlockId } from "@/lib/layout-store";
+import { moveBlock, reorderBlock, resetLayout, toggleCollapsed, toggleHidden, type BlockId } from "@/lib/layout-store";
 import { NotificationBanner } from "@/components/notifications/notification-banner";
 import { WelcomeTour } from "@/components/couple/welcome-tour";
 import { featureOn, type FeatureKey } from "@/utils/features";
-import { formatDateRu } from "@/utils/days";
+import { daysTogether, formatDateRu, pluralRu } from "@/utils/days";
 
 
 export function DashboardView() {
@@ -65,18 +65,26 @@ export function DashboardView() {
   const today = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const todayLabel = today.charAt(0).toUpperCase() + today.slice(1);
 
-  const blocks: Record<BlockId, { eyebrow: string; title: string; hint?: string; className: string; feature?: FeatureKey; node: React.ReactNode }> = {
-    habits: { eyebrow: "МАЛЕНЬКИЕ ШАГИ К БОЛЬШИМ ПЕРЕМЕНАМ", title: "Наши привычки", hint: "Все ваши личные и общие привычки", className: "dashboard-habits-section", feature: "habits", node: <HabitsView compact /> },
-    wishlist: { eyebrow: "МАЛЕНЬКИЕ РАДОСТИ И БОЛЬШИЕ МЕЧТЫ", title: "Вишлисты", hint: "Что хочется подарить и получить", className: "dashboard-wishlist-section", feature: "wishlist", node: <WishlistView /> },
-    todos: { eyebrow: "ОБЩИЕ ДЕЛА И ПЛАНЫ", title: "Список дел", hint: "Что нужно сделать вам двоим", className: "dashboard-todos-section", feature: "todos", node: <TodosPreview /> },
-    talk: { eyebrow: "СКАЗАТЬ, СПРОСИТЬ, ПРЕДЛОЖИТЬ", title: "Разговоры", hint: "Обращения друг к другу и ответы", className: "dashboard-talk-section", feature: "talk", node: <TalkPreview /> },
-    gratitude: { eyebrow: "МАЛЕНЬКИЕ СЛОВА ВАЖНЫ", title: "Благодарности", hint: "Одна строка в день", className: "dashboard-gratitude-section", feature: "gratitude", node: <GratitudeCard /> },
-    album: { eyebrow: "ОБЩИЕ МОМЕНТЫ", title: "Фотоальбом", hint: "Ваши фотографии на двоих", className: "dashboard-album-section", feature: "album", node: <AlbumPreview /> },
-    memories: { eyebrow: "ЧТО БЫЛО В ЭТОТ ДЕНЬ", title: "Воспоминания", hint: "Месяц, полгода, год назад", className: "dashboard-memories-section", feature: "memories", node: <MemoriesCard /> },
-    savings: { eyebrow: "ОТКЛАДЫВАЕМ НА МЕЧТЫ", title: "Копилка", hint: "Общие и личные цели", className: "dashboard-savings-section", feature: "savings", node: <SavingsView /> },
-    weekly: { eyebrow: "ЗА ПОСЛЕДНИЕ 7 ДНЕЙ", title: "Итоги недели", hint: "Как прошла неделя у вас обоих", className: "dashboard-weekly-section", feature: "weekly", node: <WeeklySummary editing={editing} /> },
+  const days = daysTogether(couple.start_date);
+  type BlockDef = { variant?: "section" | "card"; wide?: boolean; hero?: boolean; summary?: string; eyebrow?: string; title: string; hint?: string; className: string; feature?: FeatureKey; node: React.ReactNode };
+  const blocks: Record<BlockId, BlockDef> = {
+    hero: { variant: "card", hero: true, title: "Мы вместе уже", summary: `${days} ${pluralRu(days, ["день", "дня", "дней"])}`, className: "dash-core-hero", node: <div className="dashboard-hero-wrap"><CoupleHero me={profile} partner={partner} couple={couple} /></div> },
+    calendar: { variant: "card", title: "Календарь", className: "dash-core-calendar", node: <div className="dashboard-calendar-wrap"><CalendarPreview /></div> },
+    mood: { eyebrow: "ЗАБОТА ДРУГ О ДРУГЕ", title: "Настроение", className: "dashboard-mood-section", node: <MoodSelector compact /> },
+    habits: { wide: true, eyebrow: "МАЛЕНЬКИЕ ШАГИ К БОЛЬШИМ ПЕРЕМЕНАМ", title: "Наши привычки", hint: "Все ваши личные и общие привычки", className: "dashboard-habits-section", feature: "habits", node: <HabitsView compact /> },
+    wishlist: { wide: true, eyebrow: "МАЛЕНЬКИЕ РАДОСТИ И БОЛЬШИЕ МЕЧТЫ", title: "Вишлисты", hint: "Что хочется подарить и получить", className: "dashboard-wishlist-section", feature: "wishlist", node: <WishlistView /> },
+    todos: { wide: true, eyebrow: "ОБЩИЕ ДЕЛА И ПЛАНЫ", title: "Список дел", hint: "Что нужно сделать вам двоим", className: "dashboard-todos-section", feature: "todos", node: <TodosPreview /> },
+    talk: { wide: true, eyebrow: "СКАЗАТЬ, СПРОСИТЬ, ПРЕДЛОЖИТЬ", title: "Разговоры", hint: "Обращения друг к другу и ответы", className: "dashboard-talk-section", feature: "talk", node: <TalkPreview /> },
+    gratitude: { wide: true, eyebrow: "МАЛЕНЬКИЕ СЛОВА ВАЖНЫ", title: "Благодарности", hint: "Одна строка в день", className: "dashboard-gratitude-section", feature: "gratitude", node: <GratitudeCard /> },
+    album: { wide: true, eyebrow: "ОБЩИЕ МОМЕНТЫ", title: "Фотоальбом", hint: "Ваши фотографии на двоих", className: "dashboard-album-section", feature: "album", node: <AlbumPreview /> },
+    memories: { wide: true, eyebrow: "ЧТО БЫЛО В ЭТОТ ДЕНЬ", title: "Воспоминания", hint: "Месяц, полгода, год назад", className: "dashboard-memories-section", feature: "memories", node: <MemoriesCard /> },
+    savings: { wide: true, eyebrow: "ОТКЛАДЫВАЕМ НА МЕЧТЫ", title: "Копилка", hint: "Общие и личные цели", className: "dashboard-savings-section", feature: "savings", node: <SavingsView /> },
+    weekly: { wide: true, eyebrow: "ЗА ПОСЛЕДНИЕ 7 ДНЕЙ", title: "Итоги недели", hint: "Как прошла неделя у вас обоих", className: "dashboard-weekly-section", feature: "weekly", node: <WeeklySummary editing={editing} /> },
   };
-  const visible = layout.order.filter((id) => !blocks[id].feature || featureOn(couple, blocks[id].feature));
+  // Блок доступен, если функция включена у пары (Настройки → Функции)
+  const available = layout.order.filter((id) => !blocks[id].feature || featureOn(couple, blocks[id].feature));
+  const visible = available.filter((id) => !layout.hidden.includes(id));
+  const hiddenBlocks = available.filter((id) => layout.hidden.includes(id));
 
   return (
     <div className="dashboard-page">
@@ -85,57 +93,61 @@ export function DashboardView() {
         <div>
           <p className="eyebrow"><Heart size={13} fill="currentColor" /> ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</p>
           <h1 className="font-serif">Привет, {profile.display_name}</h1>
+          <p>{todayLabel}. Здесь всё, что помогает вам быть ближе.</p>
         </div>
         <div className="welcome-mark" aria-hidden="true"><span>t</span><i>ogether</i></div>
       </header>
 
-      <div className="dashboard-top-grid dashboard-top-grid-revised">
-        <div className="dashboard-hero-wrap"><CoupleHero me={profile} partner={partner} couple={couple} /></div>
-        <div className="dashboard-calendar-wrap"><CalendarPreview /></div>
-        <div className="dashboard-mood-wrap">
-          <section id="mood" className="dashboard-mood-section" aria-labelledby="dashboard-mood-title">
-            <div className="dashboard-section-title"><div><p className="eyebrow">ЗАБОТА ДРУГ О ДРУГЕ</p><h2 id="dashboard-mood-title" className="font-serif">Настроение</h2></div></div>
-            <MoodSelector compact />
-          </section>
+      <div className="dash-layout-bar">
+        <p>{editing ? "Настройка блоков" : "Ваши блоки"}</p>
+        <div>
+          {editing && <button type="button" onClick={resetLayout}><RotateCcw size={14} /> Сбросить</button>}
+          <button type="button" className="primary" onClick={() => setEditing((v) => !v)}>{editing ? <><Check size={14} /> Готово</> : <><SlidersHorizontal size={14} /> Настроить блоки</>}</button>
         </div>
       </div>
-
-      {visible.length > 0 && (
-        <div className="dash-layout-bar">
-          <p>{editing ? "Перетащите блоки или нажимайте стрелки. Верхняя часть главной не меняется." : "Ваши блоки"}</p>
-          <div>
-            {editing && <button type="button" onClick={resetLayout}><RotateCcw size={14} /> Сбросить</button>}
-            <button type="button" className="primary" onClick={() => setEditing((v) => !v)}>{editing ? <><Check size={14} /> Готово</> : <><SlidersHorizontal size={14} /> Настроить блоки</>}</button>
-          </div>
+      {editing && <p className="dash-layout-note">Стрелки переставляют блоки (на компьютере их можно ещё перетаскивать), глаз скрывает блок на этом устройстве, стрелка вниз сворачивает. Убрать блок сразу у вас обоих можно в <Link href="/settings#features">Настройки → Функции</Link>.</p>}
+      {editing && hiddenBlocks.length > 0 && (
+        <div className="dash-hidden-panel">
+          <span>Скрытые блоки:</span>
+          {hiddenBlocks.map((id) => <button key={id} type="button" onClick={() => toggleHidden(id)}><Eye size={14} /> {blocks[id].title}</button>)}
         </div>
       )}
-      {editing && <p className="dash-layout-note">Совсем убрать блок для вас обоих можно в <Link href="/settings#features">Настройки → Функции</Link>.</p>}
+      {!editing && visible.length === 0 && <p className="dash-layout-note">Все блоки скрыты. Нажмите «Настроить блоки», чтобы вернуть нужные.</p>}
 
-      {visible.map((id, index) => {
-        const block = blocks[id];
-        return (
-          <DashboardSection
-            key={id}
-            id={id}
-            eyebrow={block.eyebrow}
-            title={block.title}
-            hint={block.hint}
-            className={block.className}
-            collapsed={layout.collapsed.includes(id)}
-            editing={editing}
-            canUp={index > 0}
-            canDown={index < visible.length - 1}
-            dragging={dragId === id}
-            onToggle={() => toggleCollapsed(id)}
-            onMove={(dir) => moveBlock(id, dir, visible)}
-            onDragStart={() => setDragId(id)}
-            onDragEnd={() => setDragId(null)}
-            onDropOn={() => { if (dragId && dragId !== id) reorderBlock(dragId, id); setDragId(null); }}
-          >
-            {block.node}
-          </DashboardSection>
-        );
-      })}
+      <div className="dash-grid">
+        {visible.map((id, index) => {
+          const block = blocks[id];
+          const collapsed = layout.collapsed.includes(id);
+          // Карточка «Мы вместе уже» занимает две строки, только когда рядом стоят два развёрнутых блока (календарь и настроение)
+          const tall = Boolean(block.hero) && visible.filter((other) => !blocks[other].wide && !blocks[other].hero && !layout.collapsed.includes(other)).length >= 2;
+          return (
+            <div key={id} className={`dash-cell${block.wide ? " is-wide" : ""}${block.hero ? " is-hero" : ""}${tall && !collapsed ? " is-tall" : ""}${collapsed ? " is-collapsed" : ""}`}>
+              <DashboardSection
+                id={id}
+                variant={block.variant}
+                eyebrow={block.eyebrow}
+                title={block.title}
+                hint={block.hint}
+                summary={block.summary}
+                className={block.className}
+                collapsed={collapsed}
+                editing={editing}
+                canUp={index > 0}
+                canDown={index < visible.length - 1}
+                dragging={dragId === id}
+                onToggle={() => toggleCollapsed(id)}
+                onHide={() => toggleHidden(id)}
+                onMove={(dir) => moveBlock(id, dir, visible)}
+                onDragStart={() => setDragId(id)}
+                onDragEnd={() => setDragId(null)}
+                onDropOn={() => { if (dragId && dragId !== id) reorderBlock(dragId, id); setDragId(null); }}
+              >
+                {block.node}
+              </DashboardSection>
+            </div>
+          );
+        })}
+      </div>
 
       <WelcomeTour />
       <div className="dashboard-footnote"><Heart size={14} fill="currentColor" /> Маленькие моменты складываются в большую историю.</div>

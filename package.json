@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "sync:moods": "node scripts/sync-moods.mjs",
+    "demo": "node scripts/demo.mjs",
     "check:moods": "node scripts/sync-moods.mjs --check",
     "sync:price": "node scripts/sync-price-parser.mjs",
     "check:price": "node scripts/sync-price-parser.mjs --check",

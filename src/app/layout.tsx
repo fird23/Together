@@ -3,6 +3,7 @@ import { KeyboardAware } from "@/components/layout/keyboard-aware";
 import { ErrorReporter } from "@/components/layout/error-reporter";
 import { AppIconApplier } from "@/components/native/app-icon-applier";
 import { ServiceWorkerRegister } from "@/components/layout/sw-register";
+import { ThemeDecor } from "@/components/layout/theme-decor";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { themeInitScript } from "@/lib/theme-script";
@@ -25,11 +26,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru" data-theme="hydrangea" data-mode="light" suppressHydrationWarning>
+    <html lang="ru" data-theme="hydrangea" data-mode="light" data-decor="top" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
+        <ThemeDecor />
         <NativeBridge />
         <KeyboardAware />
         <ErrorReporter />

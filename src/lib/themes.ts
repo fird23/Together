@@ -3,72 +3,16 @@
  * Файл можно безопасно импортировать и на сервере, и в браузере.
  */
 export const THEMES = [
-  {
-    "id": "hydrangea",
-    "name": "Гортензия",
-    "bg": {
-      "light": "#F4F1E7",
-      "dark": "#12152A"
-    }
-  },
-  {
-    "id": "rose",
-    "name": "Роза",
-    "bg": {
-      "light": "#F8ECEB",
-      "dark": "#1B1417"
-    }
-  },
-  {
-    "id": "sage",
-    "name": "Шалфей",
-    "bg": {
-      "light": "#EEF1E7",
-      "dark": "#101713"
-    }
-  },
-  {
-    "id": "sunset",
-    "name": "Закат",
-    "bg": {
-      "light": "#F8EDE2",
-      "dark": "#1A1310"
-    }
-  },
-  {
-    "id": "ocean",
-    "name": "Океан",
-    "bg": {
-      "light": "#EAF3F4",
-      "dark": "#0B171A"
-    }
-  },
-  {
-    "id": "lavender",
-    "name": "Лаванда",
-    "bg": {
-      "light": "#F1EBF7",
-      "dark": "#171321"
-    }
-  },
-  {
-    "id": "midnight",
-    "name": "Полночь",
-    "bg": {
-      "light": "#E9EDF5",
-      "dark": "#101827"
-    }
-  },
-  {
-    "id": "coffee",
-    "name": "Кофейня",
-    "bg": { "light": "#F2E7D8", "dark": "#211914" }
-  },
-  {
-    "id": "aurora",
-    "name": "Северное сияние",
-    "bg": { "light": "#E7F2EF", "dark": "#101C27" }
-  }
+  { id: "hydrangea", name: "Гортензия", season: false, bg: { light: "#F4F1E7", dark: "#12152A" }, deco: "", blurb: "Спокойные сине-фиолетовые тона. Без украшений." },
+  { id: "rose", name: "Роза", season: false, bg: { light: "#F8ECEB", dark: "#1B1417" }, deco: "🌸 ♥ 🌸", blurb: "Нежно-розовая. В верхней панели плывут лепестки и поднимаются сердечки." },
+  { id: "sunset", name: "Закат", season: false, bg: { light: "#F8EDE2", dark: "#1A1310" }, deco: "☁️ 🌅", blurb: "Тёплые персиковые тона. В верхней панели светит солнце и плывут облака." },
+  { id: "ocean", name: "Океан", season: false, bg: { light: "#EAF3F4", dark: "#0B171A" }, deco: "🫧 🐠", blurb: "Бирюзовая. В верхней панели бегут волны, поднимаются пузырьки и плывёт рыбка." },
+  { id: "forest", name: "Лес", season: false, bg: { light: "#EEF3EA", dark: "#0E1A12" }, deco: "🍃 🍃", blurb: "Мягкая зелень. В верхней панели летят листья." },
+  { id: "graphite", name: "Графит", season: false, bg: { light: "#F1F2F4", dark: "#101114" }, deco: "", blurb: "Строгая чёрно-белая. Без украшений." },
+  // Праздничные: свои цвета и украшения (в верхней панели и, по желанию, на всём экране)
+  { id: "halloween", name: "Хэллоуин", season: true, bg: { light: "#F6EBDD", dark: "#140D1C" }, deco: "🦇 🕷️ 🦇", blurb: "Тыквенный и фиолетовый. В верхней панели паутина, летучие мыши и паучок." },
+  { id: "newyear", name: "Новый год", season: true, bg: { light: "#EEF4FA", dark: "#0B1626" }, deco: "🎄 ❄️ 🎅", blurb: "Ледяной синий и красный. В верхней панели мигает гирлянда, идёт снег и пролетает Дед Мороз." },
+  { id: "birthday", name: "День рождения", season: true, bg: { light: "#FFF6E8", dark: "#1D1026" }, deco: "🎈 🎉 🎂", blurb: "Сливочный и малиновый. В верхней панели флажки, конфетти и воздушный шарик." },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];

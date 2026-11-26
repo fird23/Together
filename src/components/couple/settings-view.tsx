@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, useRef } from "react";
 import Link from "next/link";
 import { Bell, Eye, HeartHandshake, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, Smile, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -78,6 +78,13 @@ export function SettingsView() {
   // Внутри Android-приложения или нет: на сервере всегда «нет», в браузере читаем сразу, без лишней перерисовки
   const native = useSyncExternalStore(subscribeNever, isNativeApp, () => false);
   const hasCouple = Boolean(couple);
+  const chipsRef = useRef<HTMLElement>(null);
+  // На телефоне лента разделов листается вбок: показываем активный раздел по центру
+  useEffect(() => {
+    const bar = chipsRef.current;
+    const chip = bar?.querySelector<HTMLElement>("a[aria-current]");
+    if (bar && chip) bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+  }, [active]);
 
   // Подсвечиваем в боковом меню раздел, который сейчас на экране.
   useEffect(() => {
@@ -120,12 +127,12 @@ export function SettingsView() {
       <PageHeader title="Настройки" description="Оформление, аккаунт и ваша пара." />
 
       {/* Телефон и планшет: разделы в горизонтальной ленте под шапкой, чтобы не листать всю страницу */}
-      <nav aria-label="Разделы настроек" className="settings-chips sticky top-16 z-10 -mx-5 mb-4 overflow-x-auto border-b border-sand-200 bg-milk/90 px-5 py-2 backdrop-blur lg:hidden">
+      <nav ref={chipsRef} aria-label="Разделы настроек" className="settings-chips sticky top-16 z-20 -mx-5 mb-4 overflow-x-auto border-b border-sand-200 bg-milk/90 px-5 py-2 backdrop-blur lg:hidden">
         <ul className="flex w-max gap-2">
           {nav.map(({ id, label, icon: Icon }) => (
             <li key={id} className={id === "bottomnav" ? "md:hidden" : undefined}>
               <a href={`#${id}`} onClick={() => setActive(id)} aria-current={active === id ? "location" : undefined}
-                className={cn("inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-colors", active === id ? "bg-accent-100 text-accent-700" : "bg-sand-100 text-ink-soft")}>
+                className={cn("inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-colors", active === id ? "bg-accent-600 text-on-accent shadow-soft" : "bg-sand-100 text-ink-soft")}>
                 <Icon className="size-4" aria-hidden />{label}
               </a>
             </li>
