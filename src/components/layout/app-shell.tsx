@@ -15,7 +15,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh bg-milk">
       <NativeSync />
       <PullToRefresh />
-      <header className="sticky top-0 z-20 border-b border-sand-200 bg-milk/85 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-sand-200 bg-milk/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
           <Logo href="/dashboard" />
           <DesktopNav />

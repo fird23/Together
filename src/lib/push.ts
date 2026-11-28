@@ -31,7 +31,7 @@ export const webPermission = (): NotificationPermission | "unsupported" => (push
 const DENIED = "Разрешение не выдано. Разрешите уведомления для сайта в настройках браузера (значок замка слева от адреса) и повторите.";
 
 export async function subscribePush(): Promise<PushSubscription> {
-  if (!VAPID_PUBLIC_KEY) throw new AppError("Уведомления в браузере не настроены: не задан ключ VAPID (см. NOTIFICATIONS_SETUP.md).");
+  if (!VAPID_PUBLIC_KEY) throw new AppError("Уведомления в браузере не настроены: не задан ключ VAPID (см. SETUP.md).");
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new AppError(DENIED);
   let reg: ServiceWorkerRegistration;

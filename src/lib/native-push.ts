@@ -21,7 +21,7 @@ async function saveToken(userId: string, token: string) {
 
 /** Запрашивает разрешение, получает FCM-токен и сохраняет его для сервера. */
 export async function enableNativePush(userId: string): Promise<void> {
-  if (!(await nativePushAvailable())) throw new AppError("В этой сборке приложения не подключён Firebase. См. NATIVE_SETUP.md.");
+  if (!(await nativePushAvailable())) throw new AppError("В этой сборке приложения не подключён Firebase. См. SETUP.md.");
   const { PushNotifications } = await import("@capacitor/push-notifications");
   let permission = await PushNotifications.checkPermissions();
   if (permission.receive !== "granted") permission = await PushNotifications.requestPermissions();

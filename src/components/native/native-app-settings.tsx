@@ -26,7 +26,7 @@ export function NativeAppSettings() {
       </div>
       {state === "asked" && <Alert tone="info">Подтвердите добавление в окне телефона.</Alert>}
       {state === "manual" && <Alert tone="info">Ваш экран не поддерживает быстрое добавление. Удерживайте пустое место на главном экране, выберите «Виджеты» и найдите Together.</Alert>}
-      {state === "old" && <Alert tone="info">Для виджета нужна новая версия приложения: пересоберите и установите APK (см. NATIVE_SETUP.md).</Alert>}
+      {state === "old" && <Alert tone="info">Для виджета нужна новая версия приложения: пересоберите и установите APK (см. SETUP.md).</Alert>}
       <p className="text-sm text-ink-soft">Число дней обновляется само. Привычки и событие обновляются, когда вы открываете приложение или что-то меняется у пары.</p>
     </div>
   );

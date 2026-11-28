@@ -44,7 +44,7 @@ export function statusCopy(status: PushStatus, native: boolean): { title: string
       : { title: "Уведомления запрещены в браузере", text: "Нажмите на значок замка слева от адреса сайта, в пункте «Уведомления» выберите «Разрешить» и обновите страницу." };
     case "ios-install": return { title: "Нужна установка на экран «Домой»", text: "На iPhone и iPad уведомления работают только у приложения на экране «Домой»: в Safari нажмите «Поделиться» → «На экран “Домой”», откройте Together оттуда и включите уведомления." };
     case "unsupported": return { title: "Браузер не поддерживает уведомления", text: "Откройте Together в актуальной версии Chrome, Edge, Firefox или Safari." };
-    // Служебные состояния (не хватает ключей или Firebase) пользователю не показываем: подсказки для настройки есть в NOTIFICATIONS_SETUP.md.
+    // Служебные состояния (не хватает ключей или Firebase) пользователю не показываем: подсказки для настройки есть в SETUP.md.
     case "unconfigured":
     case "native-unavailable": return { title: "", text: "" };
     default: return { title: "", text: "" };
@@ -96,10 +96,10 @@ export function usePush() {
     const result = await sendTestPush();
     if (!result.configured) {
       if (!native && pushSupported() && Notification.permission === "granted") await showLocalTest();
-      throw new Error("Сервер уведомлений не настроен: напоминания и пуши от партнёра приходить не будут. Выполните supabase/setup_notifications.sql (см. NOTIFICATIONS_SETUP.md).");
+      throw new Error("Сервер уведомлений не настроен: напоминания и пуши от партнёра приходить не будут. Выполните supabase/setup_notifications.sql (см. SETUP.md).");
     }
     if (result.android + result.web === 0) throw new Error("У вас нет подключённых устройств. Включите уведомления на этом устройстве и повторите.");
-    setInfo("Тест отправлен. Уведомление придёт на подключённые устройства в течение нескольких секунд. Если его нет, проверьте NOTIFICATIONS_SETUP.md, раздел «Если не приходит».");
+    setInfo("Тест отправлен. Уведомление придёт на подключённые устройства в течение нескольких секунд. Если его нет, проверьте SETUP.md, раздел 3–4.");
   });
 
   return { status, busy, error, info, native, enable, disable, test, clearMessages: () => { setError(""); setInfo(""); } };

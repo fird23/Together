@@ -17,6 +17,8 @@ export type EventDraft = {
   id?: string; title: string; note: string; color: EventColor; start: string; end: string; repeat: EventRepeat;
   /** Пометка на весь день (по умолчанию) или событие со временем, которое видно блоком в недельном виде. */
   allDay?: boolean; startTime?: string; endTime?: string;
+  /** Кто создал пометку (показывается при изменении). */
+  by?: string;
 };
 
 const dayCount = (a: string, b: string) => daysTogether(a, new Date(`${b}T12:00:00`)) + 1;
@@ -39,7 +41,7 @@ export function CalendarEventModal({
       open={draft !== null}
       onClose={onClose}
       title={editing ? "Изменить пометку" : "Новая пометка"}
-      description="Пометку увидите вы оба. Её можно поставить на один день или на несколько подряд."
+      description={`Пометку увидите вы оба. Её можно поставить на один день или на несколько подряд.${draft?.id && draft.by ? ` Создал(а): ${draft.by}.` : ""}`}
     >
       {draft && <EventForm draft={draft} onClose={onClose} onSave={onSave} onDelete={onDelete} />}
     </Modal>

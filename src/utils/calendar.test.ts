@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventsInRange, eventsOnDay, expandEvents, layoutDay, minToTime, timeRange, timeToMin } from "@/utils/calendar";
+import { eventsInRange, eventsOnDay, eventAuthor, expandEvents, layoutCascade, minToTime, timeRange, timeToMin } from "@/utils/calendar";
 import type { CalendarEvent } from "@/types";
 
 const ev = (over: Partial<CalendarEvent>): CalendarEvent => ({
@@ -70,15 +70,37 @@ describe("время", () => {
   });
 });
 
-describe("раскладка событий дня", () => {
-  it("пересекающиеся встают в разные дорожки", () => {
-    const out = layoutDay([{ id: "a", start: 540, end: 660 }, { id: "b", start: 600, end: 720 }]);
-    expect(out.get("a")).toEqual({ lane: 0, lanes: 2 });
-    expect(out.get("b")).toEqual({ lane: 1, lanes: 2 });
+describe("раскладка событий дня стопкой", () => {
+  it("пересекающиеся ложатся стопкой: следующий поверх и правее, а не пополам", () => {
+    const out = layoutCascade([{ id: "a", start: 540, end: 660 }, { id: "b", start: 570, end: 600 }, { id: "c", start: 585, end: 720 }]);
+    expect(out.get("a")).toEqual({ level: 0, levels: 3, slot: 0, slots: 1 });
+    expect(out.get("b")).toEqual({ level: 1, levels: 3, slot: 0, slots: 1 });
+    expect(out.get("c")).toEqual({ level: 2, levels: 3, slot: 0, slots: 1 });
+  });
+  it("освободившийся уровень не занимается поверх ещё идущего блока", () => {
+    const out = layoutCascade([{ id: "a", start: 540, end: 570 }, { id: "b", start: 550, end: 700 }, { id: "c", start: 580, end: 640 }]);
+    expect(out.get("c")?.level).toBe(2);
+  });
+  it("с одинаковым началом блоки стоят веером рядом", () => {
+    const out = layoutCascade([{ id: "a", start: 600, end: 720 }, { id: "b", start: 600, end: 660 }]);
+    expect(out.get("a")).toEqual({ level: 0, levels: 1, slot: 0, slots: 2 });
+    expect(out.get("b")).toEqual({ level: 0, levels: 1, slot: 1, slots: 2 });
   });
   it("не пересекающиеся занимают всю ширину", () => {
-    const out = layoutDay([{ id: "a", start: 540, end: 600 }, { id: "b", start: 600, end: 660 }]);
-    expect(out.get("a")).toEqual({ lane: 0, lanes: 1 });
-    expect(out.get("b")).toEqual({ lane: 0, lanes: 1 });
+    const out = layoutCascade([{ id: "a", start: 540, end: 600 }, { id: "b", start: 600, end: 660 }]);
+    expect(out.get("a")).toEqual({ level: 0, levels: 1, slot: 0, slots: 1 });
+    expect(out.get("b")).toEqual({ level: 0, levels: 1, slot: 0, slots: 1 });
+  });
+});
+
+describe("автор пометки", () => {
+  const me = { id: "u1", display_name: "антон" }, partner = { id: "u2", display_name: "Маша" };
+  it("свои пометки подписаны «Вы», партнёра: его именем", () => {
+    expect(eventAuthor("u1", me, partner)).toEqual({ name: "Вы", initial: "А", mine: true });
+    expect(eventAuthor("u2", me, partner)).toEqual({ name: "Маша", initial: "М", mine: false });
+  });
+  it("без автора ничего не показываем", () => {
+    expect(eventAuthor(null, me, partner)).toBeNull();
+    expect(eventAuthor("u3", me, partner)).toBeNull();
   });
 });

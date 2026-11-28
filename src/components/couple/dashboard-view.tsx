@@ -62,9 +62,6 @@ export function DashboardView() {
     );
   }
 
-  const today = new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
-  const todayLabel = today.charAt(0).toUpperCase() + today.slice(1);
-
   const days = daysTogether(couple.start_date);
   type BlockDef = { variant?: "section" | "card"; wide?: boolean; hero?: boolean; summary?: string; eyebrow?: string; title: string; hint?: string; className: string; feature?: FeatureKey; node: React.ReactNode };
   const blocks: Record<BlockId, BlockDef> = {
@@ -93,7 +90,6 @@ export function DashboardView() {
         <div>
           <p className="eyebrow"><Heart size={13} fill="currentColor" /> ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</p>
           <h1 className="font-serif">Привет, {profile.display_name}</h1>
-          <p>{todayLabel}. Здесь всё, что помогает вам быть ближе.</p>
         </div>
         <div className="welcome-mark" aria-hidden="true"><span>t</span><i>ogether</i></div>
       </header>
@@ -102,7 +98,7 @@ export function DashboardView() {
         <p>{editing ? "Настройка блоков" : "Ваши блоки"}</p>
         <div>
           {editing && <button type="button" onClick={resetLayout}><RotateCcw size={14} /> Сбросить</button>}
-          <button type="button" className="primary" onClick={() => setEditing((v) => !v)}>{editing ? <><Check size={14} /> Готово</> : <><SlidersHorizontal size={14} /> Настроить блоки</>}</button>
+          <button type="button" className="primary" aria-label={editing ? "Готово" : "Настроить блоки"} title={editing ? "Готово" : "Настроить блоки"} onClick={() => setEditing((v) => !v)}>{editing ? <><Check size={14} /> <span className="dash-btn-text">Готово</span></> : <><SlidersHorizontal size={14} /> <span className="dash-btn-text">Настроить блоки</span></>}</button>
         </div>
       </div>
       {editing && <p className="dash-layout-note">Стрелки переставляют блоки (на компьютере их можно ещё перетаскивать), глаз скрывает блок на этом устройстве, стрелка вниз сворачивает. Убрать блок сразу у вас обоих можно в <Link href="/settings#features">Настройки → Функции</Link>.</p>}

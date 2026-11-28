@@ -3,6 +3,7 @@
 import type { DragEvent, KeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, TouchEvent } from "react";
 import { cleanTodoTitle } from "@/utils/todo-title";
 import { colorHex, eventsOnDay } from "@/utils/calendar";
+import type { EventAuthor } from "@/utils/calendar";
 import { WEEKDAYS, evStyle, longDate, rangeLabel } from "@/utils/calendar-format";
 import type { CalendarEvent, Todo } from "@/types";
 
@@ -38,13 +39,14 @@ type Props = {
   onChipHover: (event: CalendarEvent | null) => void;
   onEdit: (event: CalendarEvent) => void;
   onOpenTodos: () => void;
+  authorOf: (event: CalendarEvent) => EventAuthor | null;
 };
 
 /** Сетка месяца: 42 дня с пометками, делами и точками. Вся логика выбора и перетаскивания остаётся на странице. */
 export function CalendarMonthGrid({
   year, month, monthName, slide, cells, events, todos, today, selStart, selEnd, dropDay,
   onSwipeStart, onSwipeEnd, onDayPointerDown, onDayPointerUp, onDayPointerMove, onDayEnter, onDayContext, onDayOpenNew, onDayKeyDown,
-  onDayDragOver, onDayDrop, cancelPress, onChipDragStart, onChipDragEnd, onChipContext, onChipHover, onEdit, onOpenTodos,
+  onDayDragOver, onDayDrop, cancelPress, onChipDragStart, onChipDragEnd, onChipContext, onChipHover, onEdit, onOpenTodos, authorOf,
 }: Props) {
   const todosOnDay = (iso: string) => todos.filter((t) => t.due_day === iso);
   return (
@@ -85,7 +87,7 @@ export function CalendarMonthGrid({
                   onDragEnd={onChipDragEnd}
                   onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onEdit(ev); }} onContextMenu={(e) => onChipContext(e, ev)} onPointerEnter={() => onChipHover(ev)} onPointerLeave={() => onChipHover(null)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEdit(ev); } }}>
-                  {ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.start_time ? `${ev.start_time} ` : ""}{ev.title}
+                  {(() => { const a = authorOf(ev); return a ? <i className={`cal-by${a.mine ? " is-mine" : ""}`} title={`Создал(а): ${a.name}`} aria-hidden="true">{a.initial}</i> : null; })()}{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.start_time ? `${ev.start_time} ` : ""}{ev.title}
                 </div>
               ))}
               {dayTodos.slice(0, room).map((t) => (

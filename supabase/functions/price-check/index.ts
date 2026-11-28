@@ -193,11 +193,19 @@ function privateIPv4(ip: string): boolean {
     (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || a >= 224;
 }
 function privateIPv6(ip: string): boolean {
-  const v = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  const v = ip.toLowerCase().replace(/^\[|\]$/g, "").split("%")[0];
   if (v === "::" || v === "::1") return true;
-  if (v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb")) return true;
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
-  return mapped ? privateIPv4(mapped[1]) : false;
+  if (/^(fc|fd|fe[89ab]|fe[c-f])/.test(v)) return true; // уникальные локальные, link-local, site-local
+  if (v.startsWith("64:ff9b:") || v.startsWith("2002:") || v.startsWith("2001:db8")) return true; // NAT64, 6to4, документация
+  // IPv4 внутри IPv6: ::ffff:1.2.3.4 и (после нормализации адреса в URL) ::ffff:7f00:1
+  const dotted = /^(?:0:0:0:0:0:ffff:|::ffff:|::)(\d+\.\d+\.\d+\.\d+)$/.exec(v);
+  if (dotted) return privateIPv4(dotted[1]);
+  const hex = /^(?:0{1,4}:){5}ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$|^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v);
+  if (hex) {
+    const hi = parseInt(hex[1] ?? hex[3], 16), lo = parseInt(hex[2] ?? hex[4], 16);
+    return privateIPv4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+  }
+  return false;
 }
 
 async function assertPublicUrl(raw: string): Promise<URL> {

@@ -1644,6 +1644,34 @@ html[data-kb="open"] dialog.modal { margin-block:.5rem auto; transform:translate
 @media (hover:none) { .dash-grip { display:none; } }
 .dash-layout-note { line-height:1.5; }
 
+/* ===== Настройки эмоций: выбор как на главной странице ===== */
+.default-mood-settings { display:flex; flex-direction:column; gap:14px; }
+.default-mood-description { max-width:680px; margin:0; color:var(--c-ink-soft); font-size:13px; line-height:1.6; }
+.default-mood-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:10px; }
+.default-mood-group { min-width:0; overflow:hidden; border-radius:18px; background:var(--c-paper); box-shadow:0 0 0 1px var(--c-sand-200); }
+.default-mood-group.is-open { box-shadow:0 0 0 2px color-mix(in srgb,var(--default-mood-accent) 55%,var(--c-sand-200)); }
+.default-mood-trigger { display:flex; width:100%; min-height:116px; flex-direction:column; align-items:stretch; justify-content:space-between; gap:12px; padding:13px; background:color-mix(in srgb,var(--default-mood-accent) 8%,var(--c-paper)); color:var(--c-ink); text-align:left; transition:background .15s,transform .12s; }
+.default-mood-trigger:hover { background:color-mix(in srgb,var(--default-mood-accent) 14%,var(--c-paper)); }
+.default-mood-trigger:active { transform:scale(.985); }
+.default-mood-trigger:focus-visible { outline:2px solid var(--default-mood-accent); outline-offset:-3px; }
+.default-mood-trigger-copy { display:flex; flex-direction:column; gap:3px; }
+.default-mood-trigger-title { color:var(--c-ink); font-size:13px; font-weight:750; }
+.default-mood-trigger-subtitle { color:var(--c-ink-faint); font-size:10.5px; }
+.default-mood-trigger-current { display:flex; min-width:0; align-items:center; gap:7px; color:var(--c-ink); font-size:13px; font-weight:700; }
+.default-mood-trigger-current > span { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.default-mood-chevron { flex:0 0 auto; color:var(--c-ink-faint); transition:transform .18s; }
+.default-mood-group.is-open .default-mood-chevron { transform:rotate(180deg); }
+.default-mood-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:10px; border-top:1px solid var(--c-sand-200); background:var(--c-paper); animation:mg-in .18s ease; }
+.default-mood-option { position:relative; display:flex; min-width:0; min-height:70px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 4px; border-radius:13px; background:color-mix(in srgb,var(--option-hue) 10%,var(--c-paper)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--option-hue) 25%,var(--c-sand-200)); color:var(--c-ink); transition:background .14s,transform .12s,box-shadow .14s; }
+.default-mood-option:hover { background:color-mix(in srgb,var(--option-hue) 20%,var(--c-paper)); }
+.default-mood-option:active { transform:scale(.96); }
+.default-mood-option:focus-visible { outline:2px solid var(--option-hue); outline-offset:2px; }
+.default-mood-option.is-selected { background:color-mix(in srgb,var(--option-hue) 27%,var(--c-paper)); box-shadow:inset 0 0 0 2px var(--option-hue); }
+.default-mood-option-label { max-width:100%; overflow-wrap:anywhere; color:var(--c-ink-soft); font-size:11px; font-weight:650; line-height:1.2; text-align:center; }
+.default-mood-option.is-selected .default-mood-option-label { color:var(--c-ink); }
+.default-mood-option-check { position:absolute; top:5px; right:5px; color:var(--option-hue); }
+@media (max-width:700px) { .default-mood-groups { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; } .default-mood-trigger { min-height:106px; padding:10px 8px; } .default-mood-trigger-title { font-size:11px; } .default-mood-trigger-subtitle { font-size:9px; } .default-mood-trigger-current { flex-wrap:wrap; gap:4px; font-size:11px; } .default-mood-trigger-current svg:first-child { width:29px; height:29px; } .default-mood-options { grid-template-columns:1fr; padding:7px; gap:6px; } .default-mood-option { min-height:64px; } }
+@media (max-width:380px) { .default-mood-trigger { min-height:100px; padding:9px 6px; } .default-mood-trigger-current { font-size:10px; } .default-mood-options { padding:6px 4px; } .default-mood-option-label { font-size:10px; } }
 
 /* ===================================================================
    Темы: палитры и украшения.
@@ -1748,6 +1776,34 @@ body { background:transparent; }
 @keyframes tt-float { 0% { transform:translate3d(0,30px,0); opacity:0; } 22% { opacity:.9; } 78% { opacity:.9; } 100% { transform:translate3d(8px,-44px,0); opacity:0; } }
 @keyframes tt-spider { from { height:20px; } to { height:40px; } }
 
+/* Картинки украшений: рисованные SVG вместо шрифтовых эмодзи (эмодзи искажались и выглядели по-разному на устройствах) */
+:root {
+  --art-bat:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 72 40%27%3E%3Cpath fill=%27%235a3f8a%27 d=%27M33 19C28 9 15 6 3 13c5 1 8 4 8 8 3-3 7-3 10 0 2-3 6-3 9 0 2-2 3-2 3-2z%27/%3E %3Cpath fill=%27%235a3f8a%27 d=%27M39 19C44 9 57 6 69 13c-5 1-8 4-8 8-3-3-7-3-10 0-2-3-6-3-9 0-2-2-3-2-3-2z%27/%3E %3Cellipse cx=%2736%27 cy=%2723%27 rx=%276%27 ry=%279%27 fill=%27%2343296b%27/%3E %3Ccircle cx=%2736%27 cy=%2713%27 r=%276%27 fill=%27%2343296b%27/%3E %3Cpath fill=%27%2343296b%27 d=%27M30.5 10 29 2l6 5zM41.5 10 43 2l-6 5z%27/%3E %3Ccircle cx=%2733.6%27 cy=%2713%27 r=%271.5%27 fill=%27%23ffd36b%27/%3E%3Ccircle cx=%2738.4%27 cy=%2713%27 r=%271.5%27 fill=%27%23ffd36b%27/%3E%3C/svg%3E");
+  --art-bubble:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%2717%27 fill=%27%23bfe8f7%27 fill-opacity=%27.35%27 stroke=%27%237cc4e8%27 stroke-width=%272.5%27/%3E %3Cpath d=%27M11 17a10 10 0 0 1 7-7%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%273%27 stroke-linecap=%27round%27 opacity=%27.9%27/%3E %3Ccircle cx=%2727%27 cy=%2727%27 r=%272.2%27 fill=%27%23fff%27 opacity=%27.7%27/%3E%3C/svg%3E");
+  --art-fish:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 44%27%3E%3Cpath fill=%27%23ff9a4d%27 d=%27M4 22c8-14 26-17 38-6l10-9c2 6 2 18 0 24l-10-9C30 39 12 36 4 22z%27/%3E %3Cpath fill=%27%23ffd0a0%27 d=%27M20 14c4 3 5 13 0 17-3-5-3-12 0-17z%27 opacity=%27.8%27/%3E %3Cpath fill=%27none%27 stroke=%27%23e8742a%27 stroke-width=%272%27 stroke-linecap=%27round%27 d=%27M30 12c3 5 3 15 0 20%27/%3E %3Ccircle cx=%2714%27 cy=%2720%27 r=%273%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2713.3%27 cy=%2720%27 r=%271.6%27 fill=%27%232b2038%27/%3E%3C/svg%3E");
+  --art-leaf:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cpath fill=%27%236bbf59%27 d=%27M5 35C3 16 14 4 36 4c0 20-10 31-27 31z%27/%3E %3Cpath fill=%27none%27 stroke=%27%233f8f3a%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 d=%27M5 35C14 25 22 17 32 8M17 24l-1-9M23 18l7 1%27/%3E%3C/svg%3E");
+  --art-ghost:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 44 52%27%3E%3Cpath fill=%27%23fff%27 stroke=%27%23cdbbe6%27 stroke-width=%272.5%27 stroke-linejoin=%27round%27 d=%27M6 24C6 12 13 4 22 4s16 8 16 20v24l-6-5-5 5-5-5-5 5-5-5-6 5z%27/%3E %3Cellipse cx=%2716%27 cy=%2724%27 rx=%273%27 ry=%274%27 fill=%27%234a3a63%27/%3E%3Cellipse cx=%2728%27 cy=%2724%27 rx=%273%27 ry=%274%27 fill=%27%234a3a63%27/%3E %3Cellipse cx=%2722%27 cy=%2734%27 rx=%273%27 ry=%273.6%27 fill=%27%234a3a63%27/%3E%3C/svg%3E");
+  --art-pumpkin:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 52 48%27%3E%3Cellipse cx=%2714%27 cy=%2728%27 rx=%2711%27 ry=%2717%27 fill=%27%23e87a14%27/%3E%3Cellipse cx=%2738%27 cy=%2728%27 rx=%2711%27 ry=%2717%27 fill=%27%23e87a14%27/%3E %3Cellipse cx=%2726%27 cy=%2728%27 rx=%2712%27 ry=%2718%27 fill=%27%23f58f1f%27/%3E %3Cpath fill=%27%234f8f3a%27 d=%27M23 12c0-5 2-8 6-9l1 3c-2 1-3 3-3 6z%27/%3E %3Cpath fill=%27%233b2a14%27 d=%27M16 24l5 5-9 0zM36 24l5 5-9 0zM17 35c3 5 15 5 18 0-3 2-5 1-9 1s-6 1-9-1z%27/%3E%3C/svg%3E");
+  --art-spider:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cg stroke=%27%23a58bc4%27 stroke-width=%272.2%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E %3Cpath d=%27M14 17L5 9l-3 6M13 22L3 21l-1 8M14 27L6 34l2 5M18 30l-4 8M26 17l9-8 3 6M27 22l10-1 1 8M26 27l8 7-2 5M22 30l4 8%27/%3E%3C/g%3E %3Cellipse cx=%2720%27 cy=%2724%27 rx=%279%27 ry=%2710%27 fill=%27%232b2038%27 stroke=%27%23a58bc4%27 stroke-width=%271.4%27/%3E%3Ccircle cx=%2720%27 cy=%2713%27 r=%275.5%27 fill=%27%232b2038%27 stroke=%27%23a58bc4%27 stroke-width=%271.4%27/%3E %3Ccircle cx=%2718%27 cy=%2712.5%27 r=%271.5%27 fill=%27%23ff6b6b%27/%3E%3Ccircle cx=%2722%27 cy=%2712.5%27 r=%271.5%27 fill=%27%23ff6b6b%27/%3E%3C/svg%3E");
+  --art-star:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cpath fill=%27%23ffcf3d%27 stroke=%27%23f0a920%27 stroke-width=%272%27 stroke-linejoin=%27round%27 d=%27M20 3l5 11 12 1.3-9 8.2 2.6 11.8L20 28.7 9.4 35.3 12 23.5 3 15.3 15 14z%27/%3E%3C/svg%3E");
+  --art-gift:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 44 44%27%3E%3Crect x=%275%27 y=%2718%27 width=%2734%27 height=%2722%27 rx=%273%27 fill=%27%23e8483f%27/%3E%3Crect x=%273%27 y=%2712%27 width=%2738%27 height=%279%27 rx=%273%27 fill=%27%23f2685f%27/%3E %3Crect x=%2719%27 y=%2712%27 width=%276%27 height=%2728%27 fill=%27%23ffd36b%27/%3E %3Cpath fill=%27none%27 stroke=%27%23ffd36b%27 stroke-width=%274%27 stroke-linecap=%27round%27 d=%27M22 11C16 2 8 4 12 9c2 2 8 1 10 2 2-1 8 0 10-2 4-5-4-7-10 2z%27/%3E%3C/svg%3E");
+  --art-tree:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 44 56%27%3E%3Crect x=%2719%27 y=%2746%27 width=%277%27 height=%279%27 rx=%271%27 fill=%27%238a5a33%27/%3E %3Cpath fill=%27%232f8f4e%27 d=%27M22 14 7 32h30z%27/%3E%3Cpath fill=%27%2337a35a%27 d=%27M22 24 4 44h36z%27/%3E%3Cpath fill=%27%232f8f4e%27 d=%27M22 6 11 20h22z%27/%3E %3Cpath fill=%27%23ffd36b%27 d=%27M22 0l2 4.5 5 .5-3.700 3.300 1.200 5L22 10.700l-4.500 2.600 1.200-5L15 5l5-.5z%27/%3E %3Ccircle cx=%2717%27 cy=%2730%27 r=%272.300%27 fill=%27%23e8483f%27/%3E%3Ccircle cx=%2728%27 cy=%2738%27 r=%272.300%27 fill=%27%234aa8e8%27/%3E%3Ccircle cx=%2714%27 cy=%2741%27 r=%272.300%27 fill=%27%23ffd36b%27/%3E%3Ccircle cx=%2725%27 cy=%2721%27 r=%272%27 fill=%27%23ffd36b%27/%3E%3C/svg%3E");
+  --art-snowman:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 44 56%27%3E%3Ccircle cx=%2722%27 cy=%2742%27 r=%2713%27 fill=%27%23fff%27 stroke=%27%23cfe3f2%27 stroke-width=%272%27/%3E %3Ccircle cx=%2722%27 cy=%2723%27 r=%279.500%27 fill=%27%23fff%27 stroke=%27%23cfe3f2%27 stroke-width=%272%27/%3E %3Crect x=%2714%27 y=%279%27 width=%2716%27 height=%274%27 rx=%271.500%27 fill=%27%233b3b4f%27/%3E%3Crect x=%2717%27 y=%271%27 width=%2710%27 height=%2710%27 rx=%271.500%27 fill=%27%234a4a60%27/%3E %3Cpath fill=%27%23f08a2b%27 d=%27M22 23l9 2-9 2z%27/%3E%3Ccircle cx=%2718.500%27 cy=%2720%27 r=%271.300%27 fill=%27%232b2038%27/%3E%3Ccircle cx=%2725.500%27 cy=%2720%27 r=%271.300%27 fill=%27%232b2038%27/%3E %3Cpath fill=%27%23e8483f%27 d=%27M12 30c6 3 14 3 20 0l1 4c-7 3-15 3-22 0z%27/%3E %3Ccircle cx=%2722%27 cy=%2741%27 r=%271.500%27 fill=%27%232b2038%27/%3E%3Ccircle cx=%2722%27 cy=%2747%27 r=%271.500%27 fill=%27%232b2038%27/%3E%3C/svg%3E");
+  --art-santa:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Ccircle cx=%2724%27 cy=%2728%27 r=%2712%27 fill=%27%23ffd9b8%27/%3E %3Cpath fill=%27%23fff%27 d=%27M10 30c0 12 8 17 14 17s14-5 14-17c-3 4-8 5-14 5s-11-1-14-5z%27/%3E %3Cpath fill=%27%23e8483f%27 d=%27M10 22C12 8 22 3 31 6c3 1 6 3 7 6-2-1-4-1-6 0 1 3 1 6 0 10-6-3-16-3-22 0z%27/%3E %3Crect x=%279%27 y=%2719%27 width=%2730%27 height=%277%27 rx=%273.500%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2736%27 cy=%276%27 r=%274.500%27 fill=%27%23fff%27/%3E %3Ccircle cx=%2719.500%27 cy=%2728%27 r=%271.500%27 fill=%27%232b2038%27/%3E%3Ccircle cx=%2728.500%27 cy=%2728%27 r=%271.500%27 fill=%27%232b2038%27/%3E%3Ccircle cx=%2724%27 cy=%2732%27 r=%272.300%27 fill=%27%23f0a08f%27/%3E%3C/svg%3E");
+  --art-balloon_a:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 36 52%27%3E%3Cpath fill=%27none%27 stroke=%27%238a8fa0%27 stroke-width=%271.600%27 d=%27M18 38c-3 5 3 8 0 13%27/%3E %3Cpath fill=%27%23f0527a%27 d=%27M18 2C9 2 4 9 4 17c0 10 8 19 14 21 6-2 14-11 14-21 0-8-5-15-14-15z%27/%3E%3Cpath fill=%27%23d03a62%27 d=%27M15 38h6l-3 4z%27/%3E %3Cpath d=%27M10 12c1-4 4-6 7-6%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%273%27 stroke-linecap=%27round%27 opacity=%27.65%27/%3E%3C/svg%3E");
+  --art-balloon_b:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 36 52%27%3E%3Cpath fill=%27none%27 stroke=%27%238a8fa0%27 stroke-width=%271.600%27 d=%27M18 38c3 5-3 8 0 13%27/%3E %3Cpath fill=%27%234aa8e8%27 d=%27M18 2C9 2 4 9 4 17c0 10 8 19 14 21 6-2 14-11 14-21 0-8-5-15-14-15z%27/%3E%3Cpath fill=%27%232f86c8%27 d=%27M15 38h6l-3 4z%27/%3E %3Cpath d=%27M10 12c1-4 4-6 7-6%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%273%27 stroke-linecap=%27round%27 opacity=%27.65%27/%3E%3C/svg%3E");
+  --art-balloon_c:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 36 52%27%3E%3Cpath fill=%27none%27 stroke=%27%238a8fa0%27 stroke-width=%271.600%27 d=%27M18 38c-3 5 3 8 0 13%27/%3E %3Cpath fill=%27%23ffc93c%27 d=%27M18 2C9 2 4 9 4 17c0 10 8 19 14 21 6-2 14-11 14-21 0-8-5-15-14-15z%27/%3E%3Cpath fill=%27%23e0a418%27 d=%27M15 38h6l-3 4z%27/%3E %3Cpath d=%27M10 12c1-4 4-6 7-6%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%273%27 stroke-linecap=%27round%27 opacity=%27.65%27/%3E%3C/svg%3E");
+  --art-popper:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 44 44%27%3E%3Cpath fill=%27%23ffb84a%27 d=%27M4 40L14 12l18 18z%27/%3E%3Cpath fill=%27%23ff8a3c%27 d=%27M4 40L9 26l9 9z%27/%3E %3Cg fill=%27none%27 stroke-width=%272.600%27 stroke-linecap=%27round%27%3E%3Cpath stroke=%27%23f0527a%27 d=%27M24 10c3 3 0 6 3 9%27/%3E%3Cpath stroke=%27%234aa8e8%27 d=%27M33 20c3-1 5 2 8 1%27/%3E%3Cpath stroke=%27%236bbf59%27 d=%27M20 4v5%27/%3E%3C/g%3E %3Ccircle cx=%2734%27 cy=%279%27 r=%272.500%27 fill=%27%23ffcf3d%27/%3E%3Ccircle cx=%2739%27 cy=%2730%27 r=%272.300%27 fill=%27%23f0527a%27/%3E%3Ccircle cx=%2728%27 cy=%275%27 r=%272%27 fill=%27%234aa8e8%27/%3E%3C/svg%3E");
+  --art-cloud:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 72 42%27%3E%3Cpath fill=%27%23fff%27 d=%27M18 38C8 38 3 31 6 24c2-5 8-6 12-4 1-8 9-14 18-12 7 1 11 6 12 11 8-3 17 2 17 10 0 6-5 9-10 9z%27/%3E %3Cpath fill=%27%23e9eef7%27 d=%27M18 38C8 38 3 31 6 24c3 6 10 8 16 7 8-1 16 5 24 4 6 0 10-2 14-4-1 5-5 7-10 7z%27 opacity=%27.75%27/%3E%3C/svg%3E");
+  --art-fish_r:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 44%27%3E%3Cg transform=%27translate(64 0) scale(-1 1)%27%3E %3Cpath fill=%27%23ff9a4d%27 d=%27M4 22c8-14 26-17 38-6l10-9c2 6 2 18 0 24l-10-9C30 39 12 36 4 22z%27/%3E %3Cpath fill=%27%23ffd0a0%27 d=%27M20 14c4 3 5 13 0 17-3-5-3-12 0-17z%27 opacity=%27.8%27/%3E %3Cpath fill=%27none%27 stroke=%27%23e8742a%27 stroke-width=%272%27 stroke-linecap=%27round%27 d=%27M30 12c3 5 3 15 0 20%27/%3E %3Ccircle cx=%2714%27 cy=%2720%27 r=%273%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2713.3%27 cy=%2720%27 r=%271.6%27 fill=%27%232b2038%27/%3E %3C/g%3E%3C/svg%3E");
+  --art-floret_a:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cg fill=%27%238f9be0%27%3E%3Ccircle cx=%2713%27 cy=%2720%27 r=%278.5%27/%3E%3Ccircle cx=%2727%27 cy=%2720%27 r=%278.5%27/%3E%3Ccircle cx=%2720%27 cy=%2713%27 r=%278.5%27/%3E%3Ccircle cx=%2720%27 cy=%2727%27 r=%278.5%27/%3E%3C/g%3E%3Cg fill=%27%23ffffff%27 opacity=%27.55%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27/%3E%3Ccircle cx=%2725%27 cy=%2724%27 r=%272.4%27/%3E%3C/g%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%273.2%27 fill=%27%23fff6c9%27/%3E%3C/svg%3E");
+  --art-floret_b:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cg fill=%27%23c99be0%27%3E%3Ccircle cx=%2713%27 cy=%2720%27 r=%278.5%27/%3E%3Ccircle cx=%2727%27 cy=%2720%27 r=%278.5%27/%3E%3Ccircle cx=%2720%27 cy=%2713%27 r=%278.5%27/%3E%3Ccircle cx=%2720%27 cy=%2727%27 r=%278.5%27/%3E%3C/g%3E%3Cg fill=%27%23ffffff%27 opacity=%27.55%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27/%3E%3Ccircle cx=%2725%27 cy=%2724%27 r=%272.4%27/%3E%3C/g%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%273.2%27 fill=%27%23fff6c9%27/%3E%3C/svg%3E");
+  --art-floret_c:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cg fill=%27%237aa2e8%27%3E%3Ccircle cx=%2713%27 cy=%2720%27 r=%278.5%27/%3E%3Ccircle cx=%2727%27 cy=%2720%27 r=%278.5%27/%3E%3Ccircle cx=%2720%27 cy=%2713%27 r=%278.5%27/%3E%3Ccircle cx=%2720%27 cy=%2727%27 r=%278.5%27/%3E%3C/g%3E%3Cg fill=%27%23ffffff%27 opacity=%27.55%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273%27/%3E%3Ccircle cx=%2725%27 cy=%2724%27 r=%272.4%27/%3E%3C/g%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%273.2%27 fill=%27%23fff6c9%27/%3E%3C/svg%3E");
+  --art-butterfly:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 52 40%27%3E%3Cpath fill=%27%239a82c9%27 d=%27M26 18C20 4 6 2 3 10c-2 7 5 11 12 11-6 1-9 6-6 11 3 5 11 4 15-5z%27/%3E %3Cpath fill=%27%239a82c9%27 d=%27M26 18C32 4 46 2 49 10c2 7-5 11-12 11 6 1 9 6 6 11-3 5-11 4-15-5z%27/%3E %3Cpath fill=%27%23c9b6ec%27 d=%27M24 17C20 9 12 7 9 11c-1 4 4 7 10 7zM28 17c4-8 12-10 15-6 1 4-4 7-10 7z%27/%3E %3Ccircle cx=%2711%27 cy=%2725%27 r=%272.6%27 fill=%27%23f3e9ff%27/%3E%3Ccircle cx=%2741%27 cy=%2725%27 r=%272.6%27 fill=%27%23f3e9ff%27/%3E %3Crect x=%2724.600%27 y=%2710%27 width=%272.800%27 height=%2724%27 rx=%271.400%27 fill=%27%234a3a63%27/%3E %3Cpath d=%27M25 10c-1-4-3-6-5-7M27 10c1-4 3-6 5-7%27 fill=%27none%27 stroke=%27%234a3a63%27 stroke-width=%271.300%27 stroke-linecap=%27round%27/%3E%3C/svg%3E");
+  --art-spark:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cpath fill=%27%23aab0bb%27 d=%27M20 1Q22.500 17.500 39 20Q22.500 22.500 20 39Q17.500 22.500 1 20Q17.500 17.500 20 1z%27/%3E%3C/svg%3E");
+  --art-diamond:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cpath fill=%27none%27 stroke=%27%239aa1ad%27 stroke-width=%272.400%27 stroke-linejoin=%27round%27 d=%27M20 3L35 20 20 37 5 20z%27/%3E%3Cpath fill=%27%239aa1ad%27 fill-opacity=%27.22%27 d=%27M20 3L35 20H5z%27/%3E%3C/svg%3E");
+}
+
 /* ===== ВЕРХНЯЯ ПАНЕЛЬ (режимы top и full) ===== */
 /* Роза: лепестки плывут, сердечки поднимаются */
 [data-theme="rose"] .theme-decor-top .tt-a, [data-theme="rose"] .theme-decor-top .tt-b, [data-theme="rose"] .theme-decor-top .tt-c { display:block; inset:0; }
@@ -1759,20 +1815,21 @@ body { background:transparent; }
 /* Закат: солнце и облака */
 [data-theme="sunset"] .theme-decor-top .tt-a, [data-theme="sunset"] .theme-decor-top .tt-b { display:block; inset:0; }
 [data-theme="sunset"] .tt-a { background:radial-gradient(circle 70px at 92% -8px, color-mix(in srgb, var(--c-accent-300) 62%, transparent) 0 34%, color-mix(in srgb, var(--c-accent-300) 22%, transparent) 62%, transparent 74%); }
-[data-theme="sunset"] .tt-b::before { content:"☁️"; top:10px; left:0; font-size:26px; opacity:.7; animation:tt-slide 62s linear infinite; }
-[data-theme="sunset"] .tt-b::after { content:"☁️"; top:30px; left:0; font-size:18px; opacity:.55; animation:tt-slide 80s linear infinite 30s; }
+[data-theme="sunset"] .tt-b::before { content:""; width:51px; height:30px; background:var(--art-cloud) center/contain no-repeat; top:10px; left:0;  opacity:.7; animation:tt-slide 62s linear infinite; }
+[data-theme="sunset"] .tt-b::after { content:""; width:36px; height:21px; background:var(--art-cloud) center/contain no-repeat; top:30px; left:0;  opacity:.55; animation:tt-slide 80s linear infinite 30s; }
 /* Океан: волны по нижнему краю, пузырьки, рыбка */
 [data-theme="ocean"] .theme-decor-top .tt-a, [data-theme="ocean"] .theme-decor-top .tt-b, [data-theme="ocean"] .theme-decor-top .tt-c { display:block; }
 [data-theme="ocean"] .tt-a { left:0; width:calc(100% + 400px); height:22px; bottom:0; background:var(--c-accent-300); opacity:.3; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='22' viewBox='0 0 400 22'%3E%3Cpath d='M0 12 Q50 0 100 12 T200 12 T300 12 T400 12 V22 H0Z'/%3E%3C/svg%3E") repeat-x bottom / 400px 22px; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='22' viewBox='0 0 400 22'%3E%3Cpath d='M0 12 Q50 0 100 12 T200 12 T300 12 T400 12 V22 H0Z'/%3E%3C/svg%3E") repeat-x bottom / 400px 22px; animation:td-wave 14s linear infinite; }
 [data-theme="ocean"] .tt-b { inset:0; }
-[data-theme="ocean"] .tt-b::before { content:"🫧"; top:14px; left:16%; font-size:15px; animation:tt-float 10s ease-in-out infinite 1s; }
-[data-theme="ocean"] .tt-b::after { content:"🫧"; top:14px; left:74%; font-size:19px; animation:tt-float 13s ease-in-out infinite 6s; }
+[data-theme="ocean"] .tt-b::before { content:""; width:17px; height:17px; background:var(--art-bubble) center/contain no-repeat; top:14px; left:16%;  animation:tt-float 10s ease-in-out infinite 1s; }
+[data-theme="ocean"] .tt-b::after { content:""; width:22px; height:22px; background:var(--art-bubble) center/contain no-repeat; top:14px; left:74%;  animation:tt-float 13s ease-in-out infinite 6s; }
 [data-theme="ocean"] .tt-c { inset:0; }
-[data-theme="ocean"] .tt-c::before { content:"🐠"; top:28px; left:0; font-size:20px; animation:tt-slide 44s linear infinite 4s; }
+[data-theme="ocean"] .tt-c::before { content:""; width:33px; height:23px; background:var(--art-fish_r) center/contain no-repeat; top:26px; left:0; animation:tt-swim-r 38s linear infinite 4s; }
+[data-theme="ocean"] .tt-c::after { content:""; width:24px; height:17px; background:var(--art-fish) center/contain no-repeat; top:34px; left:0; animation:tt-swim-l 54s linear infinite 22s; }
 /* Лес: листья */
 [data-theme="forest"] .theme-decor-top .tt-a { display:block; inset:0; }
-[data-theme="forest"] .tt-a::before { content:"🍃"; top:18px; left:0; font-size:20px; animation:tt-slide 30s linear infinite; }
-[data-theme="forest"] .tt-a::after { content:"🍃"; top:30px; left:0; font-size:15px; animation:tt-slide 44s linear infinite 15s; }
+[data-theme="forest"] .tt-a::before { content:""; width:23px; height:23px; background:var(--art-leaf) center/contain no-repeat; top:18px; left:0;  animation:tt-slide 30s linear infinite; }
+[data-theme="forest"] .tt-a::after { content:""; width:17px; height:17px; background:var(--art-leaf) center/contain no-repeat; top:30px; left:0;  animation:tt-slide 44s linear infinite 15s; }
 /* Хэллоуин: паутинки по краям, летучие мыши, паучок */
 [data-theme="halloween"] .theme-decor-top .tt-a, [data-theme="halloween"] .theme-decor-top .tt-b, [data-theme="halloween"] .theme-decor-top .tt-c { display:block; }
 [data-theme="halloween"] .tt-a { inset:0; }
@@ -1780,10 +1837,10 @@ body { background:transparent; }
 [data-theme="halloween"] .tt-a::before { left:0; }
 [data-theme="halloween"] .tt-a::after { right:0; transform:scaleX(-1); }
 [data-theme="halloween"] .tt-b { inset:0; }
-[data-theme="halloween"] .tt-b::before { content:"🦇"; top:14px; left:0; font-size:22px; animation:tt-slide 19s linear infinite; }
-[data-theme="halloween"] .tt-b::after { content:"🦇"; top:30px; left:0; font-size:16px; animation:tt-slide 28s linear infinite 9s; }
+[data-theme="halloween"] .tt-b::before { content:""; width:45px; height:25px; background:var(--art-bat) center/contain no-repeat; top:14px; left:0;  animation:tt-slide 19s linear infinite; }
+[data-theme="halloween"] .tt-b::after { content:""; width:32px; height:18px; background:var(--art-bat) center/contain no-repeat; top:30px; left:0;  animation:tt-slide 28s linear infinite 9s; }
 [data-theme="halloween"] .tt-c { top:0; right:17%; width:1px; height:24px; background:#A58BC4; opacity:.75; animation:tt-spider 7s ease-in-out infinite alternate; }
-[data-theme="halloween"] .tt-c::after { content:"🕷️"; left:-9px; bottom:-13px; font-size:17px; }
+[data-theme="halloween"] .tt-c::after { content:""; width:20px; height:20px; background:var(--art-spider) center/contain no-repeat; left:-9px; bottom:-13px;  }
 /* Новый год: гирлянда, снег, Дед Мороз */
 [data-theme="newyear"] .theme-decor-top .tt-a, [data-theme="newyear"] .theme-decor-top .tt-b, [data-theme="newyear"] .theme-decor-top .tt-c { display:block; }
 [data-theme="newyear"] .tt-a { inset:0 0 auto 0; height:30px; }
@@ -1805,7 +1862,7 @@ body { background:transparent; }
     radial-gradient(circle at 91% 40%, var(--snow) 0 2px, transparent 2.8px),
     radial-gradient(circle at 97% 88%, var(--snow) 0 2.4px, transparent 3.2px); }
 [data-theme="newyear"] .tt-c { inset:0; }
-[data-theme="newyear"] .tt-c::before { content:"🎅"; top:30px; left:0; font-size:24px; animation:tt-slide 46s linear infinite 8s; }
+[data-theme="newyear"] .tt-c::before { content:""; width:28px; height:28px; background:var(--art-santa) center/contain no-repeat; top:30px; left:0;  animation:tt-slide 46s linear infinite 8s; }
 /* День рождения: флажки, конфетти, воздушный шарик */
 [data-theme="birthday"] .theme-decor-top .tt-a, [data-theme="birthday"] .theme-decor-top .tt-b, [data-theme="birthday"] .theme-decor-top .tt-c { display:block; }
 [data-theme="birthday"] .tt-a { inset:0 0 auto 0; height:34px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='34' viewBox='0 0 96 34'%3E%3Cpath d='M0 3 Q24 14 48 3 Q72 14 96 3' fill='none' stroke='%23A97B5A' stroke-width='1.4'/%3E%3Cpath d='M6 5.4 L18 8.2 L12 22Z' fill='%23FF5FA2'/%3E%3Cpath d='M30 8.2 L42 5.4 L36 22Z' fill='%23FFC93C'/%3E%3Cpath d='M54 5.4 L66 8.2 L60 22Z' fill='%232EC4B6'/%3E%3Cpath d='M78 8.2 L90 5.4 L84 22Z' fill='%239B5DE5'/%3E%3C/svg%3E") repeat-x top left / 96px 34px; transform-origin:top; animation:td-sway 5s ease-in-out infinite; }
@@ -1823,7 +1880,7 @@ body { background:transparent; }
     radial-gradient(circle at 85% 65%, var(--c1) 0 2.4px, transparent 3.2px),
     radial-gradient(circle at 93% 30%, var(--c2) 0 3.4px, transparent 4.2px); }
 [data-theme="birthday"] .tt-c { inset:0; }
-[data-theme="birthday"] .tt-c::before { content:"🎈"; top:22px; left:0; font-size:26px; animation:tt-slide 50s linear infinite 5s; }
+[data-theme="birthday"] .tt-c::before { content:""; width:21px; height:30px; background:var(--art-balloon_a) center/contain no-repeat; top:22px; left:0;  animation:tt-slide 50s linear infinite 5s; }
 
 /* ===== НА ВСЁМ ЭКРАНЕ (режим full) ===== */
 /* Гортензия: мягкие цветные пятна фона */
@@ -1844,9 +1901,10 @@ body { background:transparent; }
 [data-theme="ocean"] .theme-decor-back .tb-1, [data-theme="ocean"] .theme-decor-back .tb-2 { display:block; left:0; width:calc(100% + 400px); height:96px; bottom:0; background:var(--c-accent-300); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='60' viewBox='0 0 400 60'%3E%3Cpath d='M0 28 Q50 4 100 28 T200 28 T300 28 T400 28 V60 H0Z'/%3E%3C/svg%3E") repeat-x bottom / 400px 60px; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='60' viewBox='0 0 400 60'%3E%3Cpath d='M0 28 Q50 4 100 28 T200 28 T300 28 T400 28 V60 H0Z'/%3E%3C/svg%3E") repeat-x bottom / 400px 60px; opacity:.28; animation:td-wave 16s linear infinite; }
 [data-theme="ocean"] .theme-decor-back .tb-2 { bottom:-14px; opacity:.2; background:var(--c-accent-600); animation-duration:23s; animation-direction:reverse; }
 [data-theme="ocean"] .theme-decor .tf-float-a, [data-theme="ocean"] .theme-decor .tf-float-b { display:block; inset:0; }
-[data-theme="ocean"] .tf-float-a::before { content:"🐠"; bottom:18vh; left:0; font-size:26px; animation:td-fly 46s linear infinite 6s; }
-[data-theme="ocean"] .tf-float-b::before { content:"🫧"; bottom:-30px; left:14%; font-size:20px; animation:td-rise 22s ease-in-out infinite; }
-[data-theme="ocean"] .tf-float-b::after { content:"🫧"; bottom:-30px; left:78%; font-size:15px; animation:td-rise 28s ease-in-out infinite 9s; }
+[data-theme="ocean"] .tf-float-a::before { content:""; width:46px; height:32px; background:var(--art-fish_r) center/contain no-repeat; bottom:22vh; left:0; animation:td-swim-r 44s linear infinite 6s; }
+[data-theme="ocean"] .tf-float-a::after { content:""; width:32px; height:22px; background:var(--art-fish) center/contain no-repeat; bottom:46vh; left:0; animation:td-swim-l 62s linear infinite 20s; }
+[data-theme="ocean"] .tf-float-b::before { content:""; width:23px; height:23px; background:var(--art-bubble) center/contain no-repeat; bottom:-30px; left:14%;  animation:td-rise 22s ease-in-out infinite; }
+[data-theme="ocean"] .tf-float-b::after { content:""; width:17px; height:17px; background:var(--art-bubble) center/contain no-repeat; bottom:-30px; left:78%;  animation:td-rise 28s ease-in-out infinite 9s; }
 /* Лес: светлячки и листья */
 [data-theme="forest"] .theme-decor-back .tb-1 { display:block; inset:0; background:radial-gradient(ellipse 60% 30% at 50% 100%, color-mix(in srgb, var(--c-accent-300) 22%, transparent), transparent 72%); }
 [data-theme="forest"] .theme-decor .tf-fall-a { display:block; left:0; right:0; top:0; bottom:0; animation:td-twinkle 2.4s ease-in-out infinite alternate; background-image:
@@ -1854,8 +1912,8 @@ body { background:transparent; }
     radial-gradient(2.2px 2.2px at 46% 82%, #E8F58A 55%, transparent 60%), radial-gradient(1.8px 1.8px at 63% 55%, #E8F58A 55%, transparent 60%),
     radial-gradient(2.2px 2.2px at 79% 76%, #E8F58A 55%, transparent 60%), radial-gradient(1.8px 1.8px at 91% 46%, #E8F58A 55%, transparent 60%); }
 [data-theme="forest"] .theme-decor .tf-float-a { display:block; inset:0; }
-[data-theme="forest"] .tf-float-a::before { content:"🍃"; top:0; left:30%; font-size:22px; animation:td-drift 28s linear infinite; }
-[data-theme="forest"] .tf-float-a::after { content:"🍃"; top:0; left:78%; font-size:17px; animation:td-drift 36s linear infinite 12s; }
+[data-theme="forest"] .tf-float-a::before { content:""; width:25px; height:25px; background:var(--art-leaf) center/contain no-repeat; top:0; left:30%;  animation:td-drift 28s linear infinite; }
+[data-theme="forest"] .tf-float-a::after { content:""; width:20px; height:20px; background:var(--art-leaf) center/contain no-repeat; top:0; left:78%;  animation:td-drift 36s linear infinite 12s; }
 /* Хэллоуин: на всём экране ещё и привидения, тыква, паук, искры */
 [data-theme="halloween"] .theme-decor-back .tb-1 { display:block; inset:0; background:
   radial-gradient(ellipse 55% 38% at 50% 0, color-mix(in srgb, var(--d2) 18%, transparent), transparent 72%),
@@ -1874,12 +1932,12 @@ body { background:transparent; }
     radial-gradient(circle at 87% 80%, var(--fall-c) 0 2px, transparent 2.8px),
     radial-gradient(circle at 94% 25%, var(--fall-c) 0 1.4px, transparent 2.2px); }
 [data-theme="halloween"] .theme-decor .tf-float-a, [data-theme="halloween"] .theme-decor .tf-float-b { display:block; inset:0; }
-[data-theme="halloween"] .tf-float-a::before { content:"🦇"; top:100px; left:0; font-size:26px; animation:td-fly 19s linear infinite; }
-[data-theme="halloween"] .tf-float-a::after { content:"🦇"; top:210px; left:0; font-size:19px; animation:td-fly 27s linear infinite 8s; }
-[data-theme="halloween"] .tf-float-b::before { content:"👻"; bottom:-50px; left:74%; font-size:34px; animation:td-rise 25s ease-in-out infinite 2s; }
-[data-theme="halloween"] .tf-float-b::after { content:"🎃"; bottom:-50px; left:20%; font-size:30px; animation:td-rise 31s ease-in-out infinite 13s; }
+[data-theme="halloween"] .tf-float-a::before { content:""; width:54px; height:30px; background:var(--art-bat) center/contain no-repeat; top:100px; left:0;  animation:td-fly 19s linear infinite; }
+[data-theme="halloween"] .tf-float-a::after { content:""; width:40px; height:22px; background:var(--art-bat) center/contain no-repeat; top:210px; left:0;  animation:td-fly 27s linear infinite 8s; }
+[data-theme="halloween"] .tf-float-b::before { content:""; width:33px; height:39px; background:var(--art-ghost) center/contain no-repeat; bottom:-50px; left:74%;  animation:td-rise 25s ease-in-out infinite 2s; }
+[data-theme="halloween"] .tf-float-b::after { content:""; width:37px; height:34px; background:var(--art-pumpkin) center/contain no-repeat; bottom:-50px; left:20%;  animation:td-rise 31s ease-in-out infinite 13s; }
 [data-theme="halloween"] .theme-decor .tf-bottom { display:block; top:64px; right:9%; width:1px; height:60px; background:#A58BC4; opacity:.75; animation:td-spider 9s ease-in-out infinite alternate; }
-[data-theme="halloween"] .tf-bottom::after { content:"🕷️"; left:-10px; bottom:-14px; font-size:20px; }
+[data-theme="halloween"] .tf-bottom::after { content:""; width:23px; height:23px; background:var(--art-spider) center/contain no-repeat; left:-10px; bottom:-14px;  }
 /* Новый год: на всём экране снег, подарок, ёлка и снеговик */
 [data-theme="newyear"] .theme-decor-back .tb-1 { display:block; inset:0; background:
   radial-gradient(ellipse 60% 40% at 50% 0, color-mix(in srgb, var(--c-accent-300) 14%, transparent), transparent 70%),
@@ -1913,12 +1971,17 @@ body { background:transparent; }
     radial-gradient(circle at 92% 38%, var(--snow) 0 1.2px, transparent 2.0px),
     radial-gradient(circle at 97% 95%, var(--snow) 0 1.6px, transparent 2.4000000000000004px); }
 [data-theme="newyear"] .theme-decor .tf-float-a, [data-theme="newyear"] .theme-decor .tf-float-b { display:block; inset:0; }
-[data-theme="newyear"] .tf-float-a::before { content:"⭐"; top:84px; left:11%; font-size:18px; animation:td-twinkle 2.2s ease-in-out infinite alternate; }
-[data-theme="newyear"] .tf-float-b::before { content:"🎁"; bottom:-40px; left:82%; font-size:28px; animation:td-rise 30s ease-in-out infinite 5s; }
-[data-theme="newyear"] .theme-decor .tf-bottom { display:block; inset:auto 0 0 0; height:46px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='46' viewBox='0 0 200 46'%3E%3Cpath d='M0 46 V26 Q25 8 50 24 T100 22 T150 26 T200 24 V46Z' fill='%23FFFFFF' stroke='%23C9DBEA' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x bottom / 200px 46px; opacity:.95; }
-[data-theme="newyear"] .tf-bottom::before { content:"🎄"; left:2.5%; bottom:20px; font-size:36px; }
-[data-theme="newyear"] .tf-bottom::after { content:"⛄"; right:3%; bottom:18px; font-size:34px; animation:td-bob 4s ease-in-out infinite; }
-@media (max-width:820px) { [data-theme="newyear"] .theme-decor .tf-bottom { display:none; } }
+[data-theme="newyear"] .tf-float-a::before { content:""; width:21px; height:21px; background:var(--art-star) center/contain no-repeat; top:84px; left:11%;  animation:td-twinkle 2.2s ease-in-out infinite alternate; }
+[data-theme="newyear"] .tf-float-b::before { content:""; width:30px; height:30px; background:var(--art-gift) center/contain no-repeat; bottom:10px; right:11%; left:auto; animation:none; }
+[data-theme="newyear"] .theme-decor .tf-bottom { display:block; inset:auto 0 0 0; height:34px; background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%2734%27 viewBox=%270 0 200 34%27%3E%3Cpath d=%27M0 16Q25 2 50 14T100 16T150 14T200 16 V34H0Z%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M0 16Q25 2 50 14T100 16T150 14T200 16%27 fill=%27none%27 stroke=%27%23C9DBEA%27 stroke-width=%271.4%27 stroke-linecap=%27butt%27/%3E%3C/svg%3E") repeat-x bottom / 200px 34px; opacity:.95; }
+[data-theme="newyear"] .tf-bottom::before { content:""; width:32px; height:41px; background:var(--art-tree) center/contain no-repeat; left:2.5%; bottom:14px;  }
+[data-theme="newyear"] .tf-bottom::after { content:""; width:31px; height:39px; background:var(--art-snowman) center/contain no-repeat; right:3%; bottom:12px;  animation:td-bob 4s ease-in-out infinite; }
+/* Телефон: сугроб поменьше и над нижней панелью (она лежит поверх), без ёлки и снеговика */
+@media (max-width:820px) {
+  [data-theme="newyear"] .theme-decor .tf-bottom { bottom:calc(var(--nav-h, 70px) + env(safe-area-inset-bottom)); height:14px; background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27120%27 height=%2714%27 viewBox=%270 0 120 14%27%3E%3Cpath d=%27M0 7Q15 1 30 6T60 7T90 6T120 7 V14H0Z%27 fill=%27%23FFFFFF%27/%3E%3Cpath d=%27M0 7Q15 1 30 6T60 7T90 6T120 7%27 fill=%27none%27 stroke=%27%23C9DBEA%27 stroke-width=%271.4%27 stroke-linecap=%27butt%27/%3E%3C/svg%3E"); background-size:120px 14px; }
+  [data-theme="newyear"] .tf-float-b::before { display:none; }
+  [data-theme="newyear"] .tf-bottom::before, [data-theme="newyear"] .tf-bottom::after { display:none; }
+}
 /* День рождения: на всём экране конфетти и шарики */
 [data-theme="birthday"] .theme-decor-back .tb-1 { display:block; inset:0; background:
   radial-gradient(ellipse 45% 32% at 4% 8%, color-mix(in srgb, var(--c1) 16%, transparent), transparent 70%),
@@ -1952,10 +2015,10 @@ body { background:transparent; }
     radial-gradient(circle at 89% 22%, var(--c4) 0 2.4px, transparent 3.2px),
     radial-gradient(circle at 96% 68%, var(--c1) 0 3.4px, transparent 4.2px); }
 [data-theme="birthday"] .theme-decor .tf-float-a, [data-theme="birthday"] .theme-decor .tf-float-b { display:block; inset:0; }
-[data-theme="birthday"] .tf-float-a::before { content:"🎈"; bottom:-60px; left:10%; font-size:40px; animation:td-rise 17s ease-in-out infinite; }
-[data-theme="birthday"] .tf-float-a::after { content:"🎈"; bottom:-60px; left:88%; font-size:34px; animation:td-rise 21s ease-in-out infinite 7s; }
-[data-theme="birthday"] .tf-float-b::before { content:"🎈"; bottom:-60px; left:46%; font-size:30px; animation:td-rise 25s ease-in-out infinite 12s; }
-[data-theme="birthday"] .tf-float-b::after { content:"🎉"; bottom:-60px; left:66%; font-size:30px; animation:td-rise 29s ease-in-out infinite 3s; }
+[data-theme="birthday"] .tf-float-a::before { content:""; width:32px; height:46px; background:var(--art-balloon_b) center/contain no-repeat; bottom:-60px; left:10%;  animation:td-rise 17s ease-in-out infinite; }
+[data-theme="birthday"] .tf-float-a::after { content:""; width:27px; height:39px; background:var(--art-balloon_c) center/contain no-repeat; bottom:-60px; left:88%;  animation:td-rise 21s ease-in-out infinite 7s; }
+[data-theme="birthday"] .tf-float-b::before { content:""; width:24px; height:34px; background:var(--art-balloon_a) center/contain no-repeat; bottom:-60px; left:46%;  animation:td-rise 25s ease-in-out infinite 12s; }
+[data-theme="birthday"] .tf-float-b::after { content:""; width:34px; height:34px; background:var(--art-popper) center/contain no-repeat; bottom:-60px; left:66%;  animation:td-rise 29s ease-in-out infinite 3s; }
 
 /* ---------- Узоры карточки «Мы вместе уже» у новых и праздничных тем ---------- */
 [data-theme="forest"] .dashboard-couple-card::before, [data-theme="graphite"] .dashboard-couple-card::before, [data-theme="halloween"] .dashboard-couple-card::before, [data-theme="newyear"] .dashboard-couple-card::before, [data-theme="birthday"] .dashboard-couple-card::before { -webkit-mask-image:none; mask-image:none; background-color:transparent; background-repeat:repeat; }
@@ -1989,32 +2052,86 @@ body { background:transparent; }
 .theme-mock .btn { display:inline-flex; align-items:center; height:28px; padding:0 14px; border-radius:99px; background:var(--c-accent-600); color:var(--c-on-accent); font-size:12px; font-weight:650; }
 .theme-mock .chip { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:99px; background:var(--c-accent-100); color:var(--c-accent-700); font-size:11px; font-weight:650; }
 
+/* ===== Календарь, неделя: без прокрутки страницы, стопка блоков как в Google Календаре, автор блока ===== */
+/* Страница на неделе не прокручивается: сетка занимает всё место под шапкой (отступы --cal-top и --cal-bottom задаёт CalendarPage). */
+html:has(.calendar-page-full.is-week), html:has(.calendar-page-full.is-week) body { overflow:hidden; overscroll-behavior:none; }
+.calendar-page-full.is-week { display:flex; flex-direction:column; height:calc(100dvh - var(--cal-top, 150px) - var(--cal-bottom, 64px)); min-height:20rem; }
+.calendar-page-full.is-week .calendar-full-card { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; }
+.calendar-page-full.is-week .cw-scroll { flex:1 1 auto; height:auto; min-height:0; max-height:none; }
+.calendar-page-full.is-week .cal-hint { flex:none; }
+.calendar-page-full.is-week > p { flex:none; }
 
-/* ===== Настройки эмоций: выбор как на главной странице ===== */
-.default-mood-settings { display:flex; flex-direction:column; gap:14px; }
-.default-mood-description { max-width:680px; margin:0; color:var(--c-ink-soft); font-size:13px; line-height:1.6; }
-.default-mood-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:10px; }
-.default-mood-group { min-width:0; overflow:hidden; border-radius:18px; background:var(--c-paper); box-shadow:0 0 0 1px var(--c-sand-200); }
-.default-mood-group.is-open { box-shadow:0 0 0 2px color-mix(in srgb,var(--default-mood-accent) 55%,var(--c-sand-200)); }
-.default-mood-trigger { display:flex; width:100%; min-height:116px; flex-direction:column; align-items:stretch; justify-content:space-between; gap:12px; padding:13px; background:color-mix(in srgb,var(--default-mood-accent) 8%,var(--c-paper)); color:var(--c-ink); text-align:left; transition:background .15s,transform .12s; }
-.default-mood-trigger:hover { background:color-mix(in srgb,var(--default-mood-accent) 14%,var(--c-paper)); }
-.default-mood-trigger:active { transform:scale(.985); }
-.default-mood-trigger:focus-visible { outline:2px solid var(--default-mood-accent); outline-offset:-3px; }
-.default-mood-trigger-copy { display:flex; flex-direction:column; gap:3px; }
-.default-mood-trigger-title { color:var(--c-ink); font-size:13px; font-weight:750; }
-.default-mood-trigger-subtitle { color:var(--c-ink-faint); font-size:10.5px; }
-.default-mood-trigger-current { display:flex; min-width:0; align-items:center; gap:7px; color:var(--c-ink); font-size:13px; font-weight:700; }
-.default-mood-trigger-current > span { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.default-mood-chevron { flex:0 0 auto; color:var(--c-ink-faint); transition:transform .18s; }
-.default-mood-group.is-open .default-mood-chevron { transform:rotate(180deg); }
-.default-mood-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:10px; border-top:1px solid var(--c-sand-200); background:var(--c-paper); animation:mg-in .18s ease; }
-.default-mood-option { position:relative; display:flex; min-width:0; min-height:70px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 4px; border-radius:13px; background:color-mix(in srgb,var(--option-hue) 10%,var(--c-paper)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--option-hue) 25%,var(--c-sand-200)); color:var(--c-ink); transition:background .14s,transform .12s,box-shadow .14s; }
-.default-mood-option:hover { background:color-mix(in srgb,var(--option-hue) 20%,var(--c-paper)); }
-.default-mood-option:active { transform:scale(.96); }
-.default-mood-option:focus-visible { outline:2px solid var(--option-hue); outline-offset:2px; }
-.default-mood-option.is-selected { background:color-mix(in srgb,var(--option-hue) 27%,var(--c-paper)); box-shadow:inset 0 0 0 2px var(--option-hue); }
-.default-mood-option-label { max-width:100%; overflow-wrap:anywhere; color:var(--c-ink-soft); font-size:11px; font-weight:650; line-height:1.2; text-align:center; }
-.default-mood-option.is-selected .default-mood-option-label { color:var(--c-ink); }
-.default-mood-option-check { position:absolute; top:5px; right:5px; color:var(--option-hue); }
-@media (max-width:700px) { .default-mood-groups { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; } .default-mood-trigger { min-height:106px; padding:10px 8px; } .default-mood-trigger-title { font-size:11px; } .default-mood-trigger-subtitle { font-size:9px; } .default-mood-trigger-current { flex-wrap:wrap; gap:4px; font-size:11px; } .default-mood-trigger-current svg:first-child { width:29px; height:29px; } .default-mood-options { grid-template-columns:1fr; padding:7px; gap:6px; } .default-mood-option { min-height:64px; } }
-@media (max-width:380px) { .default-mood-trigger { min-height:100px; padding:9px 6px; } .default-mood-trigger-current { font-size:10px; } .default-mood-options { padding:6px 4px; } .default-mood-option-label { font-size:10px; } }
+/* Блок события: положение задают --day (колонка), --lv (уровень стопки), --lvs (число уровней), --frac и --wd (веер при одинаковом начале) */
+.cw-block {
+  --step:min(14px, calc(40% / 7 / var(--lvs, 1)));
+  --avail:calc(100% / 7 - var(--step) * var(--lv, 0));
+  --w:calc(var(--avail) / var(--wd, 1));
+  left:calc(var(--day, 0) * 100% / 7 + var(--step) * var(--lv, 0) + (var(--avail) - var(--w)) * var(--frac, 0) + 1px);
+  width:calc(var(--w) - 3px);
+  z-index:calc(5 + var(--z, 0));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ev) 35%,transparent), 0 0 0 2.5px var(--c-paper);
+  -webkit-user-select:none; -webkit-touch-callout:none;
+}
+.cw-block:hover, .cw-block:focus-visible { z-index:60; }
+.cw-block.is-dragging { z-index:70; }
+.cw-block.is-lifted { transform:scale(1.035); transition:transform .14s ease; box-shadow:0 0 0 2px var(--ev), 0 14px 28px -10px rgb(0 0 0 / .5); }
+.cw-block.has-by { padding-right:24px; }
+
+/* Кто создал: кружок с буквой (свои: залитый, партнёра: с обводкой) */
+.cw-by, .cal-by { display:inline-grid; flex:none; place-items:center; border-radius:50%; font-style:normal; font-weight:750; line-height:1; background:var(--c-paper); color:color-mix(in srgb,var(--ev) 55%,var(--c-ink)); box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ev) 75%,var(--c-ink)); }
+.cw-by.is-mine, .cal-by.is-mine { background:color-mix(in srgb,var(--ev) 78%,var(--c-ink)); color:#fff; box-shadow:none; }
+.cw-by { position:absolute; top:3px; right:4px; width:16px; height:16px; font-size:9px; }
+.cal-by { width:13px; height:13px; margin-right:4px; font-size:8px; vertical-align:1px; }
+.cw-block .cw-author { margin-top:1px; font-size:10px; opacity:.85; }
+/* На телефоне нижний край короткого блока почти весь был «ручкой растягивания»: оставляем тонкую, чтобы блок можно было поднять пальцем */
+@media (pointer:coarse) { .cw-block.is-short .cw-resize { height:6px; } }
+
+/* Неделя: стрелки и дни стоят в одной строке с заголовком (на компьютере между «Календарь» и переключателем вида) */
+.cal-toolbar-actions > .cal-nav-inline { flex:1 1 auto; margin:0; }
+.cal-toolbar-actions > .cal-nav-inline h2 { min-width:0; font-size:18px; }
+.cal-toolbar-actions:has(.cal-nav-inline) .cal-page-title { flex:0 0 auto; }
+@media (max-width:640px) {
+  .cal-toolbar-actions { flex-wrap:wrap; }
+  .cal-toolbar-actions > .cal-nav-inline { order:3; flex:1 0 100%; }
+  .dash-btn-text { display:none; }
+  .dash-layout-bar button { min-width:36px; justify-content:center; padding:0 10px; }
+  .dash-layout-bar button.primary { min-width:40px; height:40px; }
+}
+/* Блоки недели не должны заезжать на колонку с часами при прокрутке вбок: у слоя блоков свой уровень, ниже колонки часов */
+.cw-blocks { z-index:1; }
+
+/* ===== Новые украшения: плавание рыбок, Гортензия, Графит ===== */
+/* Рыбка плывёт по волнистой дороге и наклоняется носом вверх или вниз по ходу движения. -r: вправо (рисунок смотрит вправо), -l: влево. */
+@keyframes tt-swim-r { 0% { transform:translate3d(-60px,0,0) rotate(0deg); } 15% { transform:translate3d(18vw,-9px,0) rotate(-8deg); } 30% { transform:translate3d(34vw,4px,0) rotate(7deg); } 48% { transform:translate3d(52vw,-8px,0) rotate(-7deg); } 66% { transform:translate3d(68vw,5px,0) rotate(6deg); } 84% { transform:translate3d(86vw,-6px,0) rotate(-6deg); } 100% { transform:translate3d(calc(100vw + 60px),2px,0) rotate(3deg); } }
+@keyframes tt-swim-l { 0% { transform:translate3d(calc(100vw + 60px),0,0) rotate(0deg); } 16% { transform:translate3d(84vw,-7px,0) rotate(7deg); } 34% { transform:translate3d(66vw,5px,0) rotate(-6deg); } 52% { transform:translate3d(48vw,-8px,0) rotate(7deg); } 70% { transform:translate3d(30vw,4px,0) rotate(-6deg); } 86% { transform:translate3d(14vw,-5px,0) rotate(5deg); } 100% { transform:translate3d(-60px,0,0) rotate(0deg); } }
+@keyframes td-swim-r { 0% { transform:translate3d(-80px,0,0) rotate(0deg); } 12% { transform:translate3d(14vw,-38px,0) rotate(-12deg); } 26% { transform:translate3d(28vw,26px,0) rotate(11deg); } 40% { transform:translate3d(42vw,-30px,0) rotate(-11deg); } 55% { transform:translate3d(57vw,34px,0) rotate(10deg); } 70% { transform:translate3d(72vw,-24px,0) rotate(-10deg); } 85% { transform:translate3d(87vw,20px,0) rotate(8deg); } 100% { transform:translate3d(calc(100vw + 80px),-8px,0) rotate(-4deg); } }
+@keyframes td-swim-l { 0% { transform:translate3d(calc(100vw + 80px),0,0) rotate(0deg); } 14% { transform:translate3d(86vw,30px,0) rotate(-10deg); } 30% { transform:translate3d(70vw,-26px,0) rotate(10deg); } 46% { transform:translate3d(54vw,32px,0) rotate(-11deg); } 62% { transform:translate3d(38vw,-28px,0) rotate(10deg); } 78% { transform:translate3d(22vw,24px,0) rotate(-9deg); } 100% { transform:translate3d(-80px,-6px,0) rotate(4deg); } }
+
+/* Гортензия: соцветия поднимаются в верхней панели, на весь экран кружатся вниз, летит бабочка */
+[data-theme="hydrangea"] .theme-decor-top .tt-a, [data-theme="hydrangea"] .theme-decor-top .tt-b { display:block; inset:0; }
+[data-theme="hydrangea"] .tt-a::before { content:""; width:17px; height:17px; background:var(--art-floret_a) center/contain no-repeat; top:14px; left:12%; animation:tt-float 10s ease-in-out infinite 1s; }
+[data-theme="hydrangea"] .tt-a::after { content:""; width:21px; height:21px; background:var(--art-floret_b) center/contain no-repeat; top:14px; left:58%; animation:tt-float 13s ease-in-out infinite 6s; }
+[data-theme="hydrangea"] .tt-b::before { content:""; width:15px; height:15px; background:var(--art-floret_c) center/contain no-repeat; top:14px; left:86%; animation:tt-float 11s ease-in-out infinite 3.500s; }
+[data-theme="hydrangea"] .tt-b::after { content:""; width:26px; height:20px; background:var(--art-butterfly) center/contain no-repeat; top:24px; left:0; animation:tt-swim-r 52s linear infinite 8s; }
+[data-theme="hydrangea"] .theme-decor .tf-float-a, [data-theme="hydrangea"] .theme-decor .tf-float-b { display:block; inset:0; }
+[data-theme="hydrangea"] .tf-float-a::before { content:""; width:24px; height:24px; background:var(--art-floret_a) center/contain no-repeat; top:0; left:22%; animation:td-drift 30s linear infinite; }
+[data-theme="hydrangea"] .tf-float-a::after { content:""; width:19px; height:19px; background:var(--art-floret_b) center/contain no-repeat; top:0; left:66%; animation:td-drift 38s linear infinite 12s; }
+[data-theme="hydrangea"] .tf-float-b::before { content:""; width:21px; height:21px; background:var(--art-floret_c) center/contain no-repeat; top:0; left:84%; animation:td-drift 34s linear infinite 6s; }
+[data-theme="hydrangea"] .tf-float-b::after { content:""; width:34px; height:26px; background:var(--art-butterfly) center/contain no-repeat; bottom:30vh; left:0; animation:td-swim-l 70s linear infinite 14s; }
+
+/* Графит: строгие искры и ромбы, без цвета */
+[data-theme="graphite"] .theme-decor-top .tt-a, [data-theme="graphite"] .theme-decor-top .tt-b, [data-theme="graphite"] .theme-decor-top .tt-c { display:block; inset:0; }
+[data-theme="graphite"] .tt-a::before { content:""; width:14px; height:14px; background:var(--art-spark) center/contain no-repeat; top:16px; left:14%; animation:td-twinkle 2.600s ease-in-out infinite alternate; }
+[data-theme="graphite"] .tt-a::after { content:""; width:10px; height:10px; background:var(--art-spark) center/contain no-repeat; top:34px; left:47%; animation:td-twinkle 3.200s ease-in-out infinite alternate 1.100s; }
+[data-theme="graphite"] .tt-b::before { content:""; width:12px; height:12px; background:var(--art-spark) center/contain no-repeat; top:20px; left:79%; animation:td-twinkle 2.900s ease-in-out infinite alternate 0.500s; }
+[data-theme="graphite"] .tt-b::after { content:""; width:15px; height:15px; background:var(--art-diamond) center/contain no-repeat; top:14px; left:31%; animation:tt-float 11s ease-in-out infinite 2s; }
+[data-theme="graphite"] .tt-c::before { content:""; width:11px; height:11px; background:var(--art-diamond) center/contain no-repeat; top:14px; left:90%; animation:tt-float 14s ease-in-out infinite 6s; }
+[data-theme="graphite"] .theme-decor-back .tb-1 { display:block; inset:0; background:radial-gradient(ellipse 50% 38% at 92% 0%, color-mix(in srgb, var(--c-accent-300) 26%, transparent), transparent 72%); }
+[data-theme="graphite"] .theme-decor .tf-float-a, [data-theme="graphite"] .theme-decor .tf-float-b { display:block; inset:0; }
+[data-theme="graphite"] .tf-float-a::before { content:""; width:18px; height:18px; background:var(--art-spark) center/contain no-repeat; top:22vh; left:8%; animation:td-twinkle 3s ease-in-out infinite alternate; }
+[data-theme="graphite"] .tf-float-a::after { content:""; width:13px; height:13px; background:var(--art-spark) center/contain no-repeat; top:62vh; left:91%; animation:td-twinkle 2.600s ease-in-out infinite alternate 1.200s; }
+[data-theme="graphite"] .tf-float-b::before { content:""; width:20px; height:20px; background:var(--art-diamond) center/contain no-repeat; bottom:-40px; left:18%; animation:td-rise 32s ease-in-out infinite 2s; }
+[data-theme="graphite"] .tf-float-b::after { content:""; width:15px; height:15px; background:var(--art-diamond) center/contain no-repeat; bottom:-40px; left:76%; animation:td-rise 38s ease-in-out infinite 14s; }
+
+/* Украшения не должны «стоять» до начала движения: пока идёт задержка, они ждут за краем экрана или прозрачными */
+.theme-decor-top i::before, .theme-decor-top i::after, .theme-decor-back i::before, .theme-decor-back i::after, .theme-decor i::before, .theme-decor i::after { animation-fill-mode:backwards !important; }

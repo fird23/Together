@@ -24,3 +24,11 @@ jobs:
         run: npm run check:moods
       - name: Разбор цен в серверной функции актуален
         run: npm run check:price
+      - name: Сборка сайта
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+      - name: Уязвимости в зависимостях (не блокирует, только предупреждает)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true

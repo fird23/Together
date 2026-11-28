@@ -52,24 +52,36 @@ export const minToTime = (m: number) => {
 };
 export const timeRange = (e: Pick<CalendarEvent, "start_time" | "end_time">) => (e.start_time && e.end_time ? `${e.start_time}–${e.end_time}` : "");
 
+/** Позиция блока при раскладке «стопкой»: уровень (отступ слева), число уровней в группе, место среди блоков с одним началом. */
+export type CascadePos = { level: number; levels: number; slot: number; slots: number };
+
 /**
- * Раскладка событий одного дня по дорожкам: пересекающиеся стоят рядом, а не друг на друге.
- * Возвращает для каждого id номер дорожки и число дорожек в его группе пересечений.
+ * Раскладка событий одного дня стопкой, как в Google Календаре.
+ * Пересекающиеся по времени блоки не делят ширину пополам: каждый следующий лежит поверх предыдущего
+ * и сдвинут вправо (уровень), поэтому название раннего блока остаётся видно. Блоки с одинаковым началом
+ * стоят веером рядом (slot из slots), частично перекрывая друг друга.
  */
-export function layoutDay(items: { id: string; start: number; end: number }[]) {
+export function layoutCascade(items: { id: string; start: number; end: number }[]) {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
-  const result = new Map<string, { lane: number; lanes: number }>();
+  const result = new Map<string, CascadePos>();
   let cluster: typeof sorted = [];
   let clusterEnd = -1;
   const flush = () => {
-    const laneEnds: number[] = [];
-    const lane = new Map<string, number>();
+    const groups: { start: number; end: number; ids: string[] }[] = [];
     for (const it of cluster) {
-      let l = laneEnds.findIndex((end) => end <= it.start);
-      if (l < 0) { l = laneEnds.length; laneEnds.push(it.end); } else laneEnds[l] = it.end;
-      lane.set(it.id, l);
+      const g = groups[groups.length - 1];
+      if (g && g.start === it.start) { g.ids.push(it.id); g.end = Math.max(g.end, it.end); }
+      else groups.push({ start: it.start, end: it.end, ids: [it.id] });
     }
-    for (const it of cluster) result.set(it.id, { lane: lane.get(it.id)!, lanes: laneEnds.length });
+    const placed: { level: number; end: number }[] = [];
+    const levelOf = groups.map((g) => {
+      const active = placed.filter((p) => p.end > g.start);
+      const level = active.length ? Math.max(...active.map((p) => p.level)) + 1 : 0;
+      placed.push({ level, end: g.end });
+      return level;
+    });
+    const levels = Math.max(...levelOf) + 1;
+    groups.forEach((g, i) => g.ids.forEach((id, slot) => result.set(id, { level: levelOf[i], levels, slot, slots: g.ids.length })));
     cluster = [];
   };
   for (const it of sorted) {
@@ -79,4 +91,18 @@ export function layoutDay(items: { id: string; start: number; end: number }[]) {
   }
   if (cluster.length) flush();
   return result;
+}
+
+/** Кто создал пометку: «Вы» для своих и имя партнёра для его пометок (с учётом вашего имени для него). */
+export type EventAuthor = { name: string; initial: string; mine: boolean };
+export function eventAuthor(
+  createdBy: string | null | undefined,
+  me: { id: string; display_name: string } | null | undefined,
+  partner: { id: string; display_name: string } | null | undefined,
+): EventAuthor | null {
+  if (!createdBy) return null;
+  const initialOf = (name: string) => (name.trim().charAt(0) || "?").toUpperCase();
+  if (me && createdBy === me.id) return { name: "Вы", initial: initialOf(me.display_name), mine: true };
+  if (partner && createdBy === partner.id) return { name: partner.display_name, initial: initialOf(partner.display_name), mine: false };
+  return null;
 }

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/utils/cn";
-import { colorHex, layoutDay, minToTime, timeToMin } from "@/utils/calendar";
+import { colorHex, layoutCascade, minToTime, timeToMin } from "@/utils/calendar";
+import type { EventAuthor } from "@/utils/calendar";
 import { addDays } from "@/utils/days";
 import { cleanTodoTitle } from "@/utils/todo-title";
 import type { CalendarEvent, Todo } from "@/types";
@@ -31,16 +32,20 @@ type Op =
 type Drag = { kind: "move" | "resize"; ev: CalendarEvent; key: string; day: string; start: number; end: number; grab: number; x0: number; y0: number; moved: boolean };
 
 const LONG_PRESS_MS = 520;
+const LIFT_MS = 380; // сколько держать палец на блоке, чтобы поднять его для переноса
+const EDGE = 40; // у края сетки на таком расстоянии (px) включается прокрутка при переносе
+const AXIS = 46; // ширина колонки с часами
 
 /**
  * Неделя как в Google Календаре: события со временем стоят блоками по часам, пометки на весь день и дела
  * со сроком лежат сверху. Создать: протяните по свободному месту (мышь) или нажмите на него (телефон).
  * Блок можно перетащить (день и время) и растянуть за нижний край (мышь). С зажатым Alt (или Ctrl) перетаскивание
- * делает копию. ПКМ (на телефоне долгое нажатие) открывает меню на блоке и на свободном месте.
+ * делает копию. ПКМ открывает меню на блоке и на свободном месте. На телефоне блок поднимается долгим нажатием и переносится
+ * пальцем (сетка сама прокручивается у края); если отпустить, не двигая, откроется меню. Автор блока виден значком и подписью.
  */
 export function CalendarWeek({
   weekStart, today, events, todos, onCreate, onCreateAllDay, onEdit, onChangeTimes, onCopyTimes, onOpenTodos,
-  onSlotContext, onEventContext, onCopyEvent, onHoverCell, onHoverEvent,
+  onSlotContext, onEventContext, onCopyEvent, onHoverCell, onHoverEvent, authorOf,
 }: {
   weekStart: string;
   today: string;
@@ -61,6 +66,8 @@ export function CalendarWeek({
   /** Куда сейчас указывает мышь: нужно для Ctrl+V. */
   onHoverCell: (day: string | null, minute: number | null) => void;
   onHoverEvent: (ev: CalendarEvent | null) => void;
+  /** Кто создал блок (для значка и подписи). */
+  authorOf: (ev: CalendarEvent) => EventAuthor | null;
 }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const scroller = useRef<HTMLDivElement>(null);
@@ -69,6 +76,12 @@ export function CalendarWeek({
   const dragRef = useRef<Drag | null>(null);
   const tap = useRef<{ x: number; y: number; t: number; raw: number } | null>(null);
   const suppressClick = useRef(false);
+  const liftedRef = useRef(false);
+  const lastPt = useRef({ x: 0, y: 0 });
+  const copyRef = useRef(false);
+  const raf = useRef(0);
+  const lastType = useRef("mouse");
+  const [lifted, setLifted] = useState<string | null>(null);
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const [op, setOpState] = useState<Op | null>(null);
   const [now, setNow] = useState(() => new Date());
@@ -91,6 +104,15 @@ export function CalendarWeek({
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(t);
+  }, []);
+
+  // Пока блок поднят пальцем, сетка не должна прокручиваться вместе с ним (прокрутка у края идёт отдельно).
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const block = (e: TouchEvent) => { if (liftedRef.current && e.cancelable) e.preventDefault(); };
+    el.addEventListener("touchmove", block, { passive: false });
+    return () => { el.removeEventListener("touchmove", block); if (raf.current) cancelAnimationFrame(raf.current); };
   }, []);
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
@@ -166,39 +188,99 @@ export function CalendarWeek({
     }
   }
 
-  // --- Перетаскивание блока (мышь) ---
+  // --- Перетаскивание блока: мышь сразу, палец после долгого нажатия (блок «поднимается») ---
+  const moveTo = (clientX: number, clientY: number, copy: boolean) => {
+    const d = dragRef.current;
+    if (!d || d.kind !== "move") return;
+    const idx = colIndexAt(clientX);
+    const col = cols.current[idx];
+    if (!col) return;
+    const duration = d.end - d.start;
+    const start = clamp(roundTo(minutesAt(col, clientY - d.grab)), 0, DAY_MIN - duration);
+    setOp({ kind: "move", key: d.key, day: days[idx], start, end: start + duration, copy });
+  };
+  const stopAutoScroll = () => { if (raf.current) { cancelAnimationFrame(raf.current); raf.current = 0; } };
+  /** Если держать блок у края сетки, она сама прокручивается (на телефоне так добираются до дальних дней и часов). */
+  const startAutoScroll = () => {
+    if (raf.current) return;
+    const tick = () => {
+      const el = scroller.current;
+      const d = dragRef.current;
+      if (!el || !d || d.kind !== "move" || !d.moved) { raf.current = 0; return; }
+      const r = el.getBoundingClientRect();
+      const top = r.top + (el.querySelector(".cw-top")?.getBoundingClientRect().height ?? 0) + EDGE;
+      const left = r.left + AXIS + EDGE, right = r.right - EDGE, bottom = r.bottom - EDGE;
+      const { x, y } = lastPt.current;
+      const speed = (over: number) => Math.min(18, 4 + over / 3);
+      const dx = x > right ? speed(x - right) : x < left ? -speed(left - x) : 0;
+      const dy = y > bottom ? speed(y - bottom) : y < top ? -speed(top - y) : 0;
+      if (dx || dy) {
+        const bx = el.scrollLeft, by = el.scrollTop;
+        el.scrollBy(dx, dy);
+        if (el.scrollLeft !== bx || el.scrollTop !== by) moveTo(x, y, copyRef.current);
+      }
+      raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+  };
+  const cancelDrag = () => {
+    cancelPress(); stopAutoScroll();
+    dragRef.current = null; liftedRef.current = false; setLifted(null); setOp(null);
+  };
+
   function onBlockDown(e: ReactPointerEvent<HTMLDivElement>, ev: CalendarEvent, day: string, start: number, end: number) {
     if (e.button !== 0) return;
-    if (e.pointerType !== "mouse") { // на телефоне блок открывается нажатием, а долгое нажатие открывает меню
-      e.stopPropagation();
-      startPress(e, (x, y) => onEventContext(x, y, ev));
+    lastType.current = e.pointerType;
+    e.stopPropagation();
+    const el = e.currentTarget;
+    const grab = e.clientY - el.getBoundingClientRect().top;
+    if (e.pointerType !== "mouse") {
+      // Палец: короткое нажатие открывает блок, а если подержать — блок «поднимается» и его можно перенести
+      // на другой день и время. Отпустили, не сдвинув, откроется меню. Сдвинули палец раньше — это обычная прокрутка.
+      cancelPress();
+      const { clientX: x, clientY: y, pointerId } = e;
+      press.current = { x, y, timer: window.setTimeout(() => {
+        press.current = null; tap.current = null;
+        liftedRef.current = true; lastPt.current = { x, y }; copyRef.current = false;
+        dragRef.current = { kind: "move", ev, key: keyOf(ev), day, start, end, grab, x0: x, y0: y, moved: false };
+        setLifted(keyOf(ev));
+        try { el.setPointerCapture(pointerId); } catch { /* палец уже поднят */ }
+        if (typeof navigator.vibrate === "function") navigator.vibrate(12);
+      }, LIFT_MS) };
       return;
     }
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { kind: "move", ev, key: keyOf(ev), day, start, end, grab: e.clientY - e.currentTarget.getBoundingClientRect().top, x0: e.clientX, y0: e.clientY, moved: false };
+    el.setPointerCapture(e.pointerId);
+    dragRef.current = { kind: "move", ev, key: keyOf(ev), day, start, end, grab, x0: e.clientX, y0: e.clientY, moved: false };
   }
   function onBlockMove(e: ReactPointerEvent<HTMLDivElement>) {
+    lastPt.current = { x: e.clientX, y: e.clientY };
     movePress(e);
     const d = dragRef.current;
     if (!d || d.kind !== "move") return;
     if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) return;
     d.moved = true;
-    const idx = colIndexAt(e.clientX);
-    const col = cols.current[idx];
-    if (!col) return;
-    const duration = d.end - d.start;
-    const start = clamp(roundTo(minutesAt(col, e.clientY - d.grab)), 0, DAY_MIN - duration);
-    setOp({ kind: "move", key: d.key, day: days[idx], start, end: start + duration, copy: e.altKey || e.ctrlKey });
+    copyRef.current = e.altKey || e.ctrlKey;
+    moveTo(e.clientX, e.clientY, copyRef.current);
+    startAutoScroll();
   }
   function onBlockUp(e: ReactPointerEvent<HTMLDivElement>) {
-    cancelPress();
+    cancelPress(); stopAutoScroll();
     const d = dragRef.current;
     dragRef.current = null;
+    const wasLifted = liftedRef.current;
+    liftedRef.current = false; setLifted(null);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    if (!d || d.kind !== "move" || !d.moved) return;
+    if (!d || d.kind !== "move") return;
+    if (!d.moved) {
+      if (wasLifted) { // подержали и отпустили, не двигая: меню блока
+        suppressClick.current = true;
+        window.setTimeout(() => { suppressClick.current = false; }, 400);
+        onEventContext(e.clientX, e.clientY, d.ev);
+      }
+      return;
+    }
     suppressClick.current = true;
-    window.setTimeout(() => { suppressClick.current = false; }, 0);
+    window.setTimeout(() => { suppressClick.current = false; }, wasLifted ? 400 : 0);
     const o = opRef.current;
     setOp(null);
     if (o?.kind === "move" && (o.day !== d.day || o.start !== d.start)) {
@@ -237,10 +319,10 @@ export function CalendarWeek({
   const copyOp = op?.kind === "move" && op.copy ? op : null;
   const copySource = copyOp ? timed.find((e) => keyOf(e) === copyOp.key) : undefined;
   if (copyOp && copySource && days.includes(copyOp.day)) blocks.push({ ev: copySource, ghost: true, day: copyOp.day, start: copyOp.start, end: copyOp.end });
-  const lanesByDay = new Map(days.map((day) => [day, layoutDay(blocks.filter((x) => x.day === day).map((x) => ({ id: x.ghost ? `${keyOf(x.ev)}:copy` : keyOf(x.ev), start: x.start, end: Math.max(x.end, x.start + MIN_LAYOUT) })))]));
+  const lanesByDay = new Map(days.map((day) => [day, layoutCascade(blocks.filter((x) => x.day === day).map((x) => ({ id: x.ghost ? `${keyOf(x.ev)}:copy` : keyOf(x.ev), start: x.start, end: Math.max(x.end, x.start + MIN_LAYOUT) })))]));
 
   return (
-    <div ref={scroller} className="cw-scroll" role="grid" aria-label="Неделя">
+    <div ref={scroller} className="cw-scroll" role="grid" aria-label="Неделя" data-no-pull>
       <div className="cw-inner">
         <div className="cw-top">
           <div className="cw-row">
@@ -265,7 +347,7 @@ export function CalendarWeek({
                       onClick={() => onEdit(ev)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEdit(ev); } }}
                       onPointerEnter={() => onHoverEvent(ev)} onPointerLeave={() => onHoverEvent(null)}
                       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onEventContext(e.clientX, e.clientY, ev); }}>
-                      {ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}
+                      {(() => { const a = authorOf(ev); return a ? <i className={cn("cal-by", a.mine && "is-mine")} title={`Создал(а): ${a.name}`} aria-hidden="true">{a.initial}</i> : null; })()}{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}
                     </div>
                   ))}
                   {tds.slice(0, Math.max(0, shown - evs.length)).map((t) => (
@@ -315,26 +397,31 @@ export function CalendarWeek({
             {blocks.map(({ ev, ghost, day, start, end }) => {
               const k = keyOf(ev);
               const laneId = ghost ? `${k}:copy` : k;
-              const pos = lanesByDay.get(day)?.get(laneId) ?? { lane: 0, lanes: 1 };
+              const pos = lanesByDay.get(day)?.get(laneId) ?? { level: 0, levels: 1, slot: 0, slots: 1 };
               const dayIdx = days.indexOf(day);
               const dragging = ghost || ((op?.kind === "move" || op?.kind === "resize") && op.key === k && !(op.kind === "move" && op.copy));
               const short = end - start < 45;
+              const author = authorOf(ev);
+              const roomy = end - start >= 75;
               return (
                 <div
                   key={laneId}
                   role="button"
                   tabIndex={ghost ? -1 : 0}
                   aria-hidden={ghost || undefined}
-                  aria-label={`${ev.title}, ${minToTime(start)}–${minToTime(end)}`}
-                  className={cn("cw-block", short && "is-short", dragging && "is-dragging", ghost && "is-copy")}
-                  style={{ ...evStyle(colorHex(ev.color)), top: px(start), height: Math.max(px(end - start) - 2, 18), left: `calc((${dayIdx} + ${pos.lane} / ${pos.lanes}) * 100% / 7 + 1px)`, width: `calc(100% / 7 / ${pos.lanes} - 3px)` }}
+                  aria-label={`${ev.title}, ${minToTime(start)}–${minToTime(end)}${author ? `, создал(а): ${author.name}` : ""}`}
+                  className={cn("cw-block", short && "is-short", (dragging || lifted === k) && "is-dragging", lifted === k && "is-lifted", ghost && "is-copy", author && "has-by")}
+                  style={{
+                    ...evStyle(colorHex(ev.color)), top: px(start), height: Math.max(px(end - start) - 2, 18),
+                    "--day": dayIdx, "--lv": pos.level, "--lvs": pos.levels, "--frac": pos.slots > 1 ? pos.slot / (pos.slots - 1) : 0, "--wd": 1 + (pos.slots - 1) * 0.5, "--z": pos.level * 10 + pos.slot,
+                  } as CSSProperties}
                   onPointerDown={(e) => onBlockDown(e, ev, day, start, end)}
                   onPointerMove={onBlockMove}
                   onPointerUp={onBlockUp}
-                  onPointerCancel={() => { cancelPress(); dragRef.current = null; setOp(null); }}
+                  onPointerCancel={cancelDrag}
                   onPointerEnter={() => onHoverEvent(ev)}
                   onPointerLeave={() => onHoverEvent(null)}
-                  onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); cancelPress(); onEventContext(e.clientX, e.clientY, ev); }}
+                  onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); cancelPress(); if (lastType.current === "mouse") onEventContext(e.clientX, e.clientY, ev); }}
                   onClick={() => { if (!suppressClick.current) onEdit(ev); }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") { e.preventDefault(); onEdit(ev); }
@@ -346,9 +433,10 @@ export function CalendarWeek({
                     }
                   }}
                 >
+                  {author && <i className={cn("cw-by", author.mine && "is-mine")} title={`Создал(а): ${author.name}`} aria-hidden="true">{author.initial}</i>}
                   {short
                     ? <span className="cw-line"><em>{minToTime(start)}</em> {ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</span>
-                    : <><b>{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</b><span>{minToTime(start)}–{minToTime(end)}</span></>}
+                    : <><b>{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</b><span>{minToTime(start)}–{minToTime(end)}</span>{roomy && author && <span className="cw-author">{author.name}</span>}</>}
                   <i className="cw-resize" aria-hidden="true" onPointerDown={(e) => onResizeDown(e, ev, day, start, end)} onPointerMove={onResizeMove} onPointerUp={onResizeUp} onPointerCancel={() => { dragRef.current = null; setOp(null); }} />
                 </div>
               );

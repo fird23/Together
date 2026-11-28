@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Не наш код: сборки Android, серверные функции под Deno (проверяются через deno check), служебные файлы
+    "android/**",
+    "supabase/functions/**",
+    "capacitor-www/**",
+    "public/sw.js",
   ]),
 ]);
 

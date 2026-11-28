@@ -155,13 +155,13 @@ export function AppearanceSettings() {
       <fieldset className="border-t border-sand-200 pt-6">
         <legend className="mb-1 font-medium">Украшения тем</legend>
         <p className="mb-3 text-sm text-ink-soft">Анимации у тем с украшениями. Если в системе включено «уменьшить движение», они не двигаются.</p>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
           {decorModes.map((option) => (
             <label key={option.id} className="relative cursor-pointer">
               <input type="radio" name="decor" value={option.id} checked={decor === option.id} onChange={() => setDecor(option.id)} className="peer sr-only" />
-              <span className="block h-full rounded-control p-3 ring-1 ring-sand-200 transition-colors hover:ring-sand-300 peer-checked:bg-accent-50 peer-checked:ring-2 peer-checked:ring-accent-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-600">
-                <span className="block text-sm font-semibold">{option.label}</span>
-                <span className="mt-0.5 block text-xs text-ink-soft">{option.text}</span>
+              <span className="block h-full rounded-control px-1.5 py-2 text-center ring-1 ring-sand-200 sm:p-3 sm:text-left transition-colors hover:ring-sand-300 peer-checked:bg-accent-50 peer-checked:ring-2 peer-checked:ring-accent-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-600">
+                <span className="block text-xs font-semibold leading-tight sm:text-sm">{option.label}</span>
+                <span className="mt-0.5 hidden text-xs text-ink-soft sm:block">{option.text}</span>
               </span>
             </label>
           ))}
