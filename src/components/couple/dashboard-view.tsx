@@ -28,6 +28,8 @@ import { useDashboardLayout } from "@/hooks/use-dashboard-layout";
 import { moveBlock, reorderBlock, resetLayout, toggleCollapsed, toggleHidden, type BlockId } from "@/lib/layout-store";
 import { NotificationBanner } from "@/components/notifications/notification-banner";
 import { WelcomeTour } from "@/components/couple/welcome-tour";
+import { WhatsNew } from "@/components/couple/whats-new";
+import { AndroidAppBanner } from "@/components/native/android-app-card";
 import { featureOn, type FeatureKey } from "@/utils/features";
 import { daysTogether, formatDateRu, pluralRu } from "@/utils/days";
 
@@ -85,6 +87,7 @@ export function DashboardView() {
 
   return (
     <div className="dashboard-page">
+      <AndroidAppBanner />
       <NotificationBanner />
       <header className="dashboard-welcome">
         <div>
@@ -146,6 +149,7 @@ export function DashboardView() {
       </div>
 
       <WelcomeTour />
+      <WhatsNew />
       <div className="dashboard-footnote"><Heart size={14} fill="currentColor" /> Маленькие моменты складываются в большую историю.</div>
     </div>
   );

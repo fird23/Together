@@ -7,4 +7,5 @@
     <color name="widget_text">#2B2A35</color>
     <color name="widget_text_soft">#6B6A78</color>
     <color name="widget_accent">#4A52A3</color>
+    <color name="widget_flame">#E8601C</color>
 </resources>

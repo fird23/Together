@@ -12,10 +12,14 @@ type Props = {
   onWeekToday: () => void;
   onMonthShift: (n: number) => void;
   onMonthToday: () => void;
+  /** Чьи события показывать. Переключатель виден, только когда в паре двое. */
+  who: "all" | "mine" | "partner";
+  onWho: (who: "all" | "mine" | "partner") => void;
+  partnerName: string | null;
 };
 
 /** Заголовок страницы, переключатель «Месяц / Неделя», кнопка добавления и стрелки навигации. */
-export function CalendarToolbar({ view, weekTitle, monthName, onView, onAdd, onWeekShift, onWeekToday, onMonthShift, onMonthToday }: Props) {
+export function CalendarToolbar({ view, weekTitle, monthName, onView, onAdd, onWeekShift, onWeekToday, onMonthShift, onMonthToday, who, onWho, partnerName }: Props) {
   return (
     <>
     <div className="cal-toolbar-actions">
@@ -32,6 +36,13 @@ export function CalendarToolbar({ view, weekTitle, monthName, onView, onAdd, onW
         <button type="button" aria-pressed={view === "month"} onClick={() => onView("month")}>Месяц</button>
         <button type="button" aria-pressed={view === "week"} onClick={() => onView("week")}>Неделя</button>
       </div>
+      {partnerName && (
+        <div className="cal-view-switch cal-who-switch" role="group" aria-label="Чьи события показывать">
+          <button type="button" aria-pressed={who === "all"} onClick={() => onWho("all")}>Все</button>
+          <button type="button" aria-pressed={who === "mine"} onClick={() => onWho("mine")}>Мои</button>
+          <button type="button" aria-pressed={who === "partner"} onClick={() => onWho("partner")} title={`События: ${partnerName}`}>{partnerName.length > 10 ? `${partnerName.slice(0, 9)}…` : partnerName}</button>
+        </div>
+      )}
       <button
         type="button"
         className="cal-add"

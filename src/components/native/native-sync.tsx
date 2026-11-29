@@ -41,6 +41,8 @@ export function NativeSync() {
   useRealtime("habit_checkins", sync, { enabled: live });
   useRealtime("habits", sync, { filter: couple ? `couple_id=eq.${couple.id}` : undefined, enabled: live });
   useRealtime("calendar_events", sync, { filter: couple ? `couple_id=eq.${couple.id}` : undefined, enabled: live });
+  useRealtime("todos", sync, { filter: couple ? `couple_id=eq.${couple.id}` : undefined, enabled: live });
+  useRealtime("mood_entries", sync, { filter: couple ? `couple_id=eq.${couple.id}` : undefined, enabled: live });
 
   useEffect(() => {
     if (native && profileId) void refreshNativeToken(profileId).catch(() => {});

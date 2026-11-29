@@ -80,6 +80,15 @@ export function RegisterForm({ invite, next }: { invite?: string; next?: string 
           error={errors.password}
           disabled={pending}
         />
+        <div>
+          <label className="flex items-start gap-3 text-sm leading-relaxed text-ink-soft">
+            <input type="checkbox" name="consent" disabled={pending} aria-invalid={Boolean(errors.consent)} className="mt-1 size-4 shrink-0 accent-[var(--c-accent-600,#4b57a0)]" />
+            <span>
+              Мне есть 18 лет. Я принимаю <Link href="/terms" target="_blank" className="font-medium text-accent-700 underline">Пользовательское соглашение</Link> и даю согласие на обработку персональных данных согласно <Link href="/privacy" target="_blank" className="font-medium text-accent-700 underline">Политике конфиденциальности</Link>.
+            </span>
+          </label>
+          {errors.consent && <p className="mt-1.5 text-sm text-danger" role="alert">{errors.consent}</p>}
+        </div>
         {formError && <Alert tone="error">{formError}</Alert>}
         <Button type="submit" size="lg" fullWidth loading={pending}>
           Создать аккаунт

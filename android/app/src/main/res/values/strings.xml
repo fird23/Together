@@ -5,4 +5,9 @@
     <string name="package_name">com.together.app</string>
     <string name="custom_url_scheme">com.together.app</string>
     <string name="widget_description">Дни вместе, привычки на сегодня и ближайшее событие</string>
+    <string name="widget_flame_description">Огонёк: сколько дней подряд вы отмечаете привычки</string>
+    <string name="widget_todos_description">Дела: что ещё нужно сделать, ближайшие по сроку первыми</string>
+    <string name="widget_calendar_description">Календарь: ближайшие события</string>
+    <string name="widget_mood_description">Настроение: ваше и партнёра сегодня</string>
+    <string name="widget_weekly_description">Итоги недели: привычки, дела, настроение и благодарности</string>
 </resources>

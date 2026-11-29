@@ -4,7 +4,7 @@
 
 Стек: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Supabase (Auth, PostgreSQL с RLS, Storage, Realtime, Edge Functions), Zod, Lucide, dnd-kit. Для Android есть оболочка на Capacitor.
 
-Запуск, база, уведомления, поддержка и Android: [SETUP.md](./SETUP.md). План развития: [PLAN.md](./PLAN.md).
+Версия **0.9.0** (предрелиз). Все функции и готовность к релизу: [FEATURES.md](./FEATURES.md). Запуск, база, уведомления, поддержка, Android и выпуск версий: [SETUP.md](./SETUP.md). План развития: [PLAN.md](./PLAN.md). История версий: [CHANGELOG.md](./CHANGELOG.md).
 
 ## Структура
 

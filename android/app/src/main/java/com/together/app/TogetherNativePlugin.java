@@ -5,7 +5,9 @@ import android.app.NotificationManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 
 import com.getcapacitor.JSObject;
@@ -18,7 +20,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Мост между сайтом и Android:
  *  - isPushAvailable: подключён ли Firebase в этой сборке (без google-services.json регистрировать push нельзя);
  *  - setWidgetData: сайт передаёт сводку для виджета;
- *  - pinWidget: предложить добавить виджет на главный экран.
+ *  - pinWidget: предложить добавить виджет на главный экран (kind: together, flame, todos, calendar, mood, weekly);
+ *  - openExternal: открыть ссылку во внешнем браузере (загрузка обновления приложения, оплата благодарности).
  */
 @CapacitorPlugin(name = "TogetherNative")
 public class TogetherNativePlugin extends Plugin {
@@ -62,7 +65,7 @@ public class TogetherNativePlugin extends Plugin {
         }
         Context context = getContext();
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_SUMMARY, json).apply();
-        TogetherWidgetProvider.updateAll(context);
+        BaseWidgetProvider.updateAllWidgets(context);
         call.resolve();
     }
 
@@ -73,12 +76,29 @@ public class TogetherNativePlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             if (manager.isRequestPinAppWidgetSupported()) {
-                requested = manager.requestPinAppWidget(new ComponentName(context, TogetherWidgetProvider.class), null, null);
+                requested = manager.requestPinAppWidget(new ComponentName(context, BaseWidgetProvider.providerFor(call.getString("kind"))), null, null);
             }
         }
         JSObject result = new JSObject();
         result.put("requested", requested);
         call.resolve(result);
+    }
+
+    @PluginMethod
+    public void openExternal(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
+            call.reject("Нужна ссылка http или https");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Не удалось открыть ссылку");
+        }
     }
 
     // ---- Смена иконки приложения: у каждой иконки свой activity-alias в манифесте, включён всегда ровно один ----

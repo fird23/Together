@@ -2135,3 +2135,14 @@ html:has(.calendar-page-full.is-week), html:has(.calendar-page-full.is-week) bod
 
 /* Украшения не должны «стоять» до начала движения: пока идёт задержка, они ждут за краем экрана или прозрачными */
 .theme-decor-top i::before, .theme-decor-top i::after, .theme-decor-back i::before, .theme-decor-back i::after, .theme-decor i::before, .theme-decor i::after { animation-fill-mode:backwards !important; }
+
+
+/* Фильтр календаря по автору: Все / Мои / имя партнёра (вид как у переключателя «Месяц / Неделя») */
+@media (max-width:640px) { .cal-toolbar-actions > .cal-who-switch { order:4; flex:1 0 100%; } .cal-toolbar-actions > .cal-who-switch button { flex:1 1 0; } }
+@media (pointer:coarse) { .cal-toolbar-actions > .cal-who-switch button { height:32px; } }
+
+
+/* Уведомление о хранении данных: снизу, на телефоне выше нижней панели */
+.consent-notice { position:fixed; z-index:40; left:12px; right:12px; bottom:12px; margin:0 auto; max-width:560px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; padding:14px 16px; border-radius:18px; background:var(--c-paper); color:var(--c-ink); font-size:13.5px; line-height:1.5; box-shadow:0 12px 40px -10px rgb(0 0 0 / .35), 0 0 0 1px var(--c-sand-200, rgba(0,0,0,.1)); }
+.consent-notice p { flex:1 1 280px; margin:0; }
+@media (max-width:768px) { body:has(nav.kb-hide) .consent-notice { bottom:calc(80px + env(safe-area-inset-bottom)); } }

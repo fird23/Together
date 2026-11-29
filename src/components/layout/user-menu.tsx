@@ -2,15 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LifeBuoy, LogOut, Settings, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
+import { Heart, LifeBuoy, LogOut, Settings, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { isAdmin } from "@/services/admin";
+import { thanksEnabled } from "@/lib/thanks";
 
 const links: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/profile", label: "Профиль", icon: UserRound },
   { href: "/settings", label: "Настройки", icon: Settings },
   { href: "/support", label: "Поддержка", icon: LifeBuoy },
+  ...(thanksEnabled ? [{ href: "/thanks", label: "Поблагодарить автора", icon: Heart }] : []),
 ];
 
 const itemClass =

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, useRef } from "react";
 import Link from "next/link";
-import { Bell, Eye, HeartHandshake, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, Smile, type LucideIcon } from "lucide-react";
+import { Bell, Eye, HeartHandshake, Info, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, Smile, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { BottomNavSettings } from "@/components/couple/bottom-nav-settings";
 import { PrivacySettings } from "@/components/couple/privacy-settings";
 import { FeatureSettings } from "@/components/couple/feature-settings";
 import { EditStartDate } from "@/components/couple/edit-start-date";
+import { AboutApp } from "@/components/couple/about-app";
 import { formatDateRu, todayISO } from "@/utils/days";
 import { cn } from "@/utils/cn";
 
@@ -119,6 +120,7 @@ export function SettingsView() {
     { id: "account", label: "Аккаунт", icon: UserRound },
     { id: "security", label: "Безопасность", icon: KeyRound },
     { id: "couple", label: "Ваша пара", icon: HeartHandshake },
+    { id: "about", label: "О приложении", icon: Info },
     { id: "danger", label: "Опасная зона", icon: ShieldAlert },
   ];
 
@@ -239,6 +241,10 @@ export function SettingsView() {
                 <ButtonLink href="/couple" variant="secondary" size="sm" className="mt-4">Подключиться к паре</ButtonLink>
               </div>
             )}
+          </Section>
+
+          <Section id="about" icon={Info} title="О приложении" description="Версия, что изменилось в обновлениях и подсказки.">
+            <AboutApp />
           </Section>
 
           <Section id="danger" icon={ShieldAlert} tone="danger" title="Опасная зона" description="Эти действия нельзя отменить, поэтому мы попросим подтверждение.">

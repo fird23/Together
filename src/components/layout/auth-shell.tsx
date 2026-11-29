@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { VennBackdrop } from "@/components/couple/venn-backdrop";
@@ -33,6 +34,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="mx-auto my-auto w-full max-w-[400px] py-10">{children}</div>
+        <p className="pb-2 text-center text-xs text-ink-faint">
+          <Link href="/privacy" className="hover:underline">Политика конфиденциальности</Link> · <Link href="/terms" className="hover:underline">Соглашение</Link>
+        </p>
       </main>
     </div>
   );

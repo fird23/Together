@@ -4,6 +4,7 @@ import { ErrorReporter } from "@/components/layout/error-reporter";
 import { AppIconApplier } from "@/components/native/app-icon-applier";
 import { ServiceWorkerRegister } from "@/components/layout/sw-register";
 import { ThemeDecor } from "@/components/layout/theme-decor";
+import { ConsentNotice } from "@/components/layout/consent-notice";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { themeInitScript } from "@/lib/theme-script";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <AppIconApplier />
         <ServiceWorkerRegister />
         <WorkspaceProvider>{children}</WorkspaceProvider>
+        <ConsentNotice />
       </body>
     </html>
   );

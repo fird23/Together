@@ -8,9 +8,12 @@ export const nativePlatform = () => (typeof window === "undefined" ? "web" : Cap
 export type TogetherNativePlugin = {
   isPushAvailable(): Promise<{ available: boolean }>;
   setWidgetData(options: { json: string }): Promise<void>;
-  pinWidget(): Promise<{ requested: boolean }>;
+  /** kind: together, flame, todos, calendar, mood, weekly. Без него добавляется «Мы вместе». */
+  pinWidget(options?: { kind?: string }): Promise<{ requested: boolean }>;
   /** Смена иконки приложения (id: classic, night, sunset, mint, rose, graphite). */
   setAppIcon(options: { icon: string }): Promise<void>;
   getAppIcon(): Promise<{ icon: string }>;
+  /** Открыть ссылку во внешнем браузере телефона (загрузка обновления). Нет в старых сборках. */
+  openExternal(options: { url: string }): Promise<void>;
 };
 export const TogetherNative = registerPlugin<TogetherNativePlugin>("TogetherNative");

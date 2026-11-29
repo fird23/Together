@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { CalendarDays, Link2, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { VennBackdrop } from "@/components/couple/venn-backdrop";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LandingActions } from "@/components/layout/landing-actions";
+import { AndroidDownloadLink } from "@/components/native/android-app-card";
+import { thanksEnabled } from "@/lib/thanks";
 
 const points = [
   { icon: CalendarDays, title: "Дни вместе", text: "Счётчик считается сам по дате начала отношений и меняется каждый день." },
@@ -31,6 +34,7 @@ export default function Home() {
             </p>
             <div className="mt-9">
               <LandingActions />
+              <AndroidDownloadLink />
             </div>
           </div>
         </section>
@@ -46,6 +50,10 @@ export default function Home() {
           </ul>
         </section>
       </main>
+      <footer className="mx-auto max-w-5xl px-5 pb-10 text-sm text-ink-faint">
+        <Link href="/privacy" className="hover:underline">Политика конфиденциальности</Link> · <Link href="/terms" className="hover:underline">Пользовательское соглашение</Link>
+        {thanksEnabled && <> · <Link href="/thanks" className="hover:underline">Поблагодарить автора</Link></>}
+      </footer>
     </div>
   );
 }

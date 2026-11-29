@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useWorkspace } from "@/components/providers/workspace-provider";
@@ -27,6 +27,14 @@ type ViewMode = "month" | "week";
 export function CalendarPage() {
   const { couple, profile, partner } = useWorkspace();
   const wrapRef = useRef<HTMLDivElement>(null);
+  const [whoState, setWhoState] = useState<"all" | "mine" | "partner">(() => {
+    try { const v = window.localStorage.getItem("together-calendar-who"); return v === "mine" || v === "partner" ? v : "all"; } catch { return "all"; }
+  });
+  const who = partner ? whoState : "all";
+  const setWho = (next: "all" | "mine" | "partner") => {
+    setWhoState(next);
+    try { window.localStorage.setItem("together-calendar-who", next); } catch { /* ignore */ }
+  };
   const authorOf = useCallback((ev: CalendarEvent) => eventAuthor(ev.created_by, profile, partner), [profile, partner]);
   const router = useRouter();
   const today = todayISO();
@@ -70,7 +78,12 @@ export function CalendarPage() {
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i)); // 42 строк — дёшево, мемоизация не нужна
   const rangeFrom = view === "week" ? weekStart : cells[0];
   const rangeTo = view === "week" ? addDays(weekStart, 6) : cells[41];
-  const { events, error, reload } = useCalendarEvents(rangeFrom, rangeTo);
+  const { events: allEvents, error, reload } = useCalendarEvents(rangeFrom, rangeTo);
+  // Фильтр по автору: «Мои» и «Маши» (имя партнёра) или все события пары
+  const events = useMemo(
+    () => (who === "all" ? allEvents : allEvents.filter((e) => e.created_by === (who === "mine" ? profile?.id : partner?.id))),
+    [allEvents, who, profile?.id, partner?.id],
+  );
   const { todos, reload: reloadTodos } = useCalendarTodos(rangeFrom, rangeTo, featureOn(couple, "todos"));
 
   const copy = useCalendarCopy({
@@ -263,6 +276,7 @@ export function CalendarPage() {
           view={view} weekTitle={weekTitle} monthName={monthName} onView={setView} onAdd={addNew}
           onWeekShift={weekShift} onWeekToday={() => setWeekStart(mondayOf(today))}
           onMonthShift={monthShift} onMonthToday={() => { goTo(new Date()); setAnchor(today); setHead(today); }}
+          who={who} onWho={setWho} partnerName={partner?.display_name ?? null}
         />
 
         {view === "month" ? (

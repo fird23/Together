@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { BUILD_ID, platformName } from "@/lib/app-info";
+import { BUILD_LABEL, platformName } from "@/lib/app-info";
 import { supabase } from "@/lib/supabase";
 
 const IGNORE = [/ResizeObserver loop/i, /^Script error\.?$/i, /AbortError/i, /Failed to fetch/i, /Load failed/i, /NetworkError/i, /cancell?ed/i];
@@ -18,7 +18,7 @@ export function ErrorReporter() {
       const text = (message || "").trim();
       if (!supabase || !text || seen.size >= MAX_PER_SESSION || seen.has(text) || IGNORE.some((re) => re.test(text))) return;
       seen.add(text);
-      void supabase.rpc("report_client_error", { p_message: text, p_stack: stack ?? null, p_path: window.location.pathname, p_platform: platformName(), p_build: BUILD_ID }).then(() => {}, () => {});
+      void supabase.rpc("report_client_error", { p_message: text, p_stack: stack ?? null, p_path: window.location.pathname, p_platform: platformName(), p_build: BUILD_LABEL }).then(() => {}, () => {});
     };
     const onError = (e: ErrorEvent) => report(e.message, e.error?.stack);
     const onRejection = (e: PromiseRejectionEvent) => {

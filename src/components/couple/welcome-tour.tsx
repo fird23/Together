@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Bell, CalendarDays, Gift, Settings, Smile, Target, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, Gift, Images, LayoutGrid, Palette, PiggyBank, Smartphone, Smile, Target, type LucideIcon } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Illustration } from "@/components/ui/illustrations";
@@ -10,18 +10,31 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 const features: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Smile, title: "Настроение", text: "Отмечайте, как вы сегодня, и подписывайте это парой слов." },
   { icon: Target, title: "Привычки", text: "Общие и личные, с сериями и прогрессом за день." },
-  { icon: CalendarDays, title: "Календарь", text: "Пометки на один или несколько дней. Правая кнопка мыши открывает меню." },
+  { icon: CalendarDays, title: "Календарь", text: "Месяц и неделя с событиями по часам. Видно, кто что запланировал." },
+  { icon: PiggyBank, title: "Копилка", text: "Общие и личные цели, взносы и прогресс." },
   { icon: Gift, title: "Вишлисты", text: "Ваши желания и личные отметки на желаниях партнёра, их он не увидит." },
+  { icon: Images, title: "Альбом и разговоры", text: "Общие фото и видео, а ещё спокойные разговоры, когда нужно что-то обсудить." },
 ];
 
-const STEPS = ["Добро пожаловать в Together", "Что здесь есть", "Всё под рукой"] as const;
+const tips: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: LayoutGrid, title: "Главная под себя", text: "Кнопка «Настроить блоки» на главной: переставляйте, сворачивайте и скрывайте блоки." },
+  { icon: CalendarDays, title: "Календарь на телефоне", text: "Подержите событие в неделе, и оно «поднимется»: перенесите его на другой день или время." },
+  { icon: Palette, title: "Темы и украшения", text: "Девять тем и украшения к ним в настройках, в разделе «Оформление»." },
+  { icon: Bell, title: "Профиль и уведомления", text: "Аватарка справа вверху открывает профиль, настройки и поддержку, а колокольчик показывает напоминания." },
+  { icon: Smartphone, title: "Как приложение", text: "Добавьте сайт на экран «Домой» или скачайте приложение для Android: в нём есть виджеты." },
+];
+
+const STEPS = ["Добро пожаловать в Together", "Что здесь есть", "Полезно знать"] as const;
+
+/** Ключ в localStorage: пройдено ли приветствие на этом устройстве. Нужен и разделу «О приложении», чтобы показать его снова. */
+export const tourKeyFor = (profileId: string) => `together-tour-v1-${profileId}`;
 
 /** Короткое приветствие при первом входе. Показывается один раз на устройство. */
 export function WelcomeTour() {
   const { profile } = useWorkspace();
   const [closed, setClosed] = useState(false);
   const [step, setStep] = useState(0);
-  const key = profile ? `together-tour-v1-${profile.id}` : null;
+  const key = profile ? tourKeyFor(profile.id) : null;
   // Показываем, пока на этом устройстве тур ещё не пройден
   const unseen = useMemo(() => {
     if (!key) return false;
@@ -55,9 +68,12 @@ export function WelcomeTour() {
         )}
         {step === 2 && (
           <ul className="space-y-3">
-            <li className="flex items-start gap-3.5"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-100 text-accent-700"><Settings className="size-5" aria-hidden /></span><div><p className="font-semibold">Меню профиля</p><p className="text-sm leading-relaxed text-ink-soft">Наведите на аватарку справа вверху: профиль, настройки, поддержка и выход.</p></div></li>
-            <li className="flex items-start gap-3.5"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-100 text-accent-700"><Bell className="size-5" aria-hidden /></span><div><p className="font-semibold">Уведомления</p><p className="text-sm leading-relaxed text-ink-soft">В настройках можно включить напоминания о привычках и особых днях.</p></div></li>
-            <li className="flex items-start gap-3.5"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-100 text-accent-700"><Target className="size-5" aria-hidden /></span><div><p className="font-semibold">Только нужное</p><p className="text-sm leading-relaxed text-ink-soft">Привычки и вишлисты можно отключить для вас обоих, если они не нужны.</p></div></li>
+            {tips.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex items-start gap-3.5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-100 text-accent-700"><Icon className="size-5" aria-hidden /></span>
+                <div><p className="font-semibold">{title}</p><p className="text-sm leading-relaxed text-ink-soft">{text}</p></div>
+              </li>
+            ))}
           </ul>
         )}
 

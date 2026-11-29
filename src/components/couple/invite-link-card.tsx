@@ -1,14 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, QrCode as QrIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { QrCode } from "@/components/ui/qr-code";
 
 /** Ссылка-приглашение с кнопкой «Копировать». Работает и там, где буфер обмена недоступен. */
 export function InviteLinkCard({ url, note }: { url: string; note?: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   async function copy() {
     setFailed(false);
@@ -39,6 +41,15 @@ export function InviteLinkCard({ url, note }: { url: string; note?: string }) {
           {copied ? "Скопировано" : "Копировать"}
         </Button>
       </div>
+      <Button variant="secondary" size="sm" className="mt-3" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
+        <QrIcon className="size-4" aria-hidden /> {showQr ? "Скрыть QR-код" : "Показать QR-код"}
+      </Button>
+      {showQr && (
+        <div className="mt-3 flex flex-col items-center gap-2 sm:items-start">
+          <QrCode value={url} label="QR-код приглашения в пару" />
+          <p className="text-sm text-ink-soft">Партнёр наведёт камеру телефона на код и попадёт на приглашение. Код действует, пока действует ссылка.</p>
+        </div>
+      )}
       {failed && <p className="mt-2 text-sm text-ink-soft">Не удалось скопировать сам. Ссылка выделена, нажмите Ctrl+C (на телефоне долгое нажатие).</p>}
       {note && <p className="mt-3 text-sm leading-relaxed text-ink-soft">{note}</p>}
     </div>
