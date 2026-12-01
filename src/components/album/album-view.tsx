@@ -72,7 +72,7 @@ export function AlbumView() {
         description={list.length > 0 ? `Общих фотографий: ${list.length}. Нажмите на фото, чтобы открыть его на весь экран.` : "Общие фотографии пары: видны только вам двоим."}
         actions={
           <>
-            <input ref={input} type="file" accept="image/*,video/*" multiple className="sr-only" tabIndex={-1} onChange={(e) => pick(e.target.files)} />
+            <input ref={input} type="file" accept="image/*,video/*" multiple className="sr-only" tabIndex={-1} aria-label="Выбрать фото и видео" onChange={(e) => pick(e.target.files)} />
             <Button onClick={() => input.current?.click()} disabled={uploading}>
               {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
               {uploading ? `${progress.stage ?? "Загружаем"}${progress.fraction !== undefined ? ` ${Math.round(progress.fraction * 100)}%` : ""} (${Math.min(progress.done + 1, progress.total)} из ${progress.total})` : "Добавить фото и видео"}

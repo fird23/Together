@@ -49,7 +49,7 @@ export function HabitStreakCard({ current, best, partner, pair, meName }: {
       </div>
       {next ? (
         <div className="hx-goal2">
-          <div className="hx-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><i style={{ width: `${progress}%` }} /></div>
+          <div className="hx-bar" role="progressbar" aria-label="Прогресс до следующей медали" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><i style={{ width: `${progress}%` }} /></div>
           <p>До медали «{next} {dayWord(next)}» осталось {next - headline}</p>
         </div>
       ) : <p className="hx-goal2-done">Все медали собраны 🏆</p>}

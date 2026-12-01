@@ -10,6 +10,3 @@ export const OPERATOR_NAME = process.env.NEXT_PUBLIC_OPERATOR_NAME?.trim() || "�
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "";
 /** Как связаться: почта, если задана, иначе обращение в поддержку внутри приложения. */
 export const CONTACT_TEXT = CONTACT_EMAIL ? `по адресу ${CONTACT_EMAIL} или через раздел «Поддержка» в приложении` : "через раздел «Поддержка» в приложении";
-
-/** Минимальный возраст. */
-export const MIN_AGE = 18;

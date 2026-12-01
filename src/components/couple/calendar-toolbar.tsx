@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronLeft, ChevronRight, ListFilter, Plus } from "lucide-react";
 
 type Props = {
   view: "month" | "week";
@@ -37,6 +38,9 @@ export function CalendarToolbar({ view, weekTitle, monthName, onView, onAdd, onW
         <button type="button" aria-pressed={view === "week"} onClick={() => onView("week")}>Неделя</button>
       </div>
       {partnerName && (
+        <WhoMenu who={who} onWho={onWho} partnerName={partnerName} />
+      )}
+      {partnerName && (
         <div className="cal-view-switch cal-who-switch" role="group" aria-label="Чьи события показывать">
           <button type="button" aria-pressed={who === "all"} onClick={() => onWho("all")}>Все</button>
           <button type="button" aria-pressed={who === "mine"} onClick={() => onWho("mine")}>Мои</button>
@@ -58,5 +62,37 @@ export function CalendarToolbar({ view, weekTitle, monthName, onView, onAdd, onW
     </div>
     )}
     </>
+  );
+}
+
+type Who = "all" | "mine" | "partner";
+
+/**
+ * Фильтр «чьи события» для телефона: одна кнопка вместо трёх, по нажатию открывается список.
+ * На компьютере вместо неё виден переключатель «Все / Мои / имя» (см. стили .cal-who-menu и .cal-who-switch).
+ */
+function WhoMenu({ who, onWho, partnerName }: { who: Who; onWho: (who: Who) => void; partnerName: string }) {
+  const [open, setOpen] = useState(false);
+  const options: { id: Who; label: string }[] = [{ id: "all", label: "Все события" }, { id: "mine", label: "Только мои" }, { id: "partner", label: `Только ${partnerName}` }];
+  return (
+    <div className="cal-who-menu">
+      <button type="button" className="cal-who-button" aria-haspopup="menu" aria-expanded={open} aria-label="Чьи события показывать" onClick={() => setOpen((v) => !v)}>
+        <ListFilter size={18} aria-hidden="true" />
+        {who !== "all" && <i className="cal-who-dot" aria-hidden="true" />}
+      </button>
+      {open && (
+        <>
+          <button type="button" className="cal-who-backdrop" aria-label="Закрыть" tabIndex={-1} onClick={() => setOpen(false)} />
+          <div className="cal-who-popover" role="menu">
+            {options.map((option) => (
+              <button key={option.id} type="button" role="menuitemradio" aria-checked={who === option.id} onClick={() => { onWho(option.id); setOpen(false); }}>
+                <span>{option.label}</span>
+                {who === option.id && <Check size={16} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }

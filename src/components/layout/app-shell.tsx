@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/layout/logo";
 import { DesktopNav, MobileNav } from "@/components/layout/nav-links";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -26,7 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl px-5 pb-28 pt-8 md:pb-16 md:pt-10"><div key={pathname} className="page-enter">{children}</div></main>
+      <main className="mx-auto w-full max-w-7xl px-5 pb-28 pt-8 md:pb-16 md:pt-10"><div key={pathname} className="page-enter">{children}</div><SiteFooter className="mt-14" /></main>
       <MobileNav />
     </div>
   );

@@ -55,12 +55,20 @@ export async function removeAvatar(userId: string, currentPath: string | null) {
   if (currentPath) await db().storage.from(AVATAR_BUCKET).remove([currentPath]);
 }
 
-/** Полностью удаляет аккаунт. Партнёр остаётся в общем пространстве, ваши личные данные удаляются. */
-export async function deleteAccount(avatarPath: string | null) {
-  if (avatarPath) await db().storage.from(AVATAR_BUCKET).remove([avatarPath]); // ошибка тут не критична
-  const { error } = await db().rpc("delete_my_account");
+/**
+ * Просит удалить аккаунт. Профиль замораживается, а окончательное удаление наступает через 100 дней:
+ * до этого можно войти и восстановить его (restoreAccount). Партнёр остаётся в общем пространстве.
+ */
+export async function requestAccountDeletion() {
+  const { error } = await db().rpc("request_account_deletion");
   if (error) throw dbError(error);
   clearUrlCache();
+}
+
+/** Возвращает профиль, помеченный на удаление. */
+export async function restoreAccount() {
+  const { error } = await db().rpc("restore_account");
+  if (error) throw dbError(error);
 }
 
 /** Своё имя для партнёра (видно только вам). Пустое значение возвращает настоящее имя. */

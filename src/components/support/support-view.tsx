@@ -118,7 +118,7 @@ export function SupportView() {
             </div>
 
             <div>
-              <input ref={fileInput} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} onChange={(e) => {
+              <input ref={fileInput} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Прикрепить фото" onChange={(e) => {
                 const picked = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/"));
                 e.target.value = "";
                 if (picked.length === 0) return;

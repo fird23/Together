@@ -5,7 +5,8 @@ import { CreditCard, Heart, ShieldCheck, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isNativeApp } from "@/lib/native";
 import { openExternalUrl } from "@/lib/external-link";
-import { THANKS_MAX, THANKS_MIN, THANKS_PRESETS, YOOMONEY_ACTION, YOOMONEY_WALLET, amountReceived, parseAmount, quickpayFields, quickpayUrl, type PayMethod } from "@/lib/thanks";
+import { useWorkspace } from "@/components/providers/workspace-provider";
+import { COMMENT_MAX, THANKS_MAX, THANKS_MIN, THANKS_PRESETS, YOOMONEY_ACTION, YOOMONEY_WALLET, amountReceived, parseAmount, quickpayFields, quickpayUrl, type PayMethod } from "@/lib/thanks";
 import { cn } from "@/utils/cn";
 
 const noopSubscribe = () => () => {};
@@ -20,13 +21,16 @@ export function ThanksForm() {
   const [custom, setCustom] = useState("");
   const [method, setMethod] = useState<PayMethod>("AC");
   const [touched, setTouched] = useState(false);
+  const [comment, setComment] = useState("");
+  const { status } = useWorkspace();
 
   const amount = custom.trim() ? parseAmount(custom) : preset;
   const invalid = touched && amount === null;
   // Адрес сайта известен только в браузере; на сервере пусто, поэтому разметка при загрузке совпадает
   const origin = useSyncExternalStore(noopSubscribe, () => window.location.origin, () => "");
-  const successUrl = origin ? `${origin}/thanks?paid=1` : undefined;
-  const fields = amount ? quickpayFields(YOOMONEY_WALLET, amount, method, successUrl) : null;
+  // После оплаты вошедшего человека возвращаем на главную приложения, остальных на эту страницу
+  const successUrl = origin ? `${origin}${status === "ready" ? "/dashboard?thanks=1" : "/thanks?paid=1"}` : undefined;
+  const fields = amount ? quickpayFields(YOOMONEY_WALLET, amount, method, successUrl, comment) : null;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     setTouched(true);
@@ -79,6 +83,19 @@ export function ThanksForm() {
           ))}
         </div>
       </fieldset>
+
+      <label className="mt-6 block">
+        <span className="text-sm font-semibold">Комментарий <span className="font-normal text-ink-faint">(необязательно)</span></span>
+        <input
+          type="text" maxLength={COMMENT_MAX} autoComplete="off" placeholder="Пара тёплых слов автору" value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          className="mt-1.5 h-12 w-full rounded-control bg-milk px-4 text-base ring-1 ring-sand-300 outline-none focus:ring-2 focus:ring-accent-600"
+        />
+        <span className="mt-1 flex justify-between text-xs text-ink-faint">
+          <span>Уходит вместе с переводом как его метка.</span>
+          <span aria-hidden="true">{comment.length}/{COMMENT_MAX}</span>
+        </span>
+      </label>
 
       <Button type="submit" size="lg" fullWidth className="mt-7">
         <Heart className="size-5" aria-hidden /> {amount ? `Поблагодарить на ${rub(amount)}` : "Поблагодарить"}

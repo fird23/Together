@@ -6,6 +6,7 @@ import { RotateCw } from "lucide-react";
 import { useWorkspace, homePathFor } from "@/components/providers/workspace-provider";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
+import { RestoreAccount } from "@/components/couple/restore-account";
 import { extractInviteToken, safeInternalPath } from "@/lib/invite";
 
 export function FullScreenLoader({ label = "Загружаем ваше пространство" }: { label?: string }) {
@@ -58,7 +59,7 @@ function LoadError() {
 
 /** Пускает только вошедших. Остальных отправляет на /login и запоминает, куда они шли. */
 export function AuthGate({ children }: { children: React.ReactNode }) {
-  const { status, wasExplicitSignOut } = useWorkspace();
+  const { status, profile, wasExplicitSignOut } = useWorkspace();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -68,6 +69,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (status === "error") return <LoadError />;
   if (status !== "ready") return <FullScreenLoader />;
+  // Профиль помечен на удаление: показываем только экран восстановления
+  if (profile?.delete_requested_at) return <RestoreAccount requestedAt={profile.delete_requested_at} />;
   return <>{children}</>;
 }
 

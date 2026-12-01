@@ -30,7 +30,7 @@ export function AlbumPreview() {
     <section className="dashboard-card dash-preview">
       <div className="dash-preview-head">
         <p>{total > 0 ? `В альбоме: ${total}` : "Общие фотографии, которые видите только вы двое"}</p>
-        <input ref={input} type="file" accept="image/*,video/*" multiple className="sr-only" tabIndex={-1}
+        <input ref={input} type="file" accept="image/*,video/*" multiple className="sr-only" tabIndex={-1} aria-label="Выбрать фото и видео"
           onChange={(e) => { const images = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/") || isVideo(f)); if (images.length) setPending(images); e.target.value = ""; }} />
         <button type="button" className="dash-write" onClick={() => input.current?.click()} disabled={uploading}>
           {uploading ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}

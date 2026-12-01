@@ -50,8 +50,8 @@ export function CalendarMonthGrid({
 }: Props) {
   const todosOnDay = (iso: string) => todos.filter((t) => t.due_day === iso);
   return (
-    <div key={`${year}-${month}`} className={`calendar-full-grid ${slide ? `cal-slide-${slide}` : ""}`} role="grid" aria-label={monthName} onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
-      {WEEKDAYS.map((x) => <div className="calendar-full-weekday" key={x} role="columnheader">{x}</div>)}
+    <div key={`${year}-${month}`} className={`calendar-full-grid ${slide ? `cal-slide-${slide}` : ""}`} role="group" aria-label={monthName} onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
+      {WEEKDAYS.map((x) => <div className="calendar-full-weekday" key={x}>{x}</div>)}
       {cells.map((iso) => {
         const dayEvents = eventsOnDay(events, iso);
         const dayTodos = todosOnDay(iso);
@@ -62,7 +62,6 @@ export function CalendarMonthGrid({
         return (
           <div
             key={iso}
-            role="gridcell"
             tabIndex={0}
             aria-selected={inRange}
             aria-label={longDate(iso)}

@@ -5,7 +5,11 @@
  * Описание формы: https://yoomoney.ru/docs/payment-buttons/using-api/forms
  */
 export const YOOMONEY_WALLET = (process.env.NEXT_PUBLIC_YOOMONEY_WALLET ?? "").trim();
-export const thanksEnabled = /^\d{11,20}$/.test(YOOMONEY_WALLET);
+/** Форма с произвольной суммой работает, когда задан номер кошелька. */
+export const walletEnabled = /^\d{11,20}$/.test(YOOMONEY_WALLET);
+
+/** Страница «Поблагодарить автора» и кнопки на неё показываются, когда задан номер кошелька. */
+export const thanksEnabled = walletEnabled;
 
 export const YOOMONEY_ACTION = "https://yoomoney.ru/quickpay/confirm";
 export const THANKS_MIN = 10;
@@ -24,9 +28,22 @@ export function parseAmount(raw: string): number | null {
   return value >= THANKS_MIN && value <= THANKS_MAX ? value : null;
 }
 
-/** Поля платёжной формы ЮMoney. Метки и данные о плательщике не передаются: мы не знаем, кто платил. */
-export function quickpayFields(wallet: string, amount: number, method: PayMethod, successUrl?: string): Record<string, string> {
+/** Самое длинное значение метки перевода, которое принимает ЮMoney. */
+export const COMMENT_MAX = 64;
+
+/** Комментарий к переводу: без лишних пробелов и управляющих знаков, не длиннее допустимого. */
+export function cleanComment(raw: string): string {
+  return raw.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, COMMENT_MAX);
+}
+
+/**
+ * Поля платёжной формы ЮMoney. В форме нет отдельного поля для комментария, поэтому он передаётся как метка перевода (label).
+ * Данные о плательщике не передаются: мы не знаем, кто платил.
+ */
+export function quickpayFields(wallet: string, amount: number, method: PayMethod, successUrl?: string, comment?: string): Record<string, string> {
   const fields: Record<string, string> = { receiver: wallet, "quickpay-form": "button", paymentType: method, sum: String(amount) };
+  const label = comment ? cleanComment(comment) : "";
+  if (label) fields.label = label;
   if (successUrl) fields.successURL = successUrl;
   return fields;
 }

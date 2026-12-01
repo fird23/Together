@@ -46,7 +46,7 @@ export function InviteLinkCard({ url, note }: { url: string; note?: string }) {
       </Button>
       {showQr && (
         <div className="mt-3 flex flex-col items-center gap-2 sm:items-start">
-          <QrCode value={url} label="QR-код приглашения в пару" />
+          <QrCode value={url} label="QR-код приглашения в пару" zoomable />
           <p className="text-sm text-ink-soft">Партнёр наведёт камеру телефона на код и попадёт на приглашение. Код действует, пока действует ссылка.</p>
         </div>
       )}

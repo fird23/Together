@@ -322,13 +322,13 @@ export function CalendarWeek({
   const lanesByDay = new Map(days.map((day) => [day, layoutCascade(blocks.filter((x) => x.day === day).map((x) => ({ id: x.ghost ? `${keyOf(x.ev)}:copy` : keyOf(x.ev), start: x.start, end: Math.max(x.end, x.start + MIN_LAYOUT) })))]));
 
   return (
-    <div ref={scroller} className="cw-scroll" role="grid" aria-label="Неделя" data-no-pull>
+    <div ref={scroller} className="cw-scroll" role="group" aria-label="Неделя" data-no-pull>
       <div className="cw-inner">
         <div className="cw-top">
           <div className="cw-row">
             <div className="cw-axis-cell" />
             {days.map((d, i) => (
-              <div key={d} className={cn("cw-dayhead", d === today && "is-today")} role="columnheader" aria-label={fullDate(d)}>
+              <div key={d} className={cn("cw-dayhead", d === today && "is-today")}>
                 <span>{WEEKDAYS[i]}</span>
                 <b>{Number(d.slice(8))}</b>
               </div>
@@ -373,7 +373,6 @@ export function CalendarWeek({
               <div
                 key={day}
                 ref={(el) => { cols.current[idx] = el; }}
-                role="gridcell"
                 aria-label={fullDate(day)}
                 className={cn("cw-col", day === today && "is-today")}
                 onPointerDown={(e) => onColDown(e, day)}

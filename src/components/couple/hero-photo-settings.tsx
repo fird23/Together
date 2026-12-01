@@ -71,7 +71,7 @@ export function HeroPhotoSettings() {
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <div className="hero-photo-thumb" aria-hidden="true">{url && enabled ? <i style={{ backgroundImage: `url("${url}")`, filter: `blur(${shownBlur * 0.45}px)`, transform: `scale(${1 + shownBlur / 55})` }} /> : <ImagePlus className="size-6 text-ink-faint" />}</div>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <input ref={input} type="file" accept={HERO_PHOTO_ACCEPT} className="sr-only" tabIndex={-1} onChange={(e) => {
+          <input ref={input} type="file" accept={HERO_PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-label="Выбрать фото для фона" onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
             if (file) void run(() => upload(file));

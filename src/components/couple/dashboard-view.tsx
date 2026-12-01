@@ -30,6 +30,7 @@ import { NotificationBanner } from "@/components/notifications/notification-bann
 import { WelcomeTour } from "@/components/couple/welcome-tour";
 import { WhatsNew } from "@/components/couple/whats-new";
 import { AndroidAppBanner } from "@/components/native/android-app-card";
+import { ThanksNotice } from "@/components/couple/thanks-notice";
 import { featureOn, type FeatureKey } from "@/utils/features";
 import { daysTogether, formatDateRu, pluralRu } from "@/utils/days";
 
@@ -87,6 +88,7 @@ export function DashboardView() {
 
   return (
     <div className="dashboard-page">
+      <ThanksNotice />
       <AndroidAppBanner />
       <NotificationBanner />
       <header className="dashboard-welcome">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountReceived, parseAmount, quickpayFields, quickpayUrl } from "@/lib/thanks";
+import { amountReceived, cleanComment, parseAmount, quickpayFields, quickpayUrl } from "@/lib/thanks";
 
 describe("сумма благодарности", () => {
   it("понимает целые рубли в разной записи", () => {
@@ -31,5 +31,17 @@ describe("форма ЮMoney", () => {
   it("считает, сколько дойдёт после комиссии (примеры из документации ЮMoney)", () => {
     expect(amountReceived(1000, "AC")).toBeCloseTo(970, 5);
     expect(amountReceived(1000, "PC")).toBeCloseTo(990.099, 2);
+  });
+});
+
+describe("комментарий к переводу", () => {
+  it("чистит пробелы и управляющие знаки и обрезает до 64 знаков", () => {
+    expect(cleanComment("  Спасибо \n\t за   сервис  ")).toBe("Спасибо за сервис");
+    expect(cleanComment("я".repeat(100))).toHaveLength(64);
+    expect(cleanComment("   ")).toBe("");
+  });
+  it("передаётся как метка перевода, а пустой комментарий поле не добавляет", () => {
+    expect(quickpayFields("4100111122223333", 100, "AC", undefined, " Спасибо! ").label).toBe("Спасибо!");
+    expect(Object.keys(quickpayFields("4100111122223333", 100, "AC", undefined, "  "))).not.toContain("label");
   });
 });

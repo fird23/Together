@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage, LegalSection } from "@/components/layout/legal-page";
-import { CONTACT_TEXT, MIN_AGE, OPERATOR_NAME } from "@/lib/legal";
+import { CONTACT_TEXT, OPERATOR_NAME } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Пользовательское соглашение" };
 
@@ -11,8 +11,8 @@ export default function TermsPage() {
         <p>Together — приватное пространство для двоих: общие даты, календарь, привычки, настроение, дела, копилка, альбом и другое. Сервис предоставляет {OPERATOR_NAME} (далее «мы») бесплатно, на условиях «как есть». Регистрируясь, вы принимаете это соглашение.</p>
       </LegalSection>
 
-      <LegalSection title="2. Кто может пользоваться">
-        <p>Сервисом могут пользоваться люди старше {MIN_AGE} лет. Один аккаунт — один человек. Вы отвечаете за сохранность пароля и за всё, что происходит в вашем аккаунте.</p>
+      <LegalSection title="2. Аккаунт">
+        <p>Один аккаунт — один человек. Вы отвечаете за сохранность пароля и за всё, что происходит в вашем аккаунте.</p>
       </LegalSection>
 
       <LegalSection title="3. Ваше содержимое">

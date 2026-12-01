@@ -6,6 +6,8 @@ export type Profile = {
   created_at: string;
   /** Настоящее имя партнёра, если вы назвали его по-своему (тогда display_name это ваше имя для него). */
   real_name?: string;
+  /** Когда запросили удаление профиля (до окончательного удаления его можно восстановить). */
+  delete_requested_at?: string | null;
 };
 
 export type CoupleFeatures = { habits?: boolean; wishlist?: boolean; todos?: boolean; talk?: boolean; gratitude?: boolean; weekly?: boolean; memories?: boolean; album?: boolean; savings?: boolean };

@@ -43,7 +43,7 @@ export const registerSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
-  /** Галочка «Мне есть 18 лет, принимаю соглашение и политику»: без неё аккаунт не создаётся. */
+  /** Галочка «Принимаю соглашение и политику»: без неё аккаунт не создаётся. */
   consent: z.any().refine((value) => value === "on", "Без согласия создать аккаунт нельзя"),
 });
 

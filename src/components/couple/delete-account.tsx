@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TextField } from "@/components/ui/field";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { deleteAccount } from "@/services/profile";
+import { requestAccountDeletion } from "@/services/profile";
+import { GRACE_DAYS } from "@/lib/account-deletion";
 
 const CONFIRM_WORD = "удалить";
 
 /** Удаление профиля. Двойная защита: объяснение последствий и ввод слова. */
 export function DeleteAccount() {
-  const { profile, partner, signOut } = useWorkspace();
+  const { partner, signOut } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
 
@@ -22,7 +23,7 @@ export function DeleteAccount() {
   }
 
   async function confirm() {
-    await deleteAccount(profile?.avatar_url ?? null);
+    await requestAccountDeletion();
     await signOut(); // сессии больше нет, провайдер уведёт на главную
   }
 
@@ -36,13 +37,14 @@ export function DeleteAccount() {
         onClose={close}
         onConfirm={confirm}
         confirmDisabled={typed.trim().toLowerCase() !== CONFIRM_WORD}
-        title="Удалить профиль навсегда?"
-        description="Это действие нельзя отменить."
+        title="Удалить профиль?"
+        description={`Профиль можно будет восстановить в течение ${GRACE_DAYS} дней.`}
         confirmLabel="Удалить профиль"
       >
         <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-soft">
-          <li>Аккаунт, имя и фото будут удалены сразу.</li>
-          <li>Исчезнут ваши личные привычки, отметки, настроение и вишлист.</li>
+          <li>Вы сразу выйдете из аккаунта, а уведомления перестанут приходить.</li>
+          <li>{`${GRACE_DAYS} дней мы храним профиль замороженным: достаточно войти снова и нажать «Восстановить профиль».`}</li>
+          <li>Через {GRACE_DAYS} дней аккаунт, имя, фото и ваши личные привычки, отметки, настроение и вишлист будут удалены навсегда.</li>
           <li>
             {partner
               ? `${partner.display_name} останется в общем пространстве: общие привычки и пометки календаря сохранятся.`

@@ -63,7 +63,7 @@ function Body({ habit, dayLabel, current, onClose, onSave }: { habit: Target; da
         {unit && <span>{unit}</span>}
       </div>
 
-      <div className="hp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i className={reached ? "full" : ""} style={{ width: `${pct}%` }} /></div>
+      <div className="hp-bar" role="progressbar" aria-label="Выполнено за период" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i className={reached ? "full" : ""} style={{ width: `${pct}%` }} /></div>
       <p className={`hp-state ${reached ? "ok" : ""}`}>
         {reached ? <><Check size={15} aria-hidden /> Норма выполнена{value > target ? `, больше на ${fmtAmount(round2(value - target))} ${unit}` : ""}</> : value > 0 ? `Осталось ${fmtAmount(round2(target - value))} ${unit}` : "Впишите, сколько уже сделано"}
       </p>

@@ -1,6 +1,6 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { HomeLink } from "@/components/layout/home-link";
 import { Logo } from "@/components/layout/logo";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { LEGAL_UPDATED } from "@/lib/legal";
 
 /** Каркас юридических страниц: открыты без входа, читаются на телефоне и компьютере. */
@@ -9,16 +9,13 @@ export function LegalPage({ title, children }: { title: string; children: React.
     <div className="min-h-dvh bg-milk">
       <header className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
         <Logo />
-        <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> На главную</Link>
+        <HomeLink />
       </header>
       <main className="mx-auto max-w-3xl px-5 pb-20 pt-6">
         <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-ink-faint">Действует с {LEGAL_UPDATED}</p>
         <div className="legal-text mt-8 space-y-8 leading-relaxed">{children}</div>
-        <nav className="mt-12 flex flex-wrap gap-x-6 gap-y-2 border-t border-sand-200 pt-6 text-sm" aria-label="Документы">
-          <Link href="/privacy" className="text-accent-700 hover:underline">Политика конфиденциальности</Link>
-          <Link href="/terms" className="text-accent-700 hover:underline">Пользовательское соглашение</Link>
-        </nav>
+        <SiteFooter className="mt-12" />
       </main>
     </div>
   );

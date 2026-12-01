@@ -152,7 +152,7 @@ export function TodosView() {
       <TodoAddForm hasPartner={Boolean(partner)} partnerName={partnerName} onAdd={addNewTodo} />
 
       {/* Панель вкладок и фильтров */}
-      <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:mt-8" role="tablist">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:mt-8">
         <div className="wishlist-tabs mb-0" role="tablist">
           <button role="tab" aria-selected={tab === "active"} className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>Нужно сделать <span>{active.length}</span></button>
           <button role="tab" aria-selected={tab === "done"} className={tab === "done" ? "active" : ""} onClick={() => setTab("done")}>Готово <span>{done.length}</span></button>
