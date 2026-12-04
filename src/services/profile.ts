@@ -20,7 +20,13 @@ export async function updateBirthday(userId: string, birthday: string | null) {
     .update({ birthday, updated_at: new Date().toISOString() })
     .eq("id", userId)
     .select("id");
-  if (error) throw dbError(error);
+  if (error) {
+    // 42501 — нет прав на колонку, 42703 и PGRST204 — колонки ещё нет: значит, миграция 044 в базе не выполнена
+    if (/42501|42703|PGRST204|birthday|permission denied/i.test(`${error.code ?? ""} ${error.message}`)) {
+      throw new AppError("База ещё не обновлена для дня рождения: выполните файл 044_profile_birthday.sql в Supabase (SQL Editor).");
+    }
+    throw dbError(error);
+  }
   if (!data?.length) throw dbError({ message: "Не удалось сохранить день рождения." });
 }
 
