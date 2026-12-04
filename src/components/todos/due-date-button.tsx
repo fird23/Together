@@ -1,27 +1,38 @@
 "use client";
 
-import { useRef } from "react";
-import { CalendarDays, X } from "lucide-react";
+import { useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
 import { addDays, todayISO } from "@/utils/days";
+import { MONTH_NAMES, WEEKDAYS_SHORT, monthGrid, shiftMonth } from "@/utils/date-grid";
 import { cn } from "@/utils/cn";
 
 const label = (iso: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
-/** Кнопка «Срок»: по нажатию открывается календарь, рядом быстрые варианты «Сегодня» и «Завтра». */
+/**
+ * Кнопка «Срок»: по нажатию открывается собственный календарь (на телефоне и компьютере выглядит одинаково),
+ * рядом быстрые варианты «Сегодня» и «Завтра». Прошедшие дни выбрать нельзя.
+ */
 export function DueDateButton({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
-  const input = useRef<HTMLInputElement>(null);
   const today = todayISO();
+  const [open, setOpen] = useState(false);
+  const start = value || today;
+  const [view, setView] = useState({ year: Number(start.slice(0, 4)), month: Number(start.slice(5, 7)) - 1 });
 
-  function open() {
-    const el = input.current;
-    if (!el) return;
-    try { if (el.showPicker) { el.showPicker(); return; } } catch { /* старые браузеры: откроем обычным способом */ }
-    el.focus(); el.click();
+  function show() {
+    const s = value || today;
+    setView({ year: Number(s.slice(0, 4)), month: Number(s.slice(5, 7)) - 1 });
+    setOpen(true);
   }
+  function pick(iso: string) { onChange(iso); setOpen(false); }
+
+  const grid = monthGrid(view.year, view.month);
+  const prev = shiftMonth(view.year, view.month, -1);
+  const canGoBack = `${prev.year}-${String(prev.month + 1).padStart(2, "0")}` >= today.slice(0, 7);
 
   return (
     <div className="due-wrap">
-      <button type="button" onClick={open} className={cn("due-btn", value && "has")} aria-label={value ? `Срок: ${label(value)}. Изменить` : "Выбрать срок"}>
+      <button type="button" onClick={show} className={cn("due-btn", value && "has")} aria-haspopup="dialog" aria-label={value ? `Срок: ${label(value)}. Изменить` : "Выбрать срок"}>
         <CalendarDays size={15} aria-hidden="true" /> {value ? label(value) : "Срок"}
       </button>
       {value ? (
@@ -32,7 +43,31 @@ export function DueDateButton({ value, onChange }: { value: string; onChange: (i
           <button type="button" className="due-chip" onClick={() => onChange(addDays(today, 1))}>Завтра</button>
         </>
       )}
-      <input ref={input} type="date" value={value} min={today} onChange={(e) => onChange(e.target.value)} className="due-input" tabIndex={-1} aria-hidden="true" />
+
+      <Modal open={open} onClose={() => setOpen(false)} title="Срок" size="md">
+        <div className="dp">
+          <div className="dp-quick">
+            <button type="button" onClick={() => pick(today)}>Сегодня</button>
+            <button type="button" onClick={() => pick(addDays(today, 1))}>Завтра</button>
+            <button type="button" onClick={() => pick(addDays(today, 7))}>Через неделю</button>
+            {value && <button type="button" className="dp-none" onClick={() => pick("")}>Без срока</button>}
+          </div>
+          <div className="dp-head">
+            <button type="button" aria-label="Предыдущий месяц" disabled={!canGoBack} onClick={() => setView(prev)}><ChevronLeft size={20} /></button>
+            <strong>{MONTH_NAMES[view.month]} {view.year}</strong>
+            <button type="button" aria-label="Следующий месяц" onClick={() => setView(shiftMonth(view.year, view.month, 1))}><ChevronRight size={20} /></button>
+          </div>
+          <div className="dp-week" aria-hidden="true">{WEEKDAYS_SHORT.map((w) => <span key={w}>{w}</span>)}</div>
+          <div className="dp-grid" role="group" aria-label={`${MONTH_NAMES[view.month]} ${view.year}`}>
+            {grid.map((d) => (
+              <button
+                key={d.iso} type="button" disabled={d.iso < today} aria-pressed={d.iso === value} aria-label={label(d.iso)} onClick={() => pick(d.iso)}
+                className={cn("dp-day", !d.inMonth && "out", d.iso === today && "today", d.iso === value && "on")}
+              >{d.day}</button>
+            ))}
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

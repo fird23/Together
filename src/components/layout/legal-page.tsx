@@ -1,6 +1,5 @@
 import { HomeLink } from "@/components/layout/home-link";
 import { Logo } from "@/components/layout/logo";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { LEGAL_UPDATED } from "@/lib/legal";
 
 /** Каркас юридических страниц: открыты без входа, читаются на телефоне и компьютере. */
@@ -15,7 +14,6 @@ export function LegalPage({ title, children }: { title: string; children: React.
         <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-ink-faint">Действует с {LEGAL_UPDATED}</p>
         <div className="legal-text mt-8 space-y-8 leading-relaxed">{children}</div>
-        <SiteFooter className="mt-12" />
       </main>
     </div>
   );

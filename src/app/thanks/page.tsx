@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { ThanksForm } from "@/components/thanks/thanks-form";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { HomeLink } from "@/components/layout/home-link";
 import { thanksEnabled, walletEnabled } from "@/lib/thanks";
 
@@ -36,7 +35,6 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
         <p className="mt-6 text-sm leading-relaxed text-ink-faint">
           Это добровольный перевод в знак благодарности, он ничего не даёт взамен. Если ошиблись суммой, напишите автору через раздел «Поддержка» в приложении. Подробнее о платежах: <Link href="/privacy" className="underline">Политика конфиденциальности</Link>.
         </p>
-        <SiteFooter className="mt-12" />
       </main>
     </div>
   );

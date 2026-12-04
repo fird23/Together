@@ -13,6 +13,17 @@ export async function updateDisplayName(userId: string, name: string) {
   if (!data?.length) throw dbError({ message: "Не удалось сохранить имя." });
 }
 
+/** Сохраняет день рождения (null убирает его). */
+export async function updateBirthday(userId: string, birthday: string | null) {
+  const { data, error } = await db()
+    .from("profiles")
+    .update({ birthday, updated_at: new Date().toISOString() })
+    .eq("id", userId)
+    .select("id");
+  if (error) throw dbError(error);
+  if (!data?.length) throw dbError({ message: "Не удалось сохранить день рождения." });
+}
+
 /**
  * Загружает новое фото и привязывает его к профилю. Имя файла каждый раз новое,
  * поэтому партнёр сразу видит обновление, а браузер может кешировать надолго.

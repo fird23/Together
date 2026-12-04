@@ -76,7 +76,6 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
 
       <p className="mood-question">Как вы сегодня?</p>
       <MoodWheel selected={selected} onSelect={setSelected} />
-      <p className="mg-hint">Нажмите на эмоцию, затем выберите оттенок. Пальцем быстрее: коснитесь, проведите к оттенку и отпустите.</p>
 
       <div className="mood-note-action-row">
         <label className="sr-only" htmlFor="mood-note">Комментарий к настроению</label>

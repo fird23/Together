@@ -1,5 +1,4 @@
 import { Logo } from "@/components/layout/logo";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { VennBackdrop } from "@/components/couple/venn-backdrop";
 
@@ -34,7 +33,6 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="mx-auto my-auto w-full max-w-[400px] py-10">{children}</div>
-        <SiteFooter className="max-w-[400px]" />
       </main>
     </div>
   );

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { DueDateButton } from "@/components/todos/due-date-button";
+import { EMPTY_DRAFT, SubtaskEditor, type SubtaskDraft } from "@/components/todos/subtask-editor";
 import { cn } from "@/utils/cn";
 import { parseTodoTitle, type Subtask } from "@/utils/todo-title";
 import type { EventColor, Todo } from "@/types";
@@ -18,22 +18,12 @@ export function EditForm({ todo, who: initialWho, partnerName, hasPartner, onCan
   const [title, setTitle] = useState(initialData.cleanTitle);
   const [comment, setComment] = useState(initialData.comment);
   const [subtasks, setSubtasks] = useState<Subtask[]>(initialData.subtasks);
-  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
+  const [draft, setDraft] = useState<SubtaskDraft>(EMPTY_DRAFT);
   
   const [who, setWho] = useState<Who>(initialWho);
   const [due, setDue] = useState(todo.due_day ?? "");
   const [color, setColor] = useState<EventColor | null>(todo.color ?? null);
   const [pending, setPending] = useState(false);
-
-  const addSubtask = () => {
-    if (!newSubtaskTitle.trim()) return;
-    setSubtasks([...subtasks, { id: Date.now().toString(), title: newSubtaskTitle.trim(), done: false }]);
-    setNewSubtaskTitle("");
-  };
-
-  const removeSubtask = (id: string) => {
-    setSubtasks(subtasks.filter((s) => s.id !== id));
-  };
 
   return (
     <form className="space-y-4" onSubmit={async (e) => { 
@@ -41,14 +31,14 @@ export function EditForm({ todo, who: initialWho, partnerName, hasPartner, onCan
       if (!title.trim()) return; 
       setPending(true); 
       const fullSubtasks = [...subtasks];
-      if (newSubtaskTitle.trim()) {
-        fullSubtasks.push({ id: Date.now().toString(), title: newSubtaskTitle.trim(), done: false });
+      if (draft.title.trim()) {
+        fullSubtasks.push({ id: Date.now().toString(), title: draft.title.trim(), done: false, ...(draft.color ? { color: draft.color } : {}) });
       }
       await onSave({ title, comment, subtasks: fullSubtasks, who, due, color }); 
     }}>
       <div>
         <label className="text-xs font-medium text-ink-soft mb-1 block">Название дела</label>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} aria-label="Название дела" className="hb-input" autoFocus />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} aria-label="Название дела" className="hb-input todo-title-input" autoFocus />
       </div>
 
       <div>
@@ -58,28 +48,7 @@ export function EditForm({ todo, who: initialWho, partnerName, hasPartner, onCan
 
       <div>
         <label className="text-xs font-medium text-ink-soft mb-1 block">Подпункты</label>
-        <div className="space-y-2 mb-2">
-          {subtasks.map((st) => (
-            <div key={st.id} className="flex items-center gap-2 text-xs bg-sand-50 px-2.5 py-1.5 rounded-lg">
-              <span className="flex-1 font-medium">{st.title}</span>
-              <button type="button" onClick={() => removeSubtask(st.id)} className="text-ink-faint hover:text-danger">
-                <X size={14} />
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <input
-            value={newSubtaskTitle}
-            onChange={(e) => setNewSubtaskTitle(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSubtask(); } }}
-            placeholder="Добавить подпункт…"
-            className="hb-input flex-1 text-xs"
-          />
-          <button type="button" onClick={addSubtask} className="hb-button text-xs px-3 py-1 bg-secondary">
-            Добавить
-          </button>
-        </div>
+        <SubtaskEditor subtasks={subtasks} onChange={setSubtasks} draft={draft} onDraft={setDraft} />
       </div>
 
       <div className="hb-segment mt-0!" role="radiogroup" aria-label="Для кого дело">

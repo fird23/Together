@@ -9,11 +9,25 @@ import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
 import { TextField } from "@/components/ui/field";
 import { AvatarPicker } from "@/components/couple/avatar-picker";
+import { BirthdayForm } from "@/components/couple/birthday-form";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useValidatedForm } from "@/hooks/use-validated-form";
 import { profileNameSchema } from "@/lib/validation";
 import { setPartnerAlias, updateDisplayName } from "@/services/profile";
 import { formatDateRu, todayISO } from "@/utils/days";
+import { nextBirthday, parseBirthday, turningAge } from "@/utils/birthday";
+
+const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+/** «14 мая», а при известном годе и ближайшая дата: «через 12 дней, исполнится 31». */
+function birthdayLine(iso: string | null | undefined): string | null {
+  const b = parseBirthday(iso);
+  if (!b || !iso) return null;
+  const today = todayISO();
+  const next = nextBirthday(iso, today);
+  const age = turningAge(iso, today);
+  const when = next ? (next.inDays === 0 ? "сегодня" : `через ${next.inDays} дн.`) : "";
+  return `${b.day} ${MONTHS[b.month - 1]}${when ? `, ${when}` : ""}${age ? `, исполнится ${age}` : ""}`;
+}
 
 const joined = (iso: string) => formatDateRu(todayISO(new Date(iso)));
 
@@ -91,6 +105,7 @@ export function ProfileView() {
               Сохранить имя
             </Button>
           </form>
+          <BirthdayForm />
         </Card>
 
         <aside className="rounded-card bg-accent-50 p-6 ring-1 ring-accent-100 sm:p-7">
@@ -102,6 +117,7 @@ export function ProfileView() {
                 <p className="truncate font-serif text-xl font-semibold">{partner.display_name}</p>
                 {hasAlias && <p className="truncate text-sm text-ink-soft">Настоящее имя: {realName}</p>}
                 <p className="text-sm text-ink-soft">В Together с {joined(partner.created_at)}</p>
+                {birthdayLine(partner.birthday) && <p className="text-sm text-ink-soft">День рождения: {birthdayLine(partner.birthday)}</p>}
               </div>
             </div>
           ) : (

@@ -1,39 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { MOODS, MOOD_WHEEL, wheelCategoryOf } from "@/lib/moods";
-import { WHEEL, baseAngle, polar, variantAngles } from "@/utils/mood-wheel";
+import { MOODS, MOOD_WHEEL, moodOf, wheelCategoryOf } from "@/lib/moods";
+import { CENTER, RING, VIEW, baseAngle, baseRange, centroid, pop, sectorPath, subRange, subWidth } from "@/utils/mood-wheel";
 
 describe("круг эмоций: состав", () => {
-  it("каждая эмоция входит ровно в одну категорию и все они существуют", () => {
+  it("все эмоции круга существуют и не повторяются", () => {
     const all = MOOD_WHEEL.flatMap((c) => c.moods);
-    expect(all.length).toBe(MOODS.length);
     expect(new Set(all).size).toBe(all.length);
-    for (const m of MOODS) expect(wheelCategoryOf(m.id), m.id).toBeDefined();
     for (const id of all) expect(MOODS.some((m) => m.id === id), id).toBe(true);
+    for (const c of MOOD_WHEEL) expect(moodOf(c.face), c.face).toBeDefined();
   });
-  it("лицо категории входит в её оттенки", () => {
-    for (const c of MOOD_WHEEL) expect(c.moods).toContain(c.face);
+  it("восемь базовых эмоций, у каждой от 3 до 6 оттенков", () => {
+    expect(MOOD_WHEEL).toHaveLength(8);
+    for (const c of MOOD_WHEEL) { expect(c.moods.length).toBeGreaterThanOrEqual(3); expect(c.moods.length).toBeLessThanOrEqual(6); }
+  });
+  it("находит категорию по эмоции", () => {
+    expect(wheelCategoryOf("tender")?.id).toBe("love");
+    expect(wheelCategoryOf("joyful")).toBeUndefined(); // старая отметка вне круга
   });
 });
 
 describe("круг эмоций: геометрия", () => {
-  it("категории стоят по кругу, первая сверху", () => {
-    expect(baseAngle(0, 7)).toBe(0);
-    expect(baseAngle(7, 7)).toBe(360);
-    const top = polar(0, 30), right = polar(90, 30);
-    expect(top.x).toBeCloseTo(50); expect(top.y).toBeCloseTo(20);
-    expect(right.x).toBeCloseTo(80); expect(right.y).toBeCloseTo(50);
+  it("базовые эмоции идут по кругу, первая сверху, секторы не пересекаются", () => {
+    expect(baseAngle(0, 8)).toBe(0);
+    expect(baseAngle(2, 8)).toBe(90);
+    for (let i = 1; i < 8; i++) expect(baseRange(i, 8)[0]).toBeGreaterThan(baseRange(i - 1, 8)[1]);
   });
-  it("оттенки идут веером вокруг категории и не шире допустимого", () => {
-    expect(variantAngles(0, 1)).toEqual([0]);
-    expect(variantAngles(0, 3)).toEqual([-WHEEL.maxStep, 0, WHEEL.maxStep]);
-    const ten = variantAngles(100, 10);
-    expect(ten[9] - ten[0]).toBeLessThanOrEqual(WHEEL.maxSpan + 1e-9);
-    expect((ten[0] + ten[9]) / 2).toBeCloseTo(100);
-  });
-  it("соседние оттенки не слипаются: расстояние больше их размера", () => {
+  it("оттенки раскладываются веером вокруг своей базовой эмоции", () => {
     for (const c of MOOD_WHEEL) {
-      const pts = variantAngles(0, c.moods.length).map((a) => polar(a, WHEEL.variantRadius));
-      for (let i = 1; i < pts.length; i++) expect(Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)).toBeGreaterThan(WHEEL.variantSize * 0.98);
+      const first = subRange(90, 0, c.moods.length), last = subRange(90, c.moods.length - 1, c.moods.length);
+      expect((first[0] + last[1]) / 2).toBeCloseTo(90);
+      expect(last[1] - first[0]).toBeLessThanOrEqual(170 + 1e-9);
     }
+  });
+  it("сектор оттенка не уже 18 градусов, значит палец попадает (≥ 55 единиц дуги)", () => {
+    for (const c of MOOD_WHEEL) expect((subWidth(c.moods.length) * Math.PI / 180) * (RING.subIn + RING.subOut) / 2).toBeGreaterThan(55);
+  });
+  it("контур сектора корректен, а значок стоит внутри квадрата", () => {
+    expect(sectorPath(0, 45, 70, 130)).toMatch(/^M[\d.]+ [\d.]+A130 130 0 0 1 /);
+    const top = centroid(-1, 1, RING.baseIn, RING.baseOut);
+    expect(top.x).toBeCloseTo(50, 0);
+    expect(top.y).toBeLessThan(50);
+    expect(VIEW).toBe(CENTER * 2);
+  });
+  it("выступающий сектор сдвигается наружу вдоль своего луча", () => {
+    expect(pop(0, 6)).toEqual({ x: 0, y: -6 });
+    expect(pop(90, 6).x).toBeCloseTo(6);
   });
 });

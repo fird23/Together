@@ -6,7 +6,7 @@ import { SortableLi } from "@/components/todos/sortable-li";
 import { cn } from "@/utils/cn";
 import { colorHex } from "@/utils/calendar";
 import { parseTodoTitle } from "@/utils/todo-title";
-import type { Todo } from "@/types";
+import type { EventColor, Todo } from "@/types";
 
 type Props = {
   todo: Todo;
@@ -84,6 +84,7 @@ export function TodoRow({ todo: t, today, canReorder, expanded: isExpanded, name
                     >
                       {st.done && <Check size={11} />}
                     </button>
+                    {st.color && <i className="st-dot st-dot-sm" style={{ background: colorHex(st.color as EventColor) }} aria-hidden="true" />}
                     <span className={cn(st.done && "line-through text-ink-faint")}>{st.title}</span>
                   </div>
                 ))}

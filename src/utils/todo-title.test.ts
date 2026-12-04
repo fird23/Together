@@ -23,3 +23,13 @@ describe("название дела с подпунктами", () => {
     expect(encodeTodoTitle("Поездка", "заметка", sub(30)).length).toBeLessThan(TODO_STORED_MAX);
   });
 });
+
+describe("цвет подпунктов", () => {
+  it("сохраняется при записи и чтении названия дела", () => {
+    const raw = encodeTodoTitle("Поездка", "", [{ id: "1", title: "Билеты", done: false, color: "rose" }, { id: "2", title: "Отель", done: true }]);
+    const parsed = parseTodoTitle(raw);
+    expect(parsed.subtasks[0].color).toBe("rose");
+    expect(parsed.subtasks[1].color).toBeUndefined();
+    expect(parsed.cleanTitle).toBe("Поездка");
+  });
+});

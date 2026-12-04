@@ -8,6 +8,8 @@ export type Profile = {
   real_name?: string;
   /** Когда запросили удаление профиля (до окончательного удаления его можно восстановить). */
   delete_requested_at?: string | null;
+  /** День рождения ГГГГ-ММ-ДД (год 1904 означает «год не указан»). */
+  birthday?: string | null;
 };
 
 export type CoupleFeatures = { habits?: boolean; wishlist?: boolean; todos?: boolean; talk?: boolean; gratitude?: boolean; weekly?: boolean; memories?: boolean; album?: boolean; savings?: boolean };

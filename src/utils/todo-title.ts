@@ -13,6 +13,8 @@ export interface Subtask {
   id: string;
   title: string;
   done: boolean;
+  /** Цвет подпункта (id цвета из календаря); без цвета поле отсутствует. */
+  color?: string;
 }
 
 export interface ParsedTodoData {

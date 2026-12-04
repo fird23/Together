@@ -65,18 +65,19 @@ export const defaultMood = (group: MoodGroup) => moodOf(MOOD_GROUPS.find((g) => 
 export const MOOD_HUES: Record<string, string> = Object.fromEntries(MOODS.map((m) => [m.id, m.hue]));
 
 /**
- * Круг эмоций: семь базовых категорий, у каждой своё лицо и набор оттенков. Каждая из эмоций MOODS входит ровно в одну категорию.
- * Базовые категории стоят по кругу, а по нажатию вокруг появляются оттенки выбранной.
+ * Круг эмоций: восемь базовых эмоций и у каждой несколько оттенков (всего 37). Лишние и похожие варианты убраны,
+ * чтобы выбирать было быстро. Прежние отметки (например, «Радость» из старого списка) по-прежнему показываются в истории.
  */
 export type WheelCategory = { id: string; label: string; hue: string; face: string; moods: string[] };
 export const MOOD_WHEEL: WheelCategory[] = [
-  { id: "joy", label: "Радость", hue: "#F0B33C", face: "happy", moods: ["good", "great", "happy", "joyful", "excited", "playful", "energetic", "proud", "confident", "inspired"] },
-  { id: "love", label: "Любовь", hue: "#E5648A", face: "love", moods: ["love", "tender", "cozy", "grateful", "miss"] },
-  { id: "calm", label: "Спокойствие", hue: "#6C8FD6", face: "calm", moods: ["calm", "focused", "thoughtful", "curious", "nostalgic", "indifferent", "surprised"] },
-  { id: "tired", label: "Усталость", hue: "#9A82C9", face: "tired", moods: ["tired", "sleepy", "bored", "exhausted", "sick", "overwhelmed"] },
-  { id: "sad", label: "Грусть", hue: "#D9708E", face: "sad", moods: ["sad", "lonely", "hurt", "disappointed", "guilty", "ashamed"] },
+  { id: "joy", label: "Радость", hue: "#F0B33C", face: "joyful", moods: ["good", "great", "happy", "excited", "proud", "playful"] },
+  { id: "love", label: "Любовь", hue: "#E5648A", face: "love", moods: ["love", "tender", "grateful", "cozy", "miss"] },
+  { id: "calm", label: "Спокойствие", hue: "#4FB6A3", face: "calm", moods: ["calm", "thoughtful", "nostalgic", "indifferent"] },
+  { id: "interest", label: "Интерес", hue: "#6C8FD6", face: "curious", moods: ["curious", "inspired", "focused", "energetic", "surprised"] },
+  { id: "tired", label: "Усталость", hue: "#9A82C9", face: "tired", moods: ["tired", "sleepy", "bored", "exhausted", "sick"] },
+  { id: "sad", label: "Грусть", hue: "#7C8AA5", face: "sad", moods: ["sad", "lonely", "hurt", "disappointed", "guilty"] },
   { id: "anger", label: "Злость", hue: "#D8584E", face: "angry", moods: ["angry", "annoyed", "jealous"] },
-  { id: "fear", label: "Тревога", hue: "#D98B5B", face: "stressed", moods: ["stressed", "afraid", "confused"] },
+  { id: "fear", label: "Тревога", hue: "#E08F4F", face: "stressed", moods: ["stressed", "afraid", "confused", "overwhelmed"] },
 ];
-/** Категория, к которой относится эмоция. */
+/** Категория, к которой относится эмоция круга (для старых отметок может не найтись). */
 export const wheelCategoryOf = (moodId?: string | null) => (moodId ? MOOD_WHEEL.find((c) => c.moods.includes(moodId)) : undefined);

@@ -304,9 +304,6 @@ export function WishlistView() {
         })}
       </div>
 
-      {tab === "mine" && mine.length > 0 && (
-        <p className="wishlist-footnote">Партнёр видит ваш список и может отмечать желания для себя. Отметки видны вам, только если партнёр разрешил это в своих настройках.</p>
-      )}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
     </section>
   );

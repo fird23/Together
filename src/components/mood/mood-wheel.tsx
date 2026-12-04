@@ -2,36 +2,34 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
-import { Check } from "lucide-react";
 import { MoodIcon } from "@/components/mood/mood-icons";
 import { MOOD_WHEEL, moodOf, wheelCategoryOf } from "@/lib/moods";
-import { WHEEL, baseAngle, polar, variantAngles } from "@/utils/mood-wheel";
+import { RING, VIEW, baseAngle, baseRange, centroid, pop, sectorPath, subRange, subWidth } from "@/utils/mood-wheel";
 
 const hue = (value: string) => ({ "--mood-hue": value }) as CSSProperties;
-const place = (angle: number, radius: number, size: number): CSSProperties => {
-  const p = polar(angle, radius);
-  return { left: `${p.x}%`, top: `${p.y}%`, width: `${size}%` };
-};
+const at = (c: { x: number; y: number }, size: number): CSSProperties => ({ left: `${c.x}%`, top: `${c.y}%`, width: `${size}%` });
 
 /**
- * Круг эмоций. По кругу стоят семь базовых эмоций; нажмите на одну, и снаружи кругом раскроются её оттенки.
- * Быстрее всего пальцем: коснитесь базовой эмоции, не отпуская проведите к нужному оттенку и отпустите.
- * В центре видно название того, на что указываете. На компьютере оттенки раскрываются при наведении.
+ * Круг эмоций. Внутреннее кольцо: восемь базовых эмоций. Наведите или нажмите на одну, и сектор выступает вперёд,
+ * а снаружи раскрываются её оттенки на дуге того же цвета. Остальные сектора притухают.
+ * На телефоне быстрее всего жестом: коснитесь сектора, не отпуская проведите к оттенку (можно перейти и к другому сектору) и отпустите.
+ * В центре видно название того, на что указываете. С клавиатуры: Tab, Enter, стрелки, Esc.
  */
 export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ moved: boolean; over: string | null } | null>(null);
-  const justOpened = useRef(false);
+  const drag = useRef<{ over: string | null; moved: boolean } | null>(null);
   const focusFirst = useRef(false);
 
-  const activeCat = MOOD_WHEEL.find((c) => c.id === open);
+  const n = MOOD_WHEEL.length;
+  const activeIndex = MOOD_WHEEL.findIndex((c) => c.id === open);
+  const active = activeIndex >= 0 ? MOOD_WHEEL[activeIndex] : undefined;
   const selectedCat = wheelCategoryOf(selected);
-  const shown = moodOf(preview ?? (activeCat ? activeCat.face : selected));
-  const shownLabel = preview ? shown?.label : activeCat ? activeCat.label : shown?.label;
+  const shownMood = moodOf(preview ?? (active ? active.face : selected));
+  const shownLabel = preview ? shownMood?.label : active ? active.label : moodOf(selected)?.label;
+  const centerHue = preview ? moodOf(preview)?.hue : active?.hue ?? moodOf(selected)?.hue;
 
-  // Esc закрывает варианты, нажатие вне круга тоже
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(null); setPreview(null); } };
@@ -41,98 +39,135 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown); };
   }, [open]);
 
-  // Открыли с клавиатуры: переводим фокус на первый оттенок
   useEffect(() => {
     if (open && focusFirst.current) {
       focusFirst.current = false;
-      root.current?.querySelector<HTMLElement>(".mw-variant")?.focus();
+      root.current?.querySelector<SVGElement>(".mw-sub")?.focus();
     }
   }, [open]);
 
+  // Пока ведёте палец по кругу, страница не должна прокручиваться (touch-action у секторов SVG работает не везде)
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const block = (e: TouchEvent) => { if (drag.current && e.cancelable) e.preventDefault(); };
+    el.addEventListener("touchmove", block, { passive: false });
+    return () => el.removeEventListener("touchmove", block);
+  }, []);
+
   const choose = (id: string) => { onSelect(id); setOpen(null); setPreview(null); };
 
-  function downBase(e: ReactPointerEvent, id: string) {
-    if (e.pointerType === "mouse") return; // мышью раскрываем при наведении и по клику
-    justOpened.current = true;
-    drag.current = { moved: false, over: null };
-    setOpen(id);
+  function pointerDown(e: ReactPointerEvent) {
+    if (e.pointerType === "mouse") return; // мышью: наведение и щелчок
+    const cat = (e.target as Element).closest<SVGElement>("[data-cat]")?.dataset.cat;
+    if (!cat) return;
+    drag.current = { over: null, moved: false };
+    setOpen(cat);
     setPreview(null);
-    if (e.pointerType === "touch" && typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(8);
+    if (e.pointerType === "touch" && "vibrate" in navigator) navigator.vibrate(8);
   }
-  function moveAny(e: ReactPointerEvent) {
+  function pointerMove(e: ReactPointerEvent) {
     const d = drag.current;
     if (!d) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-mood]");
-    const id = el?.dataset.mood ?? null;
-    if (id) d.moved = true;
-    d.over = id;
-    setPreview(id);
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<SVGElement>("[data-cat],[data-mood]");
+    const mood = el?.dataset.mood ?? null;
+    const cat = el?.dataset.cat;
+    if (cat && cat !== open) { setOpen(cat); setPreview(null); d.over = null; return; } // перешли на другой сектор
+    if (mood) d.moved = true;
+    d.over = mood;
+    setPreview(mood);
   }
-  function upAny() {
+  function pointerUp() {
     const d = drag.current;
     drag.current = null;
-    if (d?.moved && d.over) choose(d.over); // провели пальцем и отпустили на оттенке
+    if (d?.moved && d.over) choose(d.over);
   }
 
-  function openFromClick(e: React.MouseEvent, id: string) {
-    if (justOpened.current) { justOpened.current = false; return; } // это то же касание, что уже раскрыло оттенки
-    if (e.detail === 0) focusFirst.current = true; // нажали Enter или пробел
-    setOpen(id);
+  function keyOnWedge(e: ReactKeyboardEvent<SVGElement>, id: string) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); focusFirst.current = true; setOpen(id); if (open === id) root.current?.querySelector<SVGElement>(".mw-sub")?.focus(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const items = Array.from(root.current?.querySelectorAll<SVGElement>(".mw-base") ?? []);
+      const i = items.indexOf(e.currentTarget);
+      items[(i + (e.key === "ArrowRight" ? 1 : -1) + items.length) % items.length]?.focus();
+    }
   }
-
-  function keyInVariants(e: ReactKeyboardEvent<HTMLDivElement>) {
-    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(".mw-variant"));
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+  function keyOnSub(e: ReactKeyboardEvent<SVGElement>, id: string) {
+    const items = Array.from(root.current?.querySelectorAll<SVGElement>(".mw-sub") ?? []);
+    const i = items.indexOf(e.currentTarget);
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
     else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+    else if (e.key === "Escape") { setOpen(null); setPreview(null); root.current?.querySelector<SVGElement>(`.mw-base[data-cat="${active?.id}"]`)?.focus(); }
   }
 
-  const n = MOOD_WHEEL.length;
+  const activeAngle = active ? baseAngle(activeIndex, n) : 0;
   return (
-    <div ref={root} className={`mw ${open ? "is-open" : ""}`} onPointerMove={moveAny} onPointerUp={upAny} onPointerCancel={() => { drag.current = null; }} onMouseLeave={() => setPreview(null)}>
-      {/* Центр: на что указываете, иначе выбранная эмоция */}
-      <button type="button" className="mw-center" style={{ ...hue(shown?.hue ?? "#8D97A6"), ...place(0, 0, WHEEL.centerSize) }} aria-label={open ? "Закрыть варианты" : "Выбранная эмоция"} onClick={() => { setOpen(null); setPreview(null); }}>
-        {shown ? <span className="mw-face"><MoodIcon mood={shown.id} size={44} /></span> : <span className="mw-q" aria-hidden="true">?</span>}
-        <span className="mw-center-label">{shownLabel ?? "Как вы сегодня?"}</span>
-      </button>
+    <div ref={root} className={`mw ${open ? "is-open" : ""}`} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={() => { drag.current = null; }} onMouseLeave={() => setPreview(null)}>
+      <svg viewBox={`0 0 ${VIEW} ${VIEW}`} className="mw-svg" role="group" aria-label="Выбор эмоции">
+        {/* Подложка оттенков того же цвета, что и выбранная эмоция */}
+        {active && <path className="mw-band" d={sectorPath(subRange(activeAngle, 0, active.moods.length)[0] - 3, subRange(activeAngle, active.moods.length - 1, active.moods.length)[1] + 3, RING.baseOut + 1, RING.subOut + 3)} style={hue(active.hue)} />}
 
+        {MOOD_WHEEL.map((cat, i) => {
+          const [a1, a2] = baseRange(i, n);
+          const isActive = open === cat.id;
+          const shift = isActive ? pop(baseAngle(i, n), 7) : { x: 0, y: 0 };
+          return (
+            <path
+              key={cat.id} className={`mw-wedge mw-base ${isActive ? "is-active" : ""} ${selectedCat?.id === cat.id ? "is-selected" : ""}`}
+              d={sectorPath(a1, a2, RING.baseIn, RING.baseOut)} data-cat={cat.id} style={{ ...hue(cat.hue), transform: `translate(${shift.x}px, ${shift.y}px)` }}
+              tabIndex={0} role="button" aria-label={`${cat.label}${selectedCat?.id === cat.id ? " (выбрано)" : ""}. Открыть оттенки`} aria-expanded={isActive}
+              onPointerEnter={(e) => { if (e.pointerType === "mouse") { setOpen(cat.id); setPreview(null); } }}
+              onClick={() => { if (!drag.current) setOpen(cat.id); }}
+              onKeyDown={(e) => keyOnWedge(e, cat.id)}
+            />
+          );
+        })}
+
+        {active && active.moods.map((id, k) => {
+          const [a1, a2] = subRange(activeAngle, k, active.moods.length);
+          const m = moodOf(id)!;
+          const mid = (a1 + a2) / 2;
+          const shift = preview === id ? pop(mid, 6) : { x: 0, y: 0 };
+          return (
+            <path
+              key={id} className={`mw-wedge mw-sub ${selected === id ? "is-selected" : ""} ${preview === id ? "is-hot" : ""}`}
+              d={sectorPath(a1, a2, RING.subIn, RING.subOut)} data-mood={id} style={{ ...hue(active.hue), transform: `translate(${shift.x}px, ${shift.y}px)`, ["--i" as string]: k }}
+              tabIndex={0} role="button" aria-label={m.label} aria-pressed={selected === id}
+              onPointerEnter={(e) => { if (e.pointerType === "mouse") setPreview(id); }}
+              onFocus={() => setPreview(id)} onBlur={() => setPreview(null)}
+              onClick={() => choose(id)} onKeyDown={(e) => keyOnSub(e, id)}
+            />
+          );
+        })}
+      </svg>
+
+      {/* Значки лежат поверх секторов и не перехватывают нажатия */}
       {MOOD_WHEEL.map((cat, i) => {
-        const active = open === cat.id;
+        const [a1, a2] = baseRange(i, n);
+        const shift = open === cat.id ? pop(baseAngle(i, n), 7) : { x: 0, y: 0 };
+        const c = centroid(a1, a2, RING.baseIn, RING.baseOut);
         return (
-          <button
-            key={cat.id} type="button" className={`mw-b mw-base ${active ? "is-active" : ""} ${selectedCat?.id === cat.id ? "is-selected" : ""}`}
-            style={{ ...hue(cat.hue), ...place(baseAngle(i, n), WHEEL.baseRadius, WHEEL.baseSize) }}
-            aria-label={`${cat.label}${selectedCat?.id === cat.id ? " (выбрано)" : ""}. Открыть оттенки`} aria-expanded={active} title={cat.label}
-            onPointerDown={(e) => downBase(e, cat.id)}
-            onPointerEnter={(e) => { if (e.pointerType === "mouse") { setOpen(cat.id); setPreview(null); } }}
-            onClick={(e) => openFromClick(e, cat.id)}
-          >
-            <span className="mw-face" aria-hidden="true"><MoodIcon mood={cat.face} size={36} /></span>
-          </button>
+          <span key={cat.id} className={`mw-icon mw-icon-base ${open && open !== cat.id ? "is-dim" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, 11), }} aria-hidden="true">
+            <MoodIcon mood={cat.face} size={40} />
+          </span>
+        );
+      })}
+      {active && active.moods.map((id, k) => {
+        const [a1, a2] = subRange(activeAngle, k, active.moods.length);
+        const c = centroid(a1, a2, RING.subIn, RING.subOut);
+        const shift = preview === id ? pop((a1 + a2) / 2, 6) : { x: 0, y: 0 };
+        return (
+          <span key={id} className={`mw-icon mw-icon-sub ${preview === id ? "is-hot" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, Math.min(10.5, subWidth(active.moods.length) * 0.34)), ["--i" as string]: k } as CSSProperties} aria-hidden="true">
+            <MoodIcon mood={id} size={36} />
+          </span>
         );
       })}
 
-      {activeCat && (
-        <div className="mw-variants" role="group" aria-label={`Оттенки: ${activeCat.label}`} onKeyDown={keyInVariants}>
-          {variantAngles(baseAngle(MOOD_WHEEL.indexOf(activeCat), n), activeCat.moods.length).map((angle, k) => {
-            const id = activeCat.moods[k];
-            const m = moodOf(id)!;
-            return (
-              <button
-                key={id} type="button" data-mood={id} className={`mw-b mw-variant ${selected === id ? "is-selected" : ""} ${preview === id ? "is-hot" : ""}`}
-                style={{ ...hue(m.hue), ...place(angle, WHEEL.variantRadius, WHEEL.variantSize), "--i": k } as CSSProperties}
-                aria-label={m.label} aria-pressed={selected === id} title={m.label}
-                onClick={() => choose(id)}
-                onPointerEnter={(e) => { if (e.pointerType === "mouse") setPreview(id); }}
-                onFocus={() => setPreview(id)} onBlur={() => setPreview(null)}
-              >
-                <span className="mw-face" aria-hidden="true"><MoodIcon mood={id} size={34} /></span>
-                {selected === id && <Check size={12} className="mw-check" aria-hidden="true" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <button type="button" className="mw-center" style={{ ...hue(centerHue ?? "#8D97A6") }} aria-label={open ? "Закрыть оттенки" : "Выбранная эмоция"} onClick={() => { setOpen(null); setPreview(null); }}>
+        {shownMood ? <span className="mw-face"><MoodIcon mood={shownMood.id} size={44} /></span> : <span className="mw-q" aria-hidden="true">?</span>}
+        <span className="mw-center-label">{shownLabel ?? "Как вы сегодня?"}</span>
+      </button>
     </div>
   );
 }

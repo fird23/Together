@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { MessageSquare, Plus, X } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { DueDateButton } from "@/components/todos/due-date-button";
+import { EMPTY_DRAFT, SubtaskEditor, type SubtaskDraft } from "@/components/todos/subtask-editor";
 import type { Who } from "@/components/todos/todo-edit-form";
 import { cn } from "@/utils/cn";
 import type { Subtask } from "@/utils/todo-title";
@@ -24,7 +25,7 @@ export function TodoAddForm({ hasPartner, partnerName, onAdd }: Props) {
   const [title, setTitle] = useState("");
   const [comment, setComment] = useState("");
   const [subtasks, setSubtasks] = useState<Subtask[]>([]);
-  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
+  const [draft, setDraft] = useState<SubtaskDraft>(EMPTY_DRAFT);
   const [showDetails, setShowDetails] = useState(false);
   const [who, setWho] = useState<Who>("both");
   const [due, setDue] = useState("");
@@ -35,21 +36,14 @@ export function TodoAddForm({ hasPartner, partnerName, onAdd }: Props) {
   // /todos#new (кнопка «+» на телефоне) сразу ставит курсор в поле названия
   useEffect(() => { if (window.location.hash === "#new") titleRef.current?.focus(); }, []);
 
-  const addSubtaskToForm = () => {
-    if (!newSubtaskTitle.trim()) return;
-    setSubtasks([...subtasks, { id: Date.now().toString(), title: newSubtaskTitle.trim(), done: false }]);
-    setNewSubtaskTitle("");
-  };
-  const removeSubtaskFromForm = (id: string) => setSubtasks(subtasks.filter((s) => s.id !== id));
-
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!title.trim()) return;
     setBusy(true);
     const fullSubtasks = [...subtasks];
-    if (newSubtaskTitle.trim()) fullSubtasks.push({ id: Date.now().toString(), title: newSubtaskTitle.trim(), done: false });
+    if (draft.title.trim()) fullSubtasks.push({ id: Date.now().toString(), title: draft.title.trim(), done: false, ...(draft.color ? { color: draft.color } : {}) });
     const saved = await onAdd({ title, comment, subtasks: fullSubtasks, who, due, color });
-    if (saved) { setTitle(""); setComment(""); setSubtasks([]); setNewSubtaskTitle(""); setDue(""); setColor(null); setShowDetails(false); }
+    if (saved) { setTitle(""); setComment(""); setSubtasks([]); setDraft(EMPTY_DRAFT); setDue(""); setColor(null); setShowDetails(false); }
     setBusy(false);
   }
 
@@ -63,7 +57,7 @@ export function TodoAddForm({ hasPartner, partnerName, onAdd }: Props) {
           maxLength={120} 
           placeholder="Новое дело…" 
           aria-label="Новое дело" 
-          className="hb-input flex-1 text-sm" 
+          className="hb-input todo-title-input sm:flex-1" 
         />
         <button disabled={!title.trim() || busy} className="hb-submit mt-0! sm:w-auto! sm:px-6">
           <Plus className="mr-1.5 inline size-4" aria-hidden />Добавить
@@ -102,29 +96,7 @@ export function TodoAddForm({ hasPartner, partnerName, onAdd }: Props) {
             className="hb-input text-xs"
           />
 
-          <div className="space-y-2">
-            {subtasks.map((st) => (
-              <div key={st.id} className="flex items-center gap-2 text-xs bg-sand-50 px-2.5 py-1.5 rounded-lg">
-                <span className="flex-1 font-medium">{st.title}</span>
-                <button type="button" onClick={() => removeSubtaskFromForm(st.id)} className="text-ink-faint hover:text-danger">
-                  <X size={14} />
-                </button>
-              </div>
-            ))}
-
-            <div className="flex gap-2">
-              <input
-                value={newSubtaskTitle}
-                onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSubtaskToForm(); } }}
-                placeholder="Добавить подпункт…"
-                className="hb-input flex-1 text-xs"
-              />
-              <button type="button" onClick={addSubtaskToForm} className="hb-button text-xs px-3 py-1 bg-secondary hover:bg-secondary/80">
-                + Подпункт
-              </button>
-            </div>
-          </div>
+          <SubtaskEditor subtasks={subtasks} onChange={setSubtasks} draft={draft} onDraft={setDraft} addLabel="+ Подпункт" />
         </div>
       )}
     </form>
