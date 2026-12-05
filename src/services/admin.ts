@@ -3,6 +3,7 @@ import { AppError, dbError } from "@/lib/errors";
 import { buildLabel, platformName } from "@/lib/app-info";
 import type { AdminOverview, AdminStats, AdminTicket, AuditEntry, ErrorGroup, TicketStatus } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 /** Администратор ли текущий пользователь. Любая ошибка (например, миграция не применена) значит «нет». */
 export async function isAdmin(): Promise<boolean> {
   try {
@@ -28,7 +29,7 @@ export async function touchLastSeen(): Promise<void> {
 
 export async function getAdminStats(): Promise<AdminStats> {
   const { data, error } = await db().rpc("admin_stats");
-  if (error) throw new AppError("Не удалось загрузить статистику: примените миграцию 025_admin_panel.sql.");
+  if (error) throw new AppError(tr("admin.1"));
   return data as AdminStats;
 }
 
@@ -49,7 +50,7 @@ export async function listAllTickets(status: TicketStatus | "all"): Promise<Admi
 export async function updateTicket(id: string, patch: { status?: TicketStatus; admin_reply?: string | null }) {
   const { error, data } = await db().from("support_tickets").update(patch).eq("id", id).select("id");
   if (error) throw dbError(error);
-  if (!data?.length) throw new AppError("Нет доступа или обращение не найдено.");
+  if (!data?.length) throw new AppError(tr("admin.2"));
 }
 
 export async function listAudit(): Promise<AuditEntry[]> {

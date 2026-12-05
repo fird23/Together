@@ -1,3 +1,5 @@
+
+import { tr, currentLocale } from "@/lib/i18n/tr";
 /**
  * Видео для альбома: лимит размера, обложка (кадр) и длительность, а для больших роликов сжатие в браузере.
  */
@@ -10,7 +12,7 @@ export class VideoError extends Error {
 
 export const isVideo = (file: File) => file.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|3gp)$/i.test(file.name);
 
-export const fmtMB = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString("ru-RU", { maximumFractionDigits: bytes < 10 * 1024 * 1024 ? 1 : 0 })} МБ`;
+export const fmtMB = (bytes: number) => tr("admin-overview.48", { v: (bytes / 1024 / 1024).toLocaleString(currentLocale(), { maximumFractionDigits: bytes < 10 * 1024 * 1024 ? 1 : 0 }) });
 
 /** Сжать видео в браузере можно там, где есть запись потока из элемента video (Chrome, Edge, Firefox, Android). В Safari на iPhone этого нет. */
 export function canCompressVideo(): boolean {
@@ -31,9 +33,9 @@ function openVideo(src: string): Promise<HTMLVideoElement> {
     video.preload = "auto";
     video.muted = true;
     video.playsInline = true;
-    const timer = window.setTimeout(() => reject(new VideoError("Не удалось прочитать видео.")), 12_000);
+    const timer = window.setTimeout(() => reject(new VideoError(tr("video.1"))), 12_000);
     video.onloadedmetadata = () => { window.clearTimeout(timer); resolve(video); };
-    video.onerror = () => { window.clearTimeout(timer); reject(new VideoError("Не удалось открыть это видео: формат не поддерживается браузером.")); };
+    video.onerror = () => { window.clearTimeout(timer); reject(new VideoError(tr("video.2"))); };
     video.src = src;
   });
 }
@@ -67,7 +69,7 @@ export async function readVideoMeta(file: File): Promise<{ duration: number; pos
  * Нужно, когда файл больше лимита или вы включили экономию места.
  */
 export async function compressVideo(file: File, onProgress?: (fraction: number) => void): Promise<Blob> {
-  if (!canCompressVideo()) throw new VideoError(`Видео больше ${fmtMB(MAX_VIDEO_BYTES)}, а сжать его в этом браузере нельзя. Обрежьте ролик или выберите покороче.`);
+  if (!canCompressVideo()) throw new VideoError(tr("video.3", { v: fmtMB(MAX_VIDEO_BYTES) }));
   const url = URL.createObjectURL(file);
   try {
     const video = await openVideo(url);
@@ -84,15 +86,15 @@ export async function compressVideo(file: File, onProgress?: (fraction: number) 
     recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const done = new Promise<Blob>((resolve, reject) => {
       recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
-      recorder.onerror = () => reject(new VideoError("Не удалось сжать видео."));
+      recorder.onerror = () => reject(new VideoError(tr("video.4")));
     });
     const tick = window.setInterval(() => { if (duration > 0) onProgress?.(Math.min(0.99, video.currentTime / duration)); }, 400);
     video.onended = () => { if (recorder.state !== "inactive") recorder.stop(); };
     recorder.start(1000);
-    await video.play().catch(() => { throw new VideoError("Браузер не дал воспроизвести видео для сжатия. Нажмите на страницу и повторите."); });
+    await video.play().catch(() => { throw new VideoError(tr("video.5")); });
     const blob = await done.finally(() => window.clearInterval(tick));
     onProgress?.(1);
-    if (blob.size > MAX_VIDEO_BYTES) throw new VideoError(`Даже после сжатия видео больше ${fmtMB(MAX_VIDEO_BYTES)}. Выберите ролик покороче.`);
+    if (blob.size > MAX_VIDEO_BYTES) throw new VideoError(tr("video.6", { v: fmtMB(MAX_VIDEO_BYTES) }));
     return blob;
   } finally { URL.revokeObjectURL(url); }
 }

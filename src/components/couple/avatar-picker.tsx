@@ -8,9 +8,10 @@ import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { AVATAR_ACCEPT, AvatarError, prepareAvatar } from "@/lib/avatar";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { removeAvatar, setAvatar } from "@/services/profile";
-
+
+import { tr } from "@/lib/i18n/tr";
 /** Смена и удаление фото профиля: выбор файла, предпросмотр, сохранение. */
 export function AvatarPicker({ userId, path }: { userId: string; path: string | null }) {
   const { refresh } = useWorkspace();
@@ -46,7 +47,7 @@ export function AvatarPicker({ userId, path }: { userId: string; path: string | 
       replaceDraft({ blob, url: URL.createObjectURL(blob) });
       setSaveError(null);
     } catch (e) {
-      setError(e instanceof AvatarError ? e.message : GENERIC_ERROR);
+      setError(e instanceof AvatarError ? e.message : genericError());
     } finally {
       setPreparing(false);
     }
@@ -66,7 +67,7 @@ export function AvatarPicker({ userId, path }: { userId: string; path: string | 
       await refresh();
       replaceDraft(null);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setSaveError(e instanceof Error ? e.message : genericError());
     } finally {
       setSaving(false);
     }
@@ -74,14 +75,14 @@ export function AvatarPicker({ userId, path }: { userId: string; path: string | 
 
   return (
     <div>
-      <input ref={inputRef} type="file" accept={AVATAR_ACCEPT} onChange={onFile} className="sr-only" tabIndex={-1} aria-label="Выбрать фото" />
+      <input ref={inputRef} type="file" accept={AVATAR_ACCEPT} onChange={onFile} className="sr-only" tabIndex={-1} aria-label={tr("avatar-picker.1")} />
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" onClick={() => inputRef.current?.click()} loading={preparing}>
-          <Camera className="size-4" aria-hidden /> {path ? "Изменить фото" : "Добавить фото"}
+          <Camera className="size-4" aria-hidden /> {path ? tr("avatar-picker.2") : tr("avatar-picker.3")}
         </Button>
         {path && (
           <Button variant="ghost" size="sm" onClick={() => setRemoveOpen(true)}>
-            <Trash2 className="size-4" aria-hidden /> Удалить
+            <Trash2 className="size-4" aria-hidden /> {tr("avatar-picker.4")}
           </Button>
         )}
       </div>
@@ -91,11 +92,11 @@ export function AvatarPicker({ userId, path }: { userId: string; path: string | 
         </Alert>
       )}
 
-      <Modal open={Boolean(draft)} onClose={closePreview} title="Новое фото" description="Так вас увидит партнёр. Фото обрезано по центру.">
+      <Modal open={Boolean(draft)} onClose={closePreview} title={tr("avatar-picker.5")} description={tr("avatar-picker.6")}>
         <div className="flex justify-center">
           {draft && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={draft.url} alt="Предпросмотр нового фото" className="size-44 rounded-full object-cover ring-4 ring-accent-100" />
+            <img src={draft.url} alt={tr("avatar-picker.7")} className="size-44 rounded-full object-cover ring-4 ring-accent-100" />
           )}
         </div>
         {saveError && (
@@ -105,10 +106,10 @@ export function AvatarPicker({ userId, path }: { userId: string; path: string | 
         )}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={closePreview} disabled={saving}>
-            Отмена
+            {tr("avatar-picker.8")}
           </Button>
           <Button onClick={save} loading={saving}>
-            Сохранить фото
+            {tr("avatar-picker.9")}
           </Button>
         </div>
       </Modal>
@@ -120,9 +121,9 @@ export function AvatarPicker({ userId, path }: { userId: string; path: string | 
           await removeAvatar(userId, path);
           await refresh();
         }}
-        title="Удалить фото?"
-        description="Вместо фото будет показана буква вашего имени."
-        confirmLabel="Удалить фото"
+        title={tr("avatar-picker.10")}
+        description={tr("avatar-picker.11")}
+        confirmLabel={tr("avatar-picker.12")}
       />
     </div>
   );

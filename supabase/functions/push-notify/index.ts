@@ -212,6 +212,40 @@ function startsOn(start: string, repeat: string, date: string): boolean {
   return diff % months === 0 && addMonths(start, diff) === date;
 }
 
+async function runCalendarReminders() {
+  const now = new Date().toISOString();
+  const { data: due, error } = await sb.from("calendar_events")
+    .select("id,couple_id,title,start_day,start_time,reminder_at")
+    .not("reminder_at", "is", null)
+    .is("reminder_sent_at", null)
+    .lte("reminder_at", now)
+    .limit(100);
+  if (error) {
+    // Старые проекты до миграции 045 продолжают получать остальные уведомления.
+    if (!error.message?.includes("reminder_at") && !error.message?.includes("reminder_sent_at")) console.error("Calendar reminder query failed", error.message);
+    return;
+  }
+  for (const event of due ?? []) {
+    // Атомарно забираем задачу, чтобы два параллельных запуска cron не отправили дубль.
+    const { data: claimed, error: claimError } = await sb.from("calendar_events")
+      .update({ reminder_sent_at: now })
+      .eq("id", event.id)
+      .is("reminder_sent_at", null)
+      .select("id");
+    if (claimError || !claimed?.length) continue;
+    const { data: members } = await sb.from("couple_members").select("user_id").eq("couple_id", event.couple_id);
+    const time = event.start_time ? ` в ${String(event.start_time).slice(0, 5)}` : "";
+    for (const member of members ?? []) {
+      await push(member.user_id, {
+        title: "Напоминание из календаря",
+        body: `Скоро: ${event.title}${time}`,
+        url: `/calendar?date=${event.start_day}`,
+        tag: `calendar-event-${event.id}`,
+      });
+    }
+  }
+}
+
 async function runCron() {
   // Список уведомлений хранит историю 30 дней
   await sb.from("notifications").delete().lt("created_at", new Date(Date.now() - 30 * 86_400_000).toISOString());
@@ -379,7 +413,9 @@ Deno.serve(async (req) => {
       return new Response(`test sent: android ${r.android}, web ${r.web}, failed ${r.failed}`);
     }
     if (body.type === "test") return new Response(`test sent to ${await runTest()} user(s)`);
-    if (body.type === "cron") await runCron(); else await runWebhook(body);
+    if (body.type === "calendar_reminders") await runCalendarReminders();
+    else if (body.type === "cron") await runCron();
+    else await runWebhook(body);
     return new Response("ok");
   } catch (e) {
     console.error(e);

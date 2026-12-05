@@ -2,13 +2,14 @@ import { db } from "@/lib/supabase";
 import { AppError } from "@/lib/errors";
 import { LONG_CACHE, signedUrls } from "@/lib/signed-urls";
 
+import { tr } from "@/lib/i18n/tr";
 export const TALK_BUCKET = "talk-media";
 
 /** Загружает сжатое фото в закрытое хранилище пары и возвращает путь. */
 export async function uploadTalkImage(coupleId: string, image: Blob): Promise<string> {
   const path = `${coupleId}/${crypto.randomUUID()}.jpg`;
   const { error } = await db().storage.from(TALK_BUCKET).upload(path, image, { contentType: "image/jpeg", upsert: false, cacheControl: LONG_CACHE });
-  if (error) throw new AppError("Не удалось загрузить фото. Примените миграцию 019_talk_media_todo_color.sql.");
+  if (error) throw new AppError(tr("talk-media.1"));
   return path;
 }
 

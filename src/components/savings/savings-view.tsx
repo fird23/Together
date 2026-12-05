@@ -12,7 +12,7 @@ import { GoalDetailDialog } from "@/components/savings/goal-detail";
 import { GoalFormDialog } from "@/components/savings/goal-form";
 import { useLoad } from "@/hooks/use-load";
 import { useRealtime } from "@/hooks/use-realtime";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import {
   addContribution, createGoal, deleteGoal, listContributions, listGoals, removeContribution, updateGoal,
   type Goal, type GoalContribution, type GoalFields,
@@ -22,6 +22,7 @@ import { getShareSavings } from "@/services/privacy";
 import { applyPendingPrice, dismissPendingPrice, refreshGoalPrice } from "@/services/price";
 import { crossedMilestones, goalProgress } from "@/utils/savings";
 
+import { tr } from "@/lib/i18n/tr";
 /** Блок «Копилка» на главной: общие и личные цели, взносы, прогресс. */
 export function SavingsView() {
   const { couple, profile, partner } = useWorkspace();
@@ -38,7 +39,7 @@ export function SavingsView() {
   const load = useCallback(async () => {
     if (!coupleId) return;
     const list = await listGoals(coupleId);
-    if (!list) { setError("Копилка пока не готова: примените миграцию 040_savings.sql."); setGoals([]); return; }
+    if (!list) { setError(tr("savings-view.1")); setGoals([]); return; }
     setError("");
     if (profile) setPartnerSees(await getShareSavings(profile.id).catch(() => false));
     setGoals(list);
@@ -56,9 +57,9 @@ export function SavingsView() {
 
   if (!couple || !profile) return null;
   const me = profile.id;
-  const partnerName = partner?.display_name ?? "Партнёр";
-  const nameOf = (id: string) => (id === me ? "вы" : partnerName);
-  const ownerLabel = (g: Goal) => (g.owner_id === me ? "ваша" : partnerName);
+  const partnerName = partner?.display_name ?? tr("couple-hero.7");
+  const nameOf = (id: string) => (id === me ? tr("hero-photo-settings.6") : partnerName);
+  const ownerLabel = (g: Goal) => (g.owner_id === me ? tr("savings-view.2") : partnerName);
   const canEdit = (g: Goal) => g.scope === "shared" || g.owner_id === me;
 
   const active = (goals ?? []).filter((g) => !g.archived_at);
@@ -83,7 +84,7 @@ export function SavingsView() {
 
   const run = async (task: () => Promise<void>) => {
     setError("");
-    try { await task(); await load(); } catch (e) { setError(e instanceof Error && e.message ? e.message : GENERIC_ERROR); }
+    try { await task(); await load(); } catch (e) { setError(e instanceof Error && e.message ? e.message : genericError()); }
   };
 
   const card = (g: Goal) => (
@@ -94,20 +95,20 @@ export function SavingsView() {
     <div>
       {error && <Alert tone="error" className="mb-3">{error}</Alert>}
       {goals === null ? (
-        <p className="text-sm text-ink-soft">Загружаем…</p>
+        <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
       ) : active.length === 0 && archived.length === 0 ? (
-        <EmptyState icon={PiggyBank} title="Пока нет целей" description="Заведите цель, например путешествие или технику, и откладывайте на неё вместе или в одиночку."
-          action={<Button onClick={() => setForm({ goal: null })}><Plus className="size-4" aria-hidden /> Новая цель</Button>} />
+        <EmptyState icon={PiggyBank} title={tr("savings-view.3")} description={tr("savings-view.4")}
+          action={<Button onClick={() => setForm({ goal: null })}><Plus className="size-4" aria-hidden /> {tr("goal-form.2")}</Button>} />
       ) : (
         <>
           <div className="mb-3 flex justify-end">
-            <Button size="sm" onClick={() => setForm({ goal: null })}><Plus className="size-4" aria-hidden /> Новая цель</Button>
+            <Button size="sm" onClick={() => setForm({ goal: null })}><Plus className="size-4" aria-hidden /> {tr("goal-form.2")}</Button>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">{active.map(card)}</ul>
           {archived.length > 0 && (
             <div className="mt-4">
               <button type="button" className="flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink" aria-expanded={showArchived} onClick={() => setShowArchived((v) => !v)}>
-                <ChevronDown className={`size-4 transition ${showArchived ? "rotate-180" : ""}`} aria-hidden /> Достигнутые и в архиве ({archived.length})
+                <ChevronDown className={`size-4 transition ${showArchived ? "rotate-180" : ""}`} aria-hidden /> {tr("savings-view.5", { length: archived.length })}
               </button>
               {showArchived && <ul className="mt-3 grid gap-3 sm:grid-cols-2">{archived.map(card)}</ul>}
             </div>

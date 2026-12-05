@@ -60,6 +60,9 @@ export type CalendarEvent = {
   /** Время события (HH:MM). Пусто: пометка на весь день. */
   start_time?: string | null;
   end_time?: string | null;
+  /** Момент отправки напоминания (UTC). */
+  reminder_at?: string | null;
+  reminder_offset_minutes?: number | null;
   /** Начало и конец самой пометки (для повторов start_day/end_day описывают конкретный повтор). */
   series_start?: string;
   series_end?: string;

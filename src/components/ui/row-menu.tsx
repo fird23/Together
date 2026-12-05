@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreVertical, type LucideIcon } from "lucide-react";
 
+import { tr } from "@/lib/i18n/tr";
 export type RowMenuItem = { label: string; icon: LucideIcon; onClick: () => void; danger?: boolean };
 
 /** Кнопка «⋯» с меню действий. На телефоне заменяет кнопки «изменить» и «удалить» в строке. */
@@ -47,7 +48,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
 
   return (
     <div className="row-menu">
-      <button ref={button} type="button" onClick={toggle} aria-label={`Действия: ${label}`} aria-haspopup="menu" aria-expanded={pos !== null}>
+      <button ref={button} type="button" onClick={toggle} aria-label={tr("row-menu.1", { label })} aria-haspopup="menu" aria-expanded={pos !== null}>
         <MoreVertical size={18} aria-hidden="true" />
       </button>
       {pos && createPortal(

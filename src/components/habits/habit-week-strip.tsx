@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { WEEKDAY_SHORT, weekStart } from "@/utils/habit-stats";
 import { addDays } from "@/utils/days";
 
+import { tr } from "@/lib/i18n/tr";
 const dayNum = (iso: string) => String(Number(iso.slice(8, 10)));
 
 /** Неделя по дням: кольцо показывает, сколько привычек отмечено в этот день. Нажмите на день, чтобы увидеть или поправить его отметки. */
@@ -17,7 +18,7 @@ export function HabitWeekStrip({ today, selected, onSelect, weekOffset, onWeekOf
   const r = 15, circ = 2 * Math.PI * r;
   return (
     <div className="hx-strip">
-      <button type="button" className="hx-strip-nav" onClick={() => onWeekOffset(weekOffset - 1)} aria-label="Предыдущая неделя"><ChevronLeft size={16} /></button>
+      <button type="button" className="hx-strip-nav" onClick={() => onWeekOffset(weekOffset - 1)} aria-label={tr("calendar-toolbar.1")}><ChevronLeft size={16} /></button>
       <ol>
         {days.map((iso, i) => {
           const { done, total } = progress(iso);
@@ -27,7 +28,7 @@ export function HabitWeekStrip({ today, selected, onSelect, weekOffset, onWeekOf
             <li key={iso}>
               <button type="button" disabled={future} aria-pressed={selected === iso} onClick={() => onSelect(iso)}
                 className={`hx-day ${selected === iso ? "sel" : ""} ${iso === today ? "today" : ""} ${full ? "full" : ""}`}
-                aria-label={`${WEEKDAY_SHORT[i]} ${dayNum(iso)}${total ? `: ${done} из ${total}` : ""}`}>
+                aria-label={`${WEEKDAY_SHORT[i]} ${dayNum(iso)}${total ? tr("habit-week-strip.1", { done, total }) : ""}`}>
                 <small>{WEEKDAY_SHORT[i]}</small>
                 <span className="hx-day-ring">
                   <svg viewBox="0 0 36 36" aria-hidden="true">
@@ -41,7 +42,7 @@ export function HabitWeekStrip({ today, selected, onSelect, weekOffset, onWeekOf
           );
         })}
       </ol>
-      <button type="button" className="hx-strip-nav" onClick={() => onWeekOffset(weekOffset + 1)} disabled={weekOffset >= 0} aria-label="Следующая неделя"><ChevronRight size={16} /></button>
+      <button type="button" className="hx-strip-nav" onClick={() => onWeekOffset(weekOffset + 1)} disabled={weekOffset >= 0} aria-label={tr("calendar-toolbar.2")}><ChevronRight size={16} /></button>
     </div>
   );
 }

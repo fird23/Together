@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import { AlertCircle, Eye, EyeOff, Lock, type LucideIcon } from "lucide-react";
 import { cn } from "@/utils/cn";
-
+
+import { tr } from "@/lib/i18n/tr";
 type FieldProps = Omit<React.ComponentProps<"input">, "size"> & {
   label: string;
   hint?: string;
@@ -64,7 +65,7 @@ export function PasswordField(props: Omit<FieldProps, "type" | "icon" | "trailin
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
+          aria-label={visible ? tr("field.1") : tr("field.2")}
           aria-pressed={visible}
           className="-mr-1.5 grid size-9 shrink-0 place-items-center rounded-lg text-ink-faint transition-colors hover:bg-sand-100 hover:text-ink"
         >

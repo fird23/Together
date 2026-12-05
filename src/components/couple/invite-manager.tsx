@@ -9,10 +9,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { InviteLinkCard } from "@/components/couple/invite-link-card";
 import { getPendingInvitationExpiry, regenerateInvitation, revokeInvitation } from "@/services/couple";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { formatDateRu, todayISO } from "@/utils/days";
-
-const untilText = (iso: string) => `до ${formatDateRu(todayISO(new Date(iso)))}`;
+
+import { tr } from "@/lib/i18n/tr";
+const untilText = (iso: string) => tr("invite-manager.1", { v: formatDateRu(todayISO(new Date(iso))) });
 
 /** Что с приглашением: активно, не создано или только что выпущено новое. */
 export function InviteManager({ coupleId }: { coupleId: string }) {
@@ -29,7 +30,7 @@ export function InviteManager({ coupleId }: { coupleId: string }) {
       .catch((e: unknown) => {
         if (cancelled) return;
         setExpiry(null);
-        setError(e instanceof Error ? e.message : GENERIC_ERROR);
+        setError(e instanceof Error ? e.message : genericError());
       });
     return () => {
       cancelled = true;
@@ -44,7 +45,7 @@ export function InviteManager({ coupleId }: { coupleId: string }) {
       setFreshUrl(`${window.location.origin}/invite/${token}`);
       setExpiry(await getPendingInvitationExpiry());
     } catch (e) {
-      setError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error ? e.message : genericError());
     } finally {
       setBusy(false);
     }
@@ -60,7 +61,7 @@ export function InviteManager({ coupleId }: { coupleId: string }) {
   return (
     <Card padding="lg" className="mt-6">
       <h2 className="flex items-center gap-2.5 font-serif text-xl font-semibold">
-        <Link2 className="size-5 text-accent-600" aria-hidden /> Приглашение для партнёра
+        <Link2 className="size-5 text-accent-600" aria-hidden /> {tr("invite-manager.2")}
       </h2>
 
       <div className="mt-5 space-y-4">
@@ -71,26 +72,26 @@ export function InviteManager({ coupleId }: { coupleId: string }) {
         ) : freshUrl ? (
           <InviteLinkCard
             url={freshUrl}
-            note={`Ссылка действует ${expiry ? untilText(expiry) : "7 дней"} и сработает один раз. Предыдущая ссылка больше не работает.`}
+            note={`${tr("invite-manager.3")} ${expiry ? untilText(expiry) : tr("invite-manager.5")} ${tr("invite-manager.4")}`}
           />
         ) : expiry ? (
-          <Alert tone="info" title={`Ссылка активна ${untilText(expiry)}`}>
-            Саму ссылку мы не храним, поэтому показать её ещё раз нельзя. Если вы её потеряли, создайте новую: старая перестанет работать.
+          <Alert tone="info" title={tr("invite-manager.7", { v: untilText(expiry) })}>
+            {tr("invite-manager.6")}
           </Alert>
         ) : (
-          <Alert tone="info" title="Активной ссылки нет">
-            Создайте ссылку и отправьте её партнёру, чтобы он мог присоединиться.
+          <Alert tone="info" title={tr("invite-manager.9")}>
+            {tr("invite-manager.8")}
           </Alert>
         )}
 
         {expiry !== undefined && (
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button variant={expiry || freshUrl ? "secondary" : "primary"} onClick={create} loading={busy}>
-              <RefreshCw className="size-4" aria-hidden /> {expiry || freshUrl ? "Создать новую ссылку" : "Создать ссылку"}
+              <RefreshCw className="size-4" aria-hidden /> {expiry || freshUrl ? tr("invite-manager.10") : tr("invite-manager.11")}
             </Button>
             {(expiry || freshUrl) && (
               <Button variant="ghost" onClick={() => setConfirmOpen(true)} disabled={busy}>
-                <XCircle className="size-4" aria-hidden /> Отменить приглашение
+                <XCircle className="size-4" aria-hidden /> {tr("invite-manager.12")}
               </Button>
             )}
           </div>
@@ -101,9 +102,9 @@ export function InviteManager({ coupleId }: { coupleId: string }) {
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={revoke}
-        title="Отменить приглашение?"
-        description="Ссылка перестанет работать. Вы сможете создать новую в любой момент."
-        confirmLabel="Отменить приглашение"
+        title={tr("invite-manager.13")}
+        description={tr("invite-manager.14")}
+        confirmLabel={tr("invite-manager.12")}
       />
     </Card>
   );

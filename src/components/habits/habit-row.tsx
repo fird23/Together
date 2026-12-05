@@ -12,6 +12,7 @@ import { recentDays } from "@/utils/habit-overview";
 import type { Checkin, Freeze, Habit } from "@/services/habits";
 import type { Profile } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 type Props = {
   habit: Habit;
   profile: Profile;
@@ -48,21 +49,21 @@ export function HabitRow({ habit, profile, partner, partnerName, day, today, day
   const target = Number(habit.target_value ?? 0);
   const amount = owner ? progressMap.get(`${habit.id}:${owner.id}:${day}`) ?? 0 : 0;
   const frac = isNum && target > 0 ? Math.min(1, amount / target) : 0;
-  const amountText = isNum ? `${fmtAmount(amount)} из ${fmtAmount(target)}${habit.unit ? ` ${habit.unit}` : ""}` : null;
-  const sub = !due.due && !done ? (kind === "count" ? "Норма недели выполнена" : "В этот день не по расписанию")
-    : kind === "count" ? `${label} · ${due.weekDone}/${habit.per_week} на неделе` : label ?? "Каждый день";
+  const amountText = isNum ? tr("habit-row.1", { v: fmtAmount(amount), v2: fmtAmount(target), v3: habit.unit ? ` ${habit.unit}` : "" }) : null;
+  const sub = !due.due && !done ? (kind === "count" ? tr("habit-row.2") : tr("habit-row.3"))
+    : kind === "count" ? tr("habit-row.4", { label, weekDone: due.weekDone, per_week: habit.per_week }) : label ?? tr("habit-form.27");
   const partnerOn = habit.scope === "shared" && partner ? dayDone.has(`${habit.id}:${partner.id}`) : null;
   const dots = recentDays(habit, ownerSet, ownerFrozen, day, today, 7);
   const menu = [
-    { label: "Статистика", icon: BarChart3, onClick: () => onDetail(habit) },
+    { label: tr("admin-overview.9"), icon: BarChart3, onClick: () => onDetail(habit) },
     ...(!isTheirs ? [
-      { label: "Изменить", icon: Pencil, onClick: () => onEdit(habit) },
-      { label: "Удалить", icon: Trash2, danger: true, onClick: () => onRemove(habit) },
+      { label: tr("calendar-context-menu.10"), icon: Pencil, onClick: () => onEdit(habit) },
+      { label: tr("avatar-picker.4"), icon: Trash2, danger: true, onClick: () => onRemove(habit) },
     ] : []),
   ];
   return (
     <li className={`hx-row2 ${done ? "is-done" : ""} ${!due.due && !done ? "not-due" : ""}`} style={hue ? ({ "--hc": hue } as React.CSSProperties) : undefined}>
-      <button type="button" className="hx-main" onClick={() => onDetail(habit)} aria-label={`Статистика: ${habit.title}`}>
+      <button type="button" className="hx-main" onClick={() => onDetail(habit)} aria-label={tr("habit-row.5", { title: habit.title })}>
         <span className="hx-icon big" aria-hidden="true"><HabitIcon id={habit.icon} size={22} /></span>
         <span className="hx-text">
           <strong>{habit.title}</strong>
@@ -70,30 +71,30 @@ export function HabitRow({ habit, profile, partner, partnerName, day, today, day
             {streak.current > 0 && <span className="hx-streak-chip"><Flame size={12} aria-hidden />{streak.current}</span>}
             {amountText && <b className={`hx-amount ${done ? "ok" : ""}`}>{amountText}</b>}
             <span>{sub}</span>
-            {partnerOn !== null && <span className={`hx-pchip ${partnerOn ? "on" : ""}`} title={`${partnerName}: ${partnerOn ? "выполнено" : "не выполнено"}`}>{initial(partnerName)}{partnerOn ? " ✓" : ""}</span>}
+            {partnerOn !== null && <span className={`hx-pchip ${partnerOn ? "on" : ""}`} title={`${partnerName}: ${partnerOn ? tr("habit-row.6") : tr("habit-row.7")}`}>{initial(partnerName)}{partnerOn ? " ✓" : ""}</span>}
           </small>
           <span className="hx-dots7" aria-hidden="true">{dots.map((d) => <i key={d.iso} className={d.state} />)}</span>
         </span>
       </button>
       {isTheirs ? (
-        <span className={`hx-check2 is-static ${isNum ? "hx-num" : ""} ${done ? "checked" : ""}`} title={done ? `${partnerName} выполнил(а)` : amountText ? `${partnerName}: ${amountText}` : `${partnerName} ещё не отметил(а)`}>
+        <span className={`hx-check2 is-static ${isNum ? "hx-num" : ""} ${done ? "checked" : ""}`} title={done ? tr("habit-row.8", { partnerName }) : amountText ? `${partnerName}: ${amountText}` : tr("habit-row.9", { partnerName })}>
           {isNum ? <NumRing frac={frac} done={done} /> : done && <Check size={22} />}
         </span>
       ) : isNum ? (
         <button type="button" onClick={() => onProgress(habit, day)} className={`hx-check2 hx-num ${done ? "checked" : ""}`}
-          aria-label={`Ввести число: ${habit.title}. Сейчас ${amountText}`}>
+          aria-label={tr("habit-row.10", { title: habit.title, amountText })}>
           <NumRing frac={frac} done={done} />
         </button>
       ) : (
         <button type="button" onClick={() => onToggle(habit.id, profile.id, day)} aria-pressed={done}
-          aria-label={done ? `Снять отметку: ${habit.title}` : `Отметить: ${habit.title}`} className={`hx-check2 ${done ? "checked" : ""}`}>
+          aria-label={done ? tr("habit-row.11", { title: habit.title }) : tr("habit-row.12", { title: habit.title })} className={`hx-check2 ${done ? "checked" : ""}`}>
           <Check size={22} />
         </button>
       )}
       {!isTheirs && (
         <span className="hb-actions hx-actions">
-          <button type="button" aria-label={`Изменить: ${habit.title}`} title="Изменить" onClick={() => onEdit(habit)}><Pencil size={16} /></button>
-          <button type="button" className="danger" aria-label={`Удалить: ${habit.title}`} title="Удалить" onClick={() => onRemove(habit)}><Trash2 size={16} /></button>
+          <button type="button" aria-label={tr("habit-row.13", { title: habit.title })} title={tr("calendar-context-menu.10")} onClick={() => onEdit(habit)}><Pencil size={16} /></button>
+          <button type="button" className="danger" aria-label={tr("habit-row.14", { title: habit.title })} title={tr("avatar-picker.4")} onClick={() => onRemove(habit)}><Trash2 size={16} /></button>
         </span>
       )}
       <RowMenu label={habit.title} items={menu} />

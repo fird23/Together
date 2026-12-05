@@ -13,6 +13,7 @@ import type { MoodRow as Mood } from "@/services/moods";
 import { useLoad } from "@/hooks/use-load";
 
 
+import { tr } from "@/lib/i18n/tr";
 const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -31,7 +32,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
   const load = useCallback(async () => {
     if (!couple || !profile) return;
     const list = await loadMoodsForDay(couple.id, today);
-    if (!list) { setError("Не удалось загрузить настроение. Примените SQL-миграцию 005_mood.sql."); return; }
+    if (!list) { setError(tr("mood-selector.1")); return; }
     setRows(list);
     const mine = list.find((r) => r.user_id === profile.id);
     setSelected(mine?.mood ?? "");
@@ -45,7 +46,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
     if (!couple || !profile || !selected) return;
     setSaving(true); setError("");
     const saved = await saveMood(couple.id, profile.id, today, selected, note.trim() || null);
-    if (!saved) setError("Не удалось сохранить отметку. Если выбрана новая эмоция, примените миграцию 033_mood_catalog.sql.");
+    if (!saved) setError(tr("mood-selector.2"));
     else await load();
     setSaving(false);
   };
@@ -60,7 +61,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
         <span className="mood-face" aria-hidden="true">{choice ? <MoodIcon mood={choice.id} size={30} /> : <span className="mood-face-empty">?</span>}</span>
         <span className="mood-person-copy">
           <small className="mood-person-name">{name}</small>
-          <strong>{choice?.label ?? (entry?.mood ? entry.mood : "Ещё не выбрано")}</strong>
+          <strong>{choice?.label ?? (entry?.mood ? entry.mood : tr("mood-selector.3"))}</strong>
           {entry?.note && <em title={entry.note}>{entry.note}</em>}
         </span>
       </div>
@@ -70,22 +71,22 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
   return (
     <section className={`dashboard-card mood-selector-card ${compact ? "mood-selector-compact" : ""}`}>
       <div className="mood-pair">
-        {renderPerson("Вы", myEntry)}
-        {renderPerson(partner?.display_name ?? "Партнёр", entryOf(partner?.id))}
+        {renderPerson(tr("memories-card.7"), myEntry)}
+        {renderPerson(partner?.display_name ?? tr("couple-hero.7"), entryOf(partner?.id))}
       </div>
 
-      <p className="mood-question">Как вы сегодня?</p>
+      <p className="mood-question">{tr("mood-selector.4")}</p>
       <MoodWheel selected={selected} onSelect={setSelected} />
 
       <div className="mood-note-action-row">
-        <label className="sr-only" htmlFor="mood-note">Комментарий к настроению</label>
+        <label className="sr-only" htmlFor="mood-note">{tr("mood-selector.5")}</label>
         <textarea
           id="mood-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={240}
           rows={1}
-          placeholder="Комментарий…"
+          placeholder={tr("mood-selector.6")}
           className="mood-note-input"
         />
         <button
@@ -95,7 +96,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
           className="mood-save"
         >
           {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-          {unchanged ? "Сохранено" : "Сохранить"}
+          {unchanged ? tr("gratitude-card.3") : tr("calendar-event-modal.26")}
         </button>
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}

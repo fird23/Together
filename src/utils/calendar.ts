@@ -1,16 +1,18 @@
 import { addDays, addMonths } from "@/utils/days";
 import type { CalendarEvent, EventColor } from "@/types";
 
-export const EVENT_COLORS: { id: EventColor; label: string; hex: string }[] = [
-  { id: "rose", label: "Розовый", hex: "#D9708E" },
-  { id: "amber", label: "Жёлтый", hex: "#E9A93B" },
-  { id: "green", label: "Зелёный", hex: "#6FAE6B" },
-  { id: "teal", label: "Бирюзовый", hex: "#4FB3A9" },
-  { id: "blue", label: "Синий", hex: "#6C8FD6" },
-  { id: "violet", label: "Фиолетовый", hex: "#9A82C9" },
-  { id: "orange", label: "Оранжевый", hex: "#D98B5B" },
-  { id: "gray", label: "Серый", hex: "#8B90A0" },
-];
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
+export const EVENT_COLORS: { id: EventColor; label: string; hex: string }[] = lazyI18n(() => ([
+  { id: "rose", label: tr("calendar.4"), hex: "#D9708E" },
+  { id: "amber", label: tr("calendar.5"), hex: "#E9A93B" },
+  { id: "green", label: tr("calendar.6"), hex: "#6FAE6B" },
+  { id: "teal", label: tr("calendar.7"), hex: "#4FB3A9" },
+  { id: "blue", label: tr("calendar.8"), hex: "#6C8FD6" },
+  { id: "violet", label: tr("calendar.9"), hex: "#9A82C9" },
+  { id: "orange", label: tr("calendar.10"), hex: "#D98B5B" },
+  { id: "gray", label: tr("calendar.11"), hex: "#8B90A0" },
+]));
 
 export const colorHex = (id: EventColor) => EVENT_COLORS.find((c) => c.id === id)?.hex ?? "#D9708E";
 
@@ -41,7 +43,7 @@ export function expandEvents(raw: CalendarEvent[], from: string, to: string): Ca
 }
 
 export const dayShift = dayDiff;
-export const REPEAT_LABELS = { none: "Не повторять", weekly: "Каждую неделю", monthly: "Каждый месяц", yearly: "Каждый год" } as const;
+export const REPEAT_LABELS = lazyI18n(() => ({ none: tr("calendar.12"), weekly: tr("calendar.13"), monthly: tr("calendar.14"), yearly: tr("calendar.15") } as const));
 
 /** «09:30» → минуты от начала суток. */
 export const timeToMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -102,7 +104,7 @@ export function eventAuthor(
 ): EventAuthor | null {
   if (!createdBy) return null;
   const initialOf = (name: string) => (name.trim().charAt(0) || "?").toUpperCase();
-  if (me && createdBy === me.id) return { name: "Вы", initial: initialOf(me.display_name), mine: true };
+  if (me && createdBy === me.id) return { name: tr("memories-card.7"), initial: initialOf(me.display_name), mine: true };
   if (partner && createdBy === partner.id) return { name: partner.display_name, initial: initialOf(partner.display_name), mine: false };
   return null;
 }

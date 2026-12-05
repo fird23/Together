@@ -2,6 +2,7 @@ import { db } from "@/lib/supabase";
 import { fetchAllRows } from "@/lib/paged";
 import type { EventColor } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 export type Habit = {
   id: string; couple_id: string; owner_id: string | null; scope: "shared" | "personal"; title: string; created_at: string;
   color?: EventColor | null; icon?: string | null; week_days?: number[] | null; per_week?: number | null;
@@ -75,8 +76,8 @@ export async function saveHabitProgress(habitId: string, day: string, value: num
 
 export async function updateHabitRow(id: string, fields: Record<string, unknown>): Promise<void> {
   const { data, error } = await db().from("habits").update(fields).eq("id", id).select("id");
-  if (error) throw new Error(error.message || "Неизвестная ошибка базы данных.");
-  if (!data?.length) throw new Error("Изменение не сохранено: база данных не вернула обновлённую запись. Проверьте права доступа (RLS) и членство в паре.");
+  if (error) throw new Error(error.message || tr("habits.1"));
+  if (!data?.length) throw new Error(tr("habits.2"));
 }
 
 export async function deleteHabitRow(id: string): Promise<boolean> {

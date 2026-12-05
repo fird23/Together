@@ -21,7 +21,8 @@ import { createEvent, deleteEvent, updateEvent, type EventInput } from "@/servic
 import { dayShift, eventAuthor, eventsInRange, minToTime } from "@/utils/calendar";
 import { addDays, todayISO } from "@/utils/days";
 import type { CalendarEvent, Todo } from "@/types";
-
+
+import { tr } from "@/lib/i18n/tr";
 type ViewMode = "month" | "week";
 
 export function CalendarPage() {
@@ -139,8 +140,8 @@ export function CalendarPage() {
   async function remove(id: string) { await deleteEvent(id); await reload(); }
   async function removeWithConfirm(e: CalendarEvent) {
     setMenu(null); setActionError("");
-    if (!window.confirm(e.repeat && e.repeat !== "none" ? `Удалить повторяющуюся пометку «${e.title}» целиком (все повторы)?` : `Удалить пометку «${e.title}»?`)) return;
-    try { await remove(e.id); } catch (err) { setActionError(err instanceof Error ? err.message : "Не удалось удалить пометку."); }
+    if (!window.confirm(e.repeat && e.repeat !== "none" ? tr("calendar-page.1", { title: e.title }) : tr("calendar-event-modal.9", { title: e.title }))) return;
+    try { await remove(e.id); } catch (err) { setActionError(err instanceof Error ? err.message : tr("calendar-page.2")); }
   }
 
   /** Перенос пометки на другой день: сдвигает её даты (у повторяющейся сдвигается вся серия). */
@@ -152,12 +153,12 @@ export function CalendarPage() {
     const { ev } = drag;
     if (drag.copy) { await copy.placeCopy(ev, toIso, null); return; } // Alt/Ctrl + перетаскивание: копия, оригинал остаётся
     const delta = dayShift(drag.from, toIso);
-    if (ev.repeat && ev.repeat !== "none" && !window.confirm(`«${ev.title}» повторяется. Перенести всю серию на ${delta > 0 ? "+" : ""}${delta} дн.?`)) return;
+    if (ev.repeat && ev.repeat !== "none" && !window.confirm(tr("calendar-page.3", { title: ev.title, v: delta > 0 ? "+" : "", delta }))) return;
     setActionError("");
     try {
       await updateEvent(ev.id, { title: ev.title, note: ev.note ?? "", color: ev.color, start: addDays(ev.series_start ?? ev.start_day, delta), end: addDays(ev.series_end ?? ev.end_day, delta), repeat: ev.repeat ?? "none" });
       await reload();
-    } catch (err) { setActionError(err instanceof Error ? err.message : "Не удалось перенести пометку."); }
+    } catch (err) { setActionError(err instanceof Error ? err.message : tr("calendar-page.4")); }
   }
 
   /** Новое событие со временем из недельного вида. */
@@ -169,7 +170,7 @@ export function CalendarPage() {
   /** Перенос или растягивание блока в неделе: меняет день и время (у повторяющегося события сдвигается вся серия). */
   async function changeTimes(ev: CalendarEvent, day: string, startMin: number, endMin: number) {
     const delta = dayShift(ev.start_day, day);
-    if (ev.repeat && ev.repeat !== "none" && !window.confirm(`«${ev.title}» повторяется. Изменение применится ко всей серии${delta ? `, день сдвинется на ${delta > 0 ? "+" : ""}${delta} дн.` : ""}. Продолжить?`)) { await reload(); return; }
+    if (ev.repeat && ev.repeat !== "none" && !window.confirm(tr("calendar.confirmSeries", { title: ev.title, shift: delta ? tr("calendar-page.7", { v: delta > 0 ? "+" : "", delta }) : "" }))) { await reload(); return; }
     setActionError("");
     try {
       await updateEvent(ev.id, {
@@ -178,7 +179,7 @@ export function CalendarPage() {
         startTime: minToTime(startMin), endTime: minToTime(endMin),
       });
       await reload();
-    } catch (err) { setActionError(err instanceof Error ? err.message : "Не удалось изменить событие."); await reload(); }
+    } catch (err) { setActionError(err instanceof Error ? err.message : tr("calendar-page.8")); await reload(); }
   }
 
   /** «Дублировать…»: открывает форму с данными события как новой записи, чтобы поменять день и время. */
@@ -189,7 +190,7 @@ export function CalendarPage() {
   const removeSelected = async () => {
     setMenu(null);
     const ids = new Set(selectedEvents.map((e) => e.id));
-    if (!window.confirm(`Удалить пометки за выбранные дни: ${ids.size}? Повторяющиеся удалятся целиком (все повторы).`)) return;
+    if (!window.confirm(tr("calendar-page.9", { size: ids.size }))) return;
     await copy.removeMany(selectedEvents);
   };
   const weekShift = (n: number) => { setWeekStart((w) => addDays(w, 7 * n)); setMenu(null); };
@@ -256,7 +257,7 @@ export function CalendarPage() {
     if (!profile) return;
     setActionError("");
     try { await setTodoDone(t.id, profile.id, !t.done_at); await reloadTodos(); }
-    catch (err) { setActionError(err instanceof Error ? err.message : "Не удалось обновить дело."); }
+    catch (err) { setActionError(err instanceof Error ? err.message : tr("calendar-page.10")); }
   }
   const addNew = () => {
     if (view === "month") { openNew(selStart, selEnd); return; }
@@ -283,8 +284,8 @@ export function CalendarPage() {
           <>
         {rangeMode && (
           <div className="cal-range-banner" role="status">
-            <span>Нажмите на последний день периода</span>
-            <button type="button" onClick={() => setRangeMode(false)}>Отмена</button>
+            <span>{tr("calendar-page.11")}</span>
+            <button type="button" onClick={() => setRangeMode(false)}>{tr("avatar-picker.8")}</button>
           </div>
         )}
 
@@ -303,8 +304,8 @@ export function CalendarPage() {
           onChipContext={onChipContext} onChipHover={copy.setHoverEvent} onEdit={openEdit} onOpenTodos={() => router.push("/todos")}
           authorOf={authorOf}
         />
-        <p className="cal-hint cal-hint-desktop">Зажмите кнопку мыши и проведите по дням (или Shift + клик), чтобы выбрать несколько. Правая кнопка мыши открывает меню, двойной клик создаёт пометку. Пометку можно перетащить на другой день, чтобы изменить дату. Дела со сроком показаны в календаре значком ☐. Зажмите Alt (или Ctrl) при перетаскивании, чтобы сделать копию, а Ctrl+C и Ctrl+V копируют событие под курсором.</p>
-        <p className="cal-hint cal-hint-touch">Нажмите на день, чтобы выбрать его. Долгое нажатие открывает меню (там можно выбрать период из нескольких дней). Листайте месяцы свайпом влево и вправо.</p>
+        <p className="cal-hint cal-hint-desktop">{tr("calendar-page.12")}</p>
+        <p className="cal-hint cal-hint-touch">{tr("calendar-page.13")}</p>
           </>
         ) : (
           <>

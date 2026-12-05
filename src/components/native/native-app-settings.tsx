@@ -6,15 +6,17 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TogetherNative } from "@/lib/native";
 
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 /** Виджеты на главный экран. Все маленькие по умолчанию, их можно растянуть: у списков тогда появляется больше строк. */
-const WIDGETS: { kind: string; title: string; text: string }[] = [
-  { kind: "flame", title: "Огонёк", text: "Сколько дней подряд вы отмечаете привычки. Растяните, чтобы увидеть подсказку." },
-  { kind: "todos", title: "Дела", text: "Ваши и общие дела, ближайшие по сроку первыми. Чем выше виджет, тем больше дел." },
-  { kind: "calendar", title: "Календарь", text: "Ближайшие события на две недели. Чем выше виджет, тем больше событий." },
-  { kind: "mood", title: "Настроение", text: "Ваше настроение сегодня и настроение партнёра. Растяните, чтобы увидеть названия эмоций." },
-  { kind: "weekly", title: "Итоги недели", text: "Привычки, дела, настроение и благодарности за 7 дней." },
-  { kind: "together", title: "Мы вместе", text: "Дни вместе, сколько привычек осталось на сегодня и ближайшее событие." },
-];
+const WIDGETS: { kind: string; title: string; text: string }[] = lazyI18n(() => ([
+  { kind: "flame", title: tr("native-app-settings.1"), text: tr("native-app-settings.2") },
+  { kind: "todos", title: tr("admin-overview.8"), text: tr("native-app-settings.3") },
+  { kind: "calendar", title: tr("calendar-preview.1"), text: tr("native-app-settings.4") },
+  { kind: "mood", title: tr("dashboard-view.8"), text: tr("native-app-settings.5") },
+  { kind: "weekly", title: tr("dashboard-view.34"), text: tr("native-app-settings.6") },
+  { kind: "together", title: tr("native-app-settings.7"), text: tr("native-app-settings.8") },
+]));
 
 /** Настройки, доступные только в Android-приложении: виджеты на главный экран. */
 export function NativeAppSettings() {
@@ -30,16 +32,16 @@ export function NativeAppSettings() {
       {WIDGETS.map((w) => (
         <div key={w.kind} className="flex flex-col gap-3 rounded-2xl bg-milk p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-semibold">Виджет «{w.title}»</p>
+            <p className="font-semibold">{tr("native-app-settings.9", { title: w.title })}</p>
             <p className="text-sm text-ink-soft">{w.text}</p>
           </div>
-          <Button size="sm" variant="secondary" onClick={() => void add(w.kind)} className="shrink-0"><LayoutDashboard className="size-4" aria-hidden /> Добавить</Button>
+          <Button size="sm" variant="secondary" onClick={() => void add(w.kind)} className="shrink-0"><LayoutDashboard className="size-4" aria-hidden /> {tr("album-preview.4")}</Button>
         </div>
       ))}
-      {state === "asked" && <Alert tone="info">Подтвердите добавление в окне телефона. Размер можно менять: удерживайте виджет и тяните за края.</Alert>}
-      {state === "manual" && <Alert tone="info">Ваш экран не поддерживает быстрое добавление. Удерживайте пустое место на главном экране, выберите «Виджеты» и найдите Together.</Alert>}
-      {state === "old" && <Alert tone="info">Для этих виджетов нужна новая версия приложения. Обновите её в разделе «О приложении» или скачайте заново.</Alert>}
-      <p className="text-sm text-ink-soft">Данные виджетов обновляются, когда вы открываете приложение или что-то меняется у пары, а при необходимости и сами примерно раз в полчаса.</p>
+      {state === "asked" && <Alert tone="info">{tr("native-app-settings.10")}</Alert>}
+      {state === "manual" && <Alert tone="info">{tr("native-app-settings.11")}</Alert>}
+      {state === "old" && <Alert tone="info">{tr("native-app-settings.12")}</Alert>}
+      <p className="text-sm text-ink-soft">{tr("native-app-settings.13")}</p>
     </div>
   );
 }

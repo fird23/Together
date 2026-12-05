@@ -4,36 +4,38 @@ import {
   Smile, Sparkles, Sprout, Star, Sun, Timer, Utensils, Wallet, type LucideIcon,
 } from "lucide-react";
 
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 /** Иконки для привычек. Ключ хранится в базе, поэтому ключи менять нельзя. */
-export const HABIT_ICONS: { id: string; label: string; icon: LucideIcon }[] = [
-  { id: "sparkles", label: "Звёздочки", icon: Sparkles },
-  { id: "droplets", label: "Вода", icon: Droplets },
-  { id: "dumbbell", label: "Спорт", icon: Dumbbell },
-  { id: "footprints", label: "Прогулка", icon: Footprints },
-  { id: "bike", label: "Велосипед", icon: Bike },
-  { id: "book", label: "Чтение", icon: BookOpen },
-  { id: "brain", label: "Медитация", icon: Brain },
-  { id: "moon", label: "Сон", icon: Moon },
-  { id: "bed", label: "Отбой", icon: Bed },
-  { id: "sun", label: "Утро", icon: Sun },
-  { id: "apple", label: "Фрукты", icon: Apple },
-  { id: "salad", label: "Здоровая еда", icon: Salad },
-  { id: "utensils", label: "Готовка", icon: Utensils },
-  { id: "coffee", label: "Кофе", icon: Coffee },
-  { id: "pill", label: "Витамины", icon: Pill },
-  { id: "heart", label: "Забота", icon: Heart },
-  { id: "smile", label: "Настроение", icon: Smile },
-  { id: "music", label: "Музыка", icon: Music },
-  { id: "pen", label: "Дневник", icon: PenLine },
-  { id: "languages", label: "Языки", icon: Languages },
-  { id: "timer", label: "Фокус", icon: Timer },
-  { id: "wallet", label: "Финансы", icon: Wallet },
-  { id: "phone", label: "Позвонить", icon: Phone },
-  { id: "leaf", label: "Природа", icon: Leaf },
-  { id: "sprout", label: "Рост", icon: Sprout },
-  { id: "flame", label: "Огонь", icon: Flame },
-  { id: "star", label: "Звезда", icon: Star },
-];
+export const HABIT_ICONS: { id: string; label: string; icon: LucideIcon }[] = lazyI18n(() => ([
+  { id: "sparkles", label: tr("habit-icons.1"), icon: Sparkles },
+  { id: "droplets", label: tr("habit-icons.2"), icon: Droplets },
+  { id: "dumbbell", label: tr("habit-icons.3"), icon: Dumbbell },
+  { id: "footprints", label: tr("habit-icons.4"), icon: Footprints },
+  { id: "bike", label: tr("habit-icons.5"), icon: Bike },
+  { id: "book", label: tr("habit-icons.6"), icon: BookOpen },
+  { id: "brain", label: tr("habit-icons.7"), icon: Brain },
+  { id: "moon", label: tr("habit-icons.8"), icon: Moon },
+  { id: "bed", label: tr("habit-icons.9"), icon: Bed },
+  { id: "sun", label: tr("habit-icons.10"), icon: Sun },
+  { id: "apple", label: tr("habit-icons.11"), icon: Apple },
+  { id: "salad", label: tr("habit-icons.12"), icon: Salad },
+  { id: "utensils", label: tr("habit-icons.13"), icon: Utensils },
+  { id: "coffee", label: tr("habit-icons.14"), icon: Coffee },
+  { id: "pill", label: tr("habit-icons.15"), icon: Pill },
+  { id: "heart", label: tr("habit-icons.16"), icon: Heart },
+  { id: "smile", label: tr("dashboard-view.8"), icon: Smile },
+  { id: "music", label: tr("habit-icons.17"), icon: Music },
+  { id: "pen", label: tr("habit-icons.18"), icon: PenLine },
+  { id: "languages", label: tr("habit-icons.19"), icon: Languages },
+  { id: "timer", label: tr("habit-icons.20"), icon: Timer },
+  { id: "wallet", label: tr("habit-icons.21"), icon: Wallet },
+  { id: "phone", label: tr("habit-icons.22"), icon: Phone },
+  { id: "leaf", label: tr("habit-icons.23"), icon: Leaf },
+  { id: "sprout", label: tr("habit-icons.24"), icon: Sprout },
+  { id: "flame", label: tr("habit-icons.25"), icon: Flame },
+  { id: "star", label: tr("habit-icons.26"), icon: Star },
+]));
 
 export const habitIcon = (id: string | null | undefined): LucideIcon => HABIT_ICONS.find((i) => i.id === id)?.icon ?? Sparkles;
 

@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useRealtime } from "@/hooks/use-realtime";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { isVideo } from "@/lib/video";
 import { albumCount, albumUrls, listAlbum, uploadAlbumItem } from "@/services/album";
 import type { AlbumPhoto } from "@/types";
 import { useLoad } from "@/hooks/use-load";
 
+import { tr } from "@/lib/i18n/tr";
 export const MAX_ALBUM_FILES = 30;
 const MAX_FILES = MAX_ALBUM_FILES;
 
@@ -30,7 +31,7 @@ export function useAlbum(limit?: number) {
       loadedAt.current = Date.now();
     } catch (e) {
       setPhotos((prev) => prev ?? []);
-      setError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error ? e.message : genericError());
     }
   }, [couple, limit]);
 
@@ -58,7 +59,7 @@ export function useAlbumUpload(onUploaded: () => void) {
   const run = useCallback(async (items: AlbumUploadItem[]) => {
     if (!couple || !profile || items.length === 0) return;
     const images = items.filter((i) => i.file.type.startsWith("image/") || isVideo(i.file));
-    if (images.length === 0) { setError("Выберите фото или видео: файлы других типов не подойдут."); return; }
+    if (images.length === 0) { setError(tr("use-album.1")); return; }
     const batch = images.slice(0, MAX_FILES);
     setError("");
     let failed = 0;
@@ -70,13 +71,13 @@ export function useAlbumUpload(onUploaded: () => void) {
           onStage: (stage, fraction) => setProgress({ done: i, total: batch.length, stage, fraction }),
         });
       }
-      catch (e) { failed++; if (!firstError) firstError = e instanceof Error ? e.message : GENERIC_ERROR; }
+      catch (e) { failed++; if (!firstError) firstError = e instanceof Error ? e.message : genericError(); }
     }
     setProgress(null);
     const notes: string[] = [];
-    if (images.length > MAX_FILES) notes.push(`За один раз загружается до ${MAX_FILES} файлов, остальные выберите ещё раз.`);
-    if (images.length < items.length) notes.push("Файлы, которые не являются фото или видео, пропущены.");
-    if (failed > 0) notes.push(`Не загрузилось: ${failed} из ${batch.length}. ${firstError}`);
+    if (images.length > MAX_FILES) notes.push(tr("use-album.2", { MAX_FILES }));
+    if (images.length < items.length) notes.push(tr("use-album.3"));
+    if (failed > 0) notes.push(tr("use-album.4", { failed, length: batch.length, firstError }));
     setError(notes.join(" "));
     onUploaded();
   }, [couple, profile, onUploaded]);

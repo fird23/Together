@@ -8,7 +8,7 @@ import { Illustration } from "@/components/ui/illustrations";
 import { FeatureOff } from "@/components/ui/feature-off";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useRealtime } from "@/hooks/use-realtime";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { deleteThread, listTalk, reply, setResolved, startThread } from "@/services/talk";
 import { compressImage } from "@/lib/image";
 import { editReply, editThread } from "@/services/talk";
@@ -21,16 +21,19 @@ import { useLoad } from "@/hooks/use-load";
 import { PlainImage } from "@/components/ui/plain-image";
 import { markTalkAsViewed } from "@/lib/talk-read";
 
-const KINDS: { id: TalkKind; label: string; icon: LucideIcon; hint: string; quick: string[] }[] = [
-  { id: "complain", label: "Обидки", icon: CloudRain, hint: "Что вас обидело? Лучше спокойно и без обвинений…", quick: ["Слышу тебя 💜", "Прости, давай обсудим", "Спасибо, что сказал(а)"] },
-  { id: "say", label: "Сказать", icon: MessageCircle, hint: "Что хочется сказать партнёру?", quick: ["Спасибо, приятно 💜", "Я тебя тоже", "Давай поговорим об этом"] },
-  { id: "ask", label: "Спросить", icon: HelpCircle, hint: "О чём хотите спросить?", quick: ["Да", "Нет", "Давай обсудим вечером"] },
-  { id: "suggest", label: "Предложить", icon: Lightbulb, hint: "Что предлагаете сделать или изменить?", quick: ["Отличная идея!", "Давай попробуем", "Давай подумаем"] },
-];
+import { tr, currentLocale } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
+const KINDS: { id: TalkKind; label: string; icon: LucideIcon; hint: string; quick: string[] }[] = lazyI18n(() => ([
+  { id: "complain", label: tr("talk-preview.1"), icon: CloudRain, hint: tr("talk-view.1"), quick: [tr("talk-view.2"), tr("talk-view.3"), tr("talk-view.4")] },
+  { id: "say", label: tr("talk-preview.2"), icon: MessageCircle, hint: tr("talk-view.5"), quick: [tr("talk-view.6"), tr("talk-view.7"), tr("talk-view.8")] },
+  { id: "ask", label: tr("talk-preview.3"), icon: HelpCircle, hint: tr("talk-view.9"), quick: [tr("talk-view.10"), tr("hero-photo-settings.1"), tr("talk-view.11")] },
+  { id: "suggest", label: tr("talk-preview.4"), icon: Lightbulb, hint: tr("talk-view.12"), quick: [tr("talk-view.13"), tr("talk-view.14"), tr("talk-view.15")] },
+]));
 
 type Attachment = { blob: Blob; preview: string };
+// Маркер «только фото» хранится в базе, поэтому не переводится
 const PHOTO_TEXT = "📷 Фото";
-const when = (iso: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(".", "");
+const when = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(".", "");
 
 export function TalkView() {
   const { couple, profile, partner } = useWorkspace();
@@ -60,7 +63,7 @@ export function TalkView() {
   const load = useCallback(async () => {
     if (!couple) return;
     try { setData(await listTalk(couple.id)); setError(""); }
-    catch (e) { setData((prev) => prev ?? { threads: [], replies: [] }); setError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    catch (e) { setData((prev) => prev ?? { threads: [], replies: [] }); setError(e instanceof Error ? e.message : genericError()); }
   }, [couple]);
   useLoad(load);
   // Сам факт открытия раздела означает, что текущие сообщения просмотрены.
@@ -83,10 +86,10 @@ export function TalkView() {
   useRealtime("talk_replies", load, { filter: couple ? `couple_id=eq.${couple.id}` : undefined, enabled: Boolean(couple) });
 
   if (!couple || !profile) return null;
-  if (!featureOn(couple, "talk")) return <FeatureOff kind="talk" title="Разговоры" />;
+  if (!featureOn(couple, "talk")) return <FeatureOff kind="talk" title={tr("dashboard-view.19")} />;
 
-  const partnerName = partner?.display_name ?? "Партнёр";
-  const nameOf = (id: string) => (id === profile.id ? "Вы" : partnerName);
+  const partnerName = partner?.display_name ?? tr("couple-hero.7");
+  const nameOf = (id: string) => (id === profile.id ? tr("memories-card.7") : partnerName);
   const current = KINDS.find((k) => k.id === kind)!;
   const threads = data?.threads ?? [];
   const open = threads.filter((t) => !t.resolved);
@@ -95,7 +98,7 @@ export function TalkView() {
 
   async function run(task: () => Promise<void>) {
     setError("");
-    try { await task(); await load(); } catch (e) { setError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    try { await task(); await load(); } catch (e) { setError(e instanceof Error ? e.message : genericError()); }
   }
 
   const choose = (target: string) => { pickFor.current = target; fileInput.current?.click(); };
@@ -110,7 +113,7 @@ export function TalkView() {
       const item = { blob, preview: URL.createObjectURL(blob) };
       if (pickFor.current === "new") setAttachment((old) => { if (old) URL.revokeObjectURL(old.preview); return item; });
       else setReplyMedia((m) => ({ ...m, [pickFor.current]: item }));
-    } catch (e) { setError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    } catch (e) { setError(e instanceof Error ? e.message : genericError()); }
   }
 
   async function submit(event: FormEvent) {
@@ -147,21 +150,21 @@ export function TalkView() {
   };
   const editor = (hasMedia: boolean) => (
     <div className="talk-edit">
-      <textarea value={editText} onChange={(e) => setEditText(e.target.value)} maxLength={1000} rows={3} autoFocus aria-label="Изменить сообщение" className="hb-input talk-edit-input"
+      <textarea value={editText} onChange={(e) => setEditText(e.target.value)} maxLength={1000} rows={3} autoFocus aria-label={tr("talk-view.17")} className="hb-input talk-edit-input"
         onKeyDown={(e) => { if (e.key === "Escape") setEditing(null); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveEdit(hasMedia); } }} />
       <div className="talk-edit-actions">
-        <button type="button" className="hx-cancel" onClick={() => setEditing(null)}>Отмена</button>
-        <button type="button" className="hb-submit" onClick={() => saveEdit(hasMedia)} disabled={!editText.trim() && !hasMedia}>Сохранить</button>
+        <button type="button" className="hx-cancel" onClick={() => setEditing(null)}>{tr("avatar-picker.8")}</button>
+        <button type="button" className="hb-submit" onClick={() => saveEdit(hasMedia)} disabled={!editText.trim() && !hasMedia}>{tr("calendar-event-modal.26")}</button>
       </div>
     </div>
   );
 
   const photo = (path: string | null | undefined) =>
-    path && urls[path] ? <ViewableImage src={urls[path]} alt="Фото из разговора" className="talk-img-link" imgClassName="talk-img" /> : null;
+    path && urls[path] ? <ViewableImage src={urls[path]} alt={tr("talk-view.18")} className="talk-img-link" imgClassName="talk-img" /> : null;
 
   const repliesWord = (n: number) => {
     const last = n % 10, tens = n % 100;
-    return `${n} ${last === 1 && tens !== 11 ? "ответ" : last >= 2 && last <= 4 && (tens < 12 || tens > 14) ? "ответа" : "ответов"}`;
+    return `${n} ${last === 1 && tens !== 11 ? tr("talk-view.19") : last >= 2 && last <= 4 && (tens < 12 || tens > 14) ? tr("talk-view.20") : tr("talk-view.21")}`;
   };
 
   const renderThread = (t: TalkThread) => {
@@ -171,21 +174,21 @@ export function TalkView() {
     const waiting = !t.resolved && replies.length === 0;
     const isOpen = expanded.has(t.id);
     const photoOnly = Boolean(t.media_path) && t.body === PHOTO_TEXT;
-    const statusNode = t.resolved ? <span className="text-success">Решено ✓</span> : waiting ? <span className={mine ? "text-ink-faint" : "text-accent-700"}>{mine ? `Ждёт ответа от ${partnerName}` : "Ждёт вашего ответа"}</span> : <span className="text-ink-faint">Идёт разговор</span>;
+    const statusNode = t.resolved ? <span className="text-success">{tr("talk-view.22")}</span> : waiting ? <span className={mine ? "text-ink-faint" : "text-accent-700"}>{mine ? tr("talk-view.23", { partnerName }) : tr("talk-preview.10")}</span> : <span className="text-ink-faint">{tr("talk-view.24")}</span>;
     return (
       <li key={t.id} className={cn("rounded-card bg-paper p-4 shadow-soft ring-1 sm:p-5", waiting && !mine ? "ring-2 ring-accent-600" : "ring-sand-200")}>
-        <button type="button" onClick={() => toggleThread(t.id)} aria-expanded={isOpen} aria-label={isOpen ? "Свернуть разговор" : "Открыть весь разговор"} className="talk-thread-head block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-600">
+        <button type="button" onClick={() => toggleThread(t.id)} aria-expanded={isOpen} aria-label={isOpen ? tr("talk-view.25") : tr("talk-view.26")} className="talk-thread-head block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-600">
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 rounded-full bg-accent-50 px-3 py-1 text-sm font-semibold text-accent-700"><kindInfo.icon className="size-4" aria-hidden />{kindInfo.label}</span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-ink-faint">{nameOf(t.author_id)} · {when(t.created_at)}{t.edited_at ? " · изменено" : ""}<ChevronDown className={cn("size-4 transition-transform", isOpen && "rotate-180")} aria-hidden /></span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-ink-faint">{nameOf(t.author_id)} · {when(t.created_at)}{t.edited_at ? tr("talk-view.27") : ""}<ChevronDown className={cn("size-4 transition-transform", isOpen && "rotate-180")} aria-hidden /></span>
           </span>
-          {!isOpen && <span className="mt-3 line-clamp-2 block leading-relaxed [overflow-wrap:anywhere]">{photoOnly ? "📷 Фото" : t.body}</span>}
+          {!isOpen && <span className="mt-3 line-clamp-2 block leading-relaxed [overflow-wrap:anywhere]">{photoOnly ? tr("talk-view.16") : t.body}</span>}
         </button>
         {!isOpen && (
           <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs font-semibold">
             {statusNode}
             {replies.length > 0 && <span className="font-normal text-ink-faint">· {repliesWord(replies.length)}</span>}
-            {t.media_path && !photoOnly && <span className="inline-flex items-center gap-1 font-normal text-ink-faint">· <ImageIcon className="size-3.5" aria-hidden /> фото</span>}
+            {t.media_path && !photoOnly && <span className="inline-flex items-center gap-1 font-normal text-ink-faint">· <ImageIcon className="size-3.5" aria-hidden /> {tr("talk-view.28")}</span>}
           </p>
         )}
         {isOpen && (
@@ -201,9 +204,9 @@ export function TalkView() {
                 {editing?.kind === "reply" && editing.id === r.id ? editor(Boolean(r.media_path)) : !(r.media_path && r.body === PHOTO_TEXT) && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{r.body}</p>}
                 {photo(r.media_path)}
                 <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-faint">
-                  <span>{nameOf(r.author_id)} · {when(r.created_at)}{r.edited_at ? " · изменено" : ""}</span>
+                  <span>{nameOf(r.author_id)} · {when(r.created_at)}{r.edited_at ? tr("talk-view.27") : ""}</span>
                   {r.author_id === profile.id && !(editing?.kind === "reply" && editing.id === r.id) && (
-                    <button type="button" onClick={() => startEdit("reply", r.id, r.body)} aria-label="Изменить ответ" title="Изменить" className="talk-edit-btn"><Pencil size={12} aria-hidden /></button>
+                    <button type="button" onClick={() => startEdit("reply", r.id, r.body)} aria-label={tr("talk-view.29")} title={tr("calendar-context-menu.10")} className="talk-edit-btn"><Pencil size={12} aria-hidden /></button>
                   )}
                 </p>
               </li>
@@ -219,23 +222,23 @@ export function TalkView() {
               </div>
             )}
             {replyMedia[t.id] && (
-              <div className="talk-attach"><PlainImage src={replyMedia[t.id].preview} alt="Выбранное фото" /><button type="button" aria-label="Убрать фото" onClick={() => { URL.revokeObjectURL(replyMedia[t.id].preview); setReplyMedia((m) => { const next = { ...m }; delete next[t.id]; return next; }); }}><X size={14} /></button></div>
+              <div className="talk-attach"><PlainImage src={replyMedia[t.id].preview} alt={tr("talk-view.30")} /><button type="button" aria-label={tr("support-view.17")} onClick={() => { URL.revokeObjectURL(replyMedia[t.id].preview); setReplyMedia((m) => { const next = { ...m }; delete next[t.id]; return next; }); }}><X size={14} /></button></div>
             )}
             <div className="flex gap-2">
-              <button type="button" onClick={() => choose(t.id)} aria-label="Прикрепить фото" className="talk-attach-btn icon"><ImagePlus size={17} aria-hidden="true" /></button>
-              <input value={drafts[t.id] ?? ""} onChange={(e) => setDrafts((d) => ({ ...d, [t.id]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); send(t.id, drafts[t.id] ?? ""); } }} maxLength={1000} placeholder="Ответить…" aria-label="Ответ" className="hb-input flex-1" />
-              <button type="button" onClick={() => send(t.id, drafts[t.id] ?? "")} disabled={!(drafts[t.id] ?? "").trim() && !replyMedia[t.id]} aria-label="Отправить ответ" className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-accent-600 text-on-accent disabled:opacity-50"><Send className="size-4" aria-hidden /></button>
+              <button type="button" onClick={() => choose(t.id)} aria-label={tr("support-view.10")} className="talk-attach-btn icon"><ImagePlus size={17} aria-hidden="true" /></button>
+              <input value={drafts[t.id] ?? ""} onChange={(e) => setDrafts((d) => ({ ...d, [t.id]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); send(t.id, drafts[t.id] ?? ""); } }} maxLength={1000} placeholder={tr("talk-view.31")} aria-label={tr("support-view.22")} className="hb-input flex-1" />
+              <button type="button" onClick={() => send(t.id, drafts[t.id] ?? "")} disabled={!(drafts[t.id] ?? "").trim() && !replyMedia[t.id]} aria-label={tr("talk-view.32")} className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-accent-600 text-on-accent disabled:opacity-50"><Send className="size-4" aria-hidden /></button>
             </div>
           </div>
         )}
 
         {mine && (
           <div className="mt-3 flex flex-wrap gap-4 border-t border-sand-100 pt-3 text-sm">
-            <button type="button" onClick={() => startEdit("thread", t.id, t.body)} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-ink"><Pencil className="size-4" aria-hidden />Изменить</button>
+            <button type="button" onClick={() => startEdit("thread", t.id, t.body)} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-ink"><Pencil className="size-4" aria-hidden />{tr("calendar-context-menu.10")}</button>
             <button type="button" onClick={() => void run(() => setResolved(t.id, !t.resolved))} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-ink">
-              {t.resolved ? <><RotateCcw className="size-4" aria-hidden />Открыть снова</> : <><CheckCircle2 className="size-4" aria-hidden />Отметить решённым</>}
+              {t.resolved ? <><RotateCcw className="size-4" aria-hidden />{tr("talk-view.33")}</> : <><CheckCircle2 className="size-4" aria-hidden />{tr("talk-view.34")}</>}
             </button>
-            <button type="button" onClick={() => { if (window.confirm("Удалить это обращение вместе с ответами?")) void run(() => deleteThread(t.id, [t.media_path, ...repliesOf(t.id).map((r) => r.media_path)].filter((p): p is string => Boolean(p)))); }} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-danger"><Trash2 className="size-4" aria-hidden />Удалить</button>
+            <button type="button" onClick={() => { if (window.confirm(tr("talk-view.35"))) void run(() => deleteThread(t.id, [t.media_path, ...repliesOf(t.id).map((r) => r.media_path)].filter((p): p is string => Boolean(p)))); }} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-danger"><Trash2 className="size-4" aria-hidden />{tr("avatar-picker.4")}</button>
           </div>
         )}
           </div>
@@ -247,11 +250,11 @@ export function TalkView() {
   return (
     <div className="mx-auto max-w-3xl">
       <input ref={fileInput} type="file" accept="image/*" className="sr-only" onChange={(e) => void onPick(e)} tabIndex={-1} aria-hidden="true" />
-      <PageHeader title="Разговоры" description="Место, где можно спокойно рассказать об обиде, сказать, спросить или предложить. Партнёр ответит, когда будет готов." />
+      <PageHeader title={tr("dashboard-view.19")} description={tr("talk-view.36")} />
 
       <form onSubmit={submit} className="mb-8 rounded-card bg-paper p-4 shadow-soft ring-1 ring-sand-200 sm:p-5">
         <fieldset>
-          <legend className="sr-only">О чём вы хотите поговорить</legend>
+          <legend className="sr-only">{tr("talk-view.37")}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {KINDS.map(({ id, label, icon: Icon }) => (
               <label key={id} className="cursor-pointer">
@@ -261,32 +264,32 @@ export function TalkView() {
             ))}
           </div>
         </fieldset>
-        <textarea ref={bodyRef} value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} rows={3} placeholder={current.hint} aria-label="Сообщение партнёру" className="cal-textarea mt-3" />
+        <textarea ref={bodyRef} value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} rows={3} placeholder={current.hint} aria-label={tr("talk-view.38")} className="cal-textarea mt-3" />
         {attachment && (
-          <div className="talk-attach"><PlainImage src={attachment.preview} alt="Выбранное фото" /><button type="button" aria-label="Убрать фото" onClick={() => { URL.revokeObjectURL(attachment.preview); setAttachment(null); }}><X size={14} /></button></div>
+          <div className="talk-attach"><PlainImage src={attachment.preview} alt={tr("talk-view.30")} /><button type="button" aria-label={tr("support-view.17")} onClick={() => { URL.revokeObjectURL(attachment.preview); setAttachment(null); }}><X size={14} /></button></div>
         )}
         <div className="mt-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => choose("new")} className="talk-attach-btn"><ImagePlus size={16} aria-hidden="true" /> Фото</button>
+            <button type="button" onClick={() => choose("new")} className="talk-attach-btn"><ImagePlus size={16} aria-hidden="true" /> {tr("talk-view.39")}</button>
             <p className="text-xs text-ink-faint">{body.trim().length} / 1000</p>
           </div>
-          <button disabled={(!body.trim() && !attachment) || busy} className="hb-submit mt-0! w-auto! px-6"><Send className="mr-1.5 inline size-4" aria-hidden />Отправить</button>
+          <button disabled={(!body.trim() && !attachment) || busy} className="hb-submit mt-0! w-auto! px-6"><Send className="mr-1.5 inline size-4" aria-hidden />{tr("app-section.13")}</button>
         </div>
       </form>
 
       {error && <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
-      {data === null ? <p className="text-sm text-ink-soft">Загружаем…</p> : open.length === 0 && resolved.length === 0 ? (
+      {data === null ? <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p> : open.length === 0 && resolved.length === 0 ? (
         <div className="flex flex-col items-center rounded-card border border-dashed border-sand-300 px-5 py-10 text-center text-sm leading-relaxed text-ink-faint">
           <Illustration kind="talk" />
-          <p className="mt-2 max-w-sm">Здесь пока тихо. Напишите то, что хочется сказать, но не всегда находится момент.</p>
+          <p className="mt-2 max-w-sm">{tr("talk-view.40")}</p>
         </div>
       ) : (
         <>
           <ul className="space-y-4">{open.map(renderThread)}</ul>
           {resolved.length > 0 && (
             <div className="mt-6">
-              <button type="button" onClick={() => setShowResolved((v) => !v)} className="text-sm font-medium text-ink-soft underline underline-offset-4 hover:text-ink">{showResolved ? "Скрыть решённые" : `Решённые (${resolved.length})`}</button>
+              <button type="button" onClick={() => setShowResolved((v) => !v)} className="text-sm font-medium text-ink-soft underline underline-offset-4 hover:text-ink">{showResolved ? tr("talk-view.41") : tr("talk-view.42", { length: resolved.length })}</button>
               {showResolved && <ul className="mt-4 space-y-4 opacity-80">{resolved.map(renderThread)}</ul>}
             </div>
           )}

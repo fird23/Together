@@ -5,9 +5,10 @@ import { LONG_CACHE, signedUrls } from "@/lib/signed-urls";
 import { MAX_VIDEO_BYTES, VideoError, compressVideo, fmtMB, isVideo, readVideoMeta } from "@/lib/video";
 import type { AlbumPhoto } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 export const ALBUM_BUCKET = "album-media";
-const MIGRATION_HINT = "Примените миграцию 026_photo_album.sql.";
-const VIDEO_HINT = "Для видео примените миграцию 034_album_video.sql.";
+const MIGRATION_HINT = () => tr("album.1");
+const VIDEO_HINT = () => tr("album.2");
 const BASE_COLUMNS = "id,couple_id,uploaded_by,media_path,thumb_path,caption,taken_on,created_at";
 
 export async function listAlbum(coupleId: string, limit?: number): Promise<AlbumPhoto[]> {
@@ -18,7 +19,7 @@ export async function listAlbum(coupleId: string, limit?: number): Promise<Album
   };
   let { data, error } = await run(`${BASE_COLUMNS},kind,duration_sec,size_bytes`);
   if (error) ({ data, error } = await run(BASE_COLUMNS)); // миграция 034 ещё не применена: только фото
-  if (error) throw new AppError(`Не удалось загрузить альбом. ${MIGRATION_HINT}`);
+  if (error) throw new AppError(tr("album.3", { MIGRATION_HINT: MIGRATION_HINT() }));
   return (data ?? []) as unknown as AlbumPhoto[];
 }
 
@@ -59,28 +60,28 @@ export async function uploadAlbumItem(coupleId: string, userId: string, file: Fi
   let mediaPath: string, thumbPath: string, extras: Record<string, unknown>;
   try {
     if (video) {
-      options.onStage?.("Читаем видео…");
+      options.onStage?.(tr("album.4"));
       let blob: Blob = file;
       let type = file.type || "video/mp4";
       if (file.size > MAX_VIDEO_BYTES || options.compressVideos) {
-        options.onStage?.("Сжимаем видео…", 0);
-        const packed = await compressVideo(file, (f) => options.onStage?.("Сжимаем видео…", f));
+        options.onStage?.(tr("album.5"), 0);
+        const packed = await compressVideo(file, (f) => options.onStage?.(tr("album.5"), f));
         if (file.size > MAX_VIDEO_BYTES || packed.size < file.size) { blob = packed; type = "video/webm"; }
       }
-      if (blob.size > MAX_VIDEO_BYTES) throw new VideoError(`Видео больше ${fmtMB(MAX_VIDEO_BYTES)}. Выберите ролик покороче.`);
+      if (blob.size > MAX_VIDEO_BYTES) throw new VideoError(tr("album.6", { v: fmtMB(MAX_VIDEO_BYTES) }));
       const meta = await readVideoMeta(file).catch(() => ({ duration: 0, poster: null as Blob | null }));
-      options.onStage?.("Загружаем…");
+      options.onStage?.(tr("hero-photo-settings.18"));
       mediaPath = `${coupleId}/${id}.${EXT[type] ?? "mp4"}`;
       await put(mediaPath, blob, type);
       if (meta.poster) { thumbPath = `${coupleId}/${id}_t.jpg`; await put(thumbPath, meta.poster, "image/jpeg"); } else thumbPath = mediaPath; // без обложки
       extras = { kind: "video", duration_sec: Math.round(meta.duration * 10) / 10 || null, size_bytes: blob.size };
     } else {
-      options.onStage?.("Сжимаем фото…");
+      options.onStage?.(tr("album.7"));
       let full = await compressImage(file, { maxSide: 1920, maxBytes: 700_000, format: "webp" });
       let thumb = await compressImage(file, { maxSide: 480, maxBytes: 70_000, format: "webp" });
       mediaPath = `${coupleId}/${id}.${EXT[full.type] ?? "jpg"}`;
       thumbPath = `${coupleId}/${id}_t.${EXT[thumb.type] ?? "jpg"}`;
-      options.onStage?.("Загружаем…");
+      options.onStage?.(tr("hero-photo-settings.18"));
       try { await put(mediaPath, full, full.type); }
       catch (e) {
         // Бакет ещё со старыми правилами (только JPEG): повторяем в JPEG.
@@ -95,7 +96,7 @@ export async function uploadAlbumItem(coupleId: string, userId: string, file: Fi
     }
   } catch (e) {
     if (uploaded.length) await storage.remove(uploaded);
-    if (e instanceof Error && (e as { storage?: boolean }).storage) throw new AppError(video ? `Не удалось загрузить видео. ${VIDEO_HINT}` : `Не удалось загрузить фото. ${MIGRATION_HINT}`);
+    if (e instanceof Error && (e as { storage?: boolean }).storage) throw new AppError(video ? tr("album.8", { VIDEO_HINT: VIDEO_HINT() }) : tr("album.9", { MIGRATION_HINT: MIGRATION_HINT() }));
     throw e;
   }
 
@@ -104,14 +105,14 @@ export async function uploadAlbumItem(coupleId: string, userId: string, file: Fi
   if (error && !video) ({ error } = await db().from("album_photos").insert(row)); // миграция 034 ещё не применена: фото без служебных колонок
   if (error) {
     await storage.remove(uploaded);
-    throw video ? new AppError(`Не удалось сохранить видео. ${VIDEO_HINT}`) : dbError(error);
+    throw video ? new AppError(tr("album.10", { VIDEO_HINT: VIDEO_HINT() })) : dbError(error);
   }
 }
 
 export async function updateAlbumPhoto(id: string, patch: { caption?: string | null; taken_on?: string }) {
   const { data, error } = await db().from("album_photos").update(patch).eq("id", id).select("id");
   if (error) throw dbError(error);
-  if (!data?.length) throw new AppError("Не удалось сохранить изменения.");
+  if (!data?.length) throw new AppError(tr("wishlist-view.11"));
 }
 
 export async function deleteAlbumPhoto(photo: Pick<AlbumPhoto, "id" | "media_path" | "thumb_path">) {

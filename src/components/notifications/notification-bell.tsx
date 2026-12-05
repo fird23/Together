@@ -13,16 +13,17 @@ import { refreshWebSubscription } from "@/lib/push";
 import { saveSubscription } from "@/services/notifications";
 import { cn } from "@/utils/cn";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
 const ago = (iso: string) => {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (min < 1) return "только что";
-  if (min < 60) return `${min} мин назад`;
+  if (min < 1) return tr("notification-bell.1");
+  if (min < 60) return tr("notification-bell.2", { min });
   const h = Math.round(min / 60);
-  if (h < 24) return `${h} ч назад`;
+  if (h < 24) return tr("notification-bell.3", { h });
   const d = Math.round(h / 24);
-  if (d === 1) return "вчера";
-  if (d < 7) return `${d} дн. назад`;
-  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" }).format(new Date(iso));
+  if (d === 1) return tr("notification-bell.4");
+  if (d < 7) return tr("notification-bell.5", { d });
+  return new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long" }).format(new Date(iso));
 };
 
 /** Кнопка уведомлений в шапке: список уведомлений, счётчик непрочитанных и включение на этом устройстве. */
@@ -65,7 +66,7 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => { setOpen((v) => !v); push.clearMessages(); }}
-        aria-label={inbox.unread > 0 ? `Уведомления: непрочитанных ${inbox.unread}` : "Уведомления"}
+        aria-label={inbox.unread > 0 ? tr("notification-bell.6", { unread: inbox.unread }) : tr("notification-banner.1")}
         aria-haspopup="dialog"
         aria-expanded={open}
         className="relative grid size-10 place-items-center rounded-full text-ink-soft transition hover:bg-sand-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-600"
@@ -77,12 +78,12 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Уведомления" className="fixed inset-x-4 top-[4.25rem] z-30 flex max-h-[min(34rem,calc(var(--vvh,100dvh)-5.5rem))] flex-col rounded-2xl bg-paper shadow-lift ring-1 ring-sand-200 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
+        <div role="dialog" aria-label={tr("notification-banner.1")} className="fixed inset-x-4 top-[4.25rem] z-30 flex max-h-[min(34rem,calc(var(--vvh,100dvh)-5.5rem))] flex-col rounded-2xl bg-paper shadow-lift ring-1 ring-sand-200 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
           <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3.5">
-            <p className="font-semibold">Уведомления</p>
+            <p className="font-semibold">{tr("notification-banner.1")}</p>
             <div className="flex items-center gap-1">
-              {inbox.unread > 0 && <button type="button" onClick={() => void inbox.readAll()} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-accent-700 hover:bg-sand-100"><Check className="size-3.5" aria-hidden /> Прочитать все</button>}
-              {items.length > 0 && <button type="button" onClick={() => { if (window.confirm("Очистить список уведомлений?")) void inbox.clear(); }} aria-label="Очистить список" className="grid size-7 place-items-center rounded-lg text-ink-faint hover:bg-sand-100 hover:text-danger"><Trash2 className="size-4" aria-hidden /></button>}
+              {inbox.unread > 0 && <button type="button" onClick={() => void inbox.readAll()} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-accent-700 hover:bg-sand-100"><Check className="size-3.5" aria-hidden /> {tr("notification-bell.7")}</button>}
+              {items.length > 0 && <button type="button" onClick={() => { if (window.confirm(tr("notification-bell.8"))) void inbox.clear(); }} aria-label={tr("notification-bell.9")} className="grid size-7 place-items-center rounded-lg text-ink-faint hover:bg-sand-100 hover:text-danger"><Trash2 className="size-4" aria-hidden /></button>}
             </div>
           </div>
 
@@ -91,17 +92,17 @@ export function NotificationBell() {
               <p className="text-sm font-semibold">{copy.title}</p>
               <p className="mt-0.5 text-[13px] leading-relaxed text-ink-soft">{copy.text}</p>
               {push.error && <Alert tone="error" className="mt-2">{push.error}</Alert>}
-              {status === "off" && <Button size="sm" className="mt-2.5" onClick={() => void push.enable()} loading={push.busy}><Bell className="size-4" aria-hidden /> Включить</Button>}
+              {status === "off" && <Button size="sm" className="mt-2.5" onClick={() => void push.enable()} loading={push.busy}><Bell className="size-4" aria-hidden /> {tr("notification-settings.18")}</Button>}
             </div>
           )}
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
             {inbox.items === null ? (
-              <p className="px-2 py-6 text-center text-sm text-ink-faint">Загружаем…</p>
+              <p className="px-2 py-6 text-center text-sm text-ink-faint">{tr("hero-photo-settings.18")}</p>
             ) : inbox.failed && items.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-ink-faint">Список не загрузился. Примените миграцию 028_notifications_inbox.sql и обновите страницу.</p>
+              <p className="px-3 py-6 text-center text-sm text-ink-faint">{tr("notification-bell.10")}</p>
             ) : items.length === 0 ? (
-              <p className="px-3 py-8 text-center text-sm leading-relaxed text-ink-faint">Пока нет уведомлений. Здесь появятся напоминания о привычках, особые дни и новости от партнёра.</p>
+              <p className="px-3 py-8 text-center text-sm leading-relaxed text-ink-faint">{tr("notification-bell.11")}</p>
             ) : (
               <ul>
                 {items.map((n) => (
@@ -128,9 +129,9 @@ export function NotificationBell() {
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-200 px-4 py-2.5">
             {status === "on"
-              ? <button type="button" onClick={() => void push.test()} disabled={push.busy} className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink disabled:opacity-60"><Send className="size-3.5" aria-hidden /> Проверить на этом устройстве</button>
+              ? <button type="button" onClick={() => void push.test()} disabled={push.busy} className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink disabled:opacity-60"><Send className="size-3.5" aria-hidden /> {tr("notification-bell.12")}</button>
               : <span />}
-            <Link href="/settings#notifications" onClick={() => setOpen(false)} className="text-xs font-semibold text-accent-700 underline underline-offset-4">Настройки</Link>
+            <Link href="/settings#notifications" onClick={() => setOpen(false)} className="text-xs font-semibold text-accent-700 underline underline-offset-4">{tr("notification-bell.13")}</Link>
           </div>
           {status === "on" && (push.error || push.info) && (
             <div className="px-4 pb-3">{push.error ? <Alert tone="error">{push.error}</Alert> : <Alert tone="success">{push.info}</Alert>}</div>

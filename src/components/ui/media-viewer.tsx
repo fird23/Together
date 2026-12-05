@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, X, ZoomIn, ZoomOut } from "lucide-react";
 
+import { tr } from "@/lib/i18n/tr";
 export type ViewerItem = { src: string; alt: string; /** Видео показывается плеером, а не картинкой. */ type?: "image" | "video"; poster?: string };
 
 /**
@@ -78,7 +79,7 @@ export function MediaViewer({
       ref={root}
       role="dialog"
       aria-modal="true"
-      aria-label="Просмотр фото"
+      aria-label={tr("media-viewer.1")}
       tabIndex={-1}
       className="fixed inset-0 z-[100] flex flex-col bg-neutral-950 text-white outline-none"
     >
@@ -87,16 +88,16 @@ export function MediaViewer({
         <div className="flex items-center gap-1">
           {toolbar}
           {!isVideoItem && (
-            <button type="button" onClick={() => setZoomedAt(zoomed ? null : index)} aria-label={zoomed ? "Уменьшить" : "Увеличить"} className="viewer-btn">
+            <button type="button" onClick={() => setZoomedAt(zoomed ? null : index)} aria-label={zoomed ? tr("media-viewer.2") : tr("media-viewer.3")} className="viewer-btn">
               {zoomed ? <ZoomOut size={20} aria-hidden /> : <ZoomIn size={20} aria-hidden />}
             </button>
           )}
           {canFullscreen && (
-            <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Выйти из полноэкранного режима" : "На весь экран"} className="viewer-btn hidden sm:grid">
+            <button type="button" onClick={toggleFullscreen} aria-label={fullscreen ? tr("media-viewer.4") : tr("media-viewer.5")} className="viewer-btn hidden sm:grid">
               {fullscreen ? <Minimize size={20} aria-hidden /> : <Maximize size={20} aria-hidden />}
             </button>
           )}
-          <button type="button" onClick={close} aria-label="Закрыть" className="viewer-btn"><X size={22} aria-hidden /></button>
+          <button type="button" onClick={close} aria-label={tr("about-app.20")} className="viewer-btn"><X size={22} aria-hidden /></button>
         </div>
       </div>
 
@@ -128,8 +129,8 @@ export function MediaViewer({
         </div>
         {count > 1 && !zoomed && (
           <>
-            <button type="button" onClick={() => go(-1)} disabled={index === 0} aria-label="Предыдущее фото" className="viewer-btn absolute left-2 top-1/2 hidden -translate-y-1/2 bg-black/40 disabled:opacity-30 sm:grid"><ChevronLeft size={26} aria-hidden /></button>
-            <button type="button" onClick={() => go(1)} disabled={index === count - 1} aria-label="Следующее фото" className="viewer-btn absolute right-2 top-1/2 hidden -translate-y-1/2 bg-black/40 disabled:opacity-30 sm:grid"><ChevronRight size={26} aria-hidden /></button>
+            <button type="button" onClick={() => go(-1)} disabled={index === 0} aria-label={tr("media-viewer.6")} className="viewer-btn absolute left-2 top-1/2 hidden -translate-y-1/2 bg-black/40 disabled:opacity-30 sm:grid"><ChevronLeft size={26} aria-hidden /></button>
+            <button type="button" onClick={() => go(1)} disabled={index === count - 1} aria-label={tr("media-viewer.7")} className="viewer-btn absolute right-2 top-1/2 hidden -translate-y-1/2 bg-black/40 disabled:opacity-30 sm:grid"><ChevronRight size={26} aria-hidden /></button>
           </>
         )}
       </div>

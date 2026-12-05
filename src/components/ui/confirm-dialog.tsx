@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { GENERIC_ERROR } from "@/lib/errors";
-
+import { genericError } from "@/lib/errors";
+
+import { tr } from "@/lib/i18n/tr";
 /** Подтверждение необратимых действий. Показывает ошибку, если действие не удалось. */
 export function ConfirmDialog({
   open,
@@ -45,7 +46,7 @@ export function ConfirmDialog({
       await onConfirm();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error ? e.message : genericError());
     } finally {
       setPending(false);
     }
@@ -57,7 +58,7 @@ export function ConfirmDialog({
       {error && <Alert tone="error" className="mt-4">{error}</Alert>}
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={close} disabled={pending}>
-          Отмена
+          {tr("avatar-picker.8")}
         </Button>
         <Button variant={tone === "danger" ? "danger-solid" : "primary"} onClick={confirm} loading={pending} disabled={confirmDisabled}>
           {confirmLabel}

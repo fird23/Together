@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { statusCopy, usePush } from "@/components/notifications/use-push";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { defaultPrefs, getPrefs, savePrefs } from "@/services/notifications";
 import { featureOn } from "@/utils/features";
 import type { NotificationPrefs } from "@/types";
@@ -15,6 +15,7 @@ import { useLoad } from "@/hooks/use-load";
 import { NotificationPause } from "@/components/couple/notification-pause";
 import { NotificationQuietHours } from "@/components/couple/notification-quiet-hours";
 
+import { tr } from "@/lib/i18n/tr";
 const hours = Array.from({ length: 17 }, (_, i) => i + 7); // 7:00–23:00
 const morningHours = Array.from({ length: 8 }, (_, i) => i + 5); // 5:00–12:00
 
@@ -27,7 +28,7 @@ export function NotificationSettings() {
 
   const loadPrefs = useCallback(async () => {
     if (!profile) return;
-    try { setPrefs(await getPrefs(profile.id)); } catch (e) { setPrefsError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    try { setPrefs(await getPrefs(profile.id)); } catch (e) { setPrefsError(e instanceof Error ? e.message : genericError()); }
   }, [profile]);
   useLoad(loadPrefs);
 
@@ -41,23 +42,23 @@ export function NotificationSettings() {
   const change = (patch: Partial<NotificationPrefs>) => {
     const next = { ...prefs, ...patch, timezone: defaultPrefs().timezone };
     setPrefs(next);
-    void savePrefs(profile.id, next).catch((e) => setPrefsError(e instanceof Error ? e.message : GENERIC_ERROR));
+    void savePrefs(profile.id, next).catch((e) => setPrefsError(e instanceof Error ? e.message : genericError()));
   };
 
   type ToggleKey = "habits" | "dates" | "events" | "partner_mood" | "partner_habits" | "support_replies" | "savings";
   type Row = { key: ToggleKey; title: string; text: string; hidden?: boolean };
   const reminders: Row[] = [
-    { key: "habits", title: "Привычки", text: "Напомним вечером, если останутся неотмеченные привычки.", hidden: !habitsOn },
-    { key: "dates", title: "Особенные дни", text: "100 дней вместе, полгода, годовщины: утром в этот день." },
-    { key: "events", title: "События календаря", text: "Утром в день, когда у вас стоит пометка." },
+    { key: "habits", title: tr("feature-settings.1"), text: tr("notification-settings.1"), hidden: !habitsOn },
+    { key: "dates", title: tr("notification-settings.2"), text: tr("notification-settings.3") },
+    { key: "events", title: tr("notification-settings.4"), text: tr("notification-settings.5") },
   ];
   const partner: Row[] = [
-    { key: "partner_mood", title: "Настроение партнёра", text: "Когда партнёр отметил, как он себя чувствует." },
-    { key: "savings", title: "Копилка", text: "Взносы партнёра в общие цели, достижение цели и изменение цены по ссылке." },
-    { key: "partner_habits", title: "Привычки партнёра", text: "Когда партнёр отметил выполнение привычки.", hidden: !habitsOn },
+    { key: "partner_mood", title: tr("notification-settings.6"), text: tr("notification-settings.7") },
+    { key: "savings", title: tr("dashboard-view.31"), text: tr("notification-settings.8") },
+    { key: "partner_habits", title: tr("notification-settings.9"), text: tr("notification-settings.10"), hidden: !habitsOn },
   ];
   const other: Row[] = [
-    { key: "support_replies", title: "Ответы поддержки", text: "Когда мы ответили на ваше обращение. Сам ответ всегда виден в приложении." },
+    { key: "support_replies", title: tr("notification-settings.11"), text: tr("notification-settings.12") },
   ];
 
   const renderRows = (list: Row[]) => (
@@ -69,7 +70,7 @@ export function NotificationSettings() {
             <p className="text-sm text-ink-soft">{row.text}</p>
             {row.key === "habits" && prefs.habits && (
               <label className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
-                Напоминать в
+                {tr("notification-settings.13")}
                 <select value={prefs.habits_hour} onChange={(e) => change({ habits_hour: Number(e.target.value) })} className="h-9 rounded-lg border border-sand-300 bg-paper px-2 text-ink">
                   {hours.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
                 </select>
@@ -91,16 +92,16 @@ export function NotificationSettings() {
             {subscribed ? <BellRing className="size-5" aria-hidden /> : <BellOff className="size-5" aria-hidden />}
           </span>
           <div>
-            <p className="font-semibold">{status === "loading" ? "Проверяем…" : copy.title || "Недоступно на этом устройстве"}</p>
+            <p className="font-semibold">{status === "loading" ? tr("notification-settings.14") : copy.title || tr("notification-settings.15")}</p>
             <p className="text-sm text-ink-soft">{copy.text}</p>
           </div>
         </div>
         {actionable && (
           <div className="flex shrink-0 gap-2">
-            {subscribed && <Button variant="secondary" size="sm" onClick={() => void push.test()} disabled={push.busy}><Send className="size-4" aria-hidden /> Проверить</Button>}
+            {subscribed && <Button variant="secondary" size="sm" onClick={() => void push.test()} disabled={push.busy}><Send className="size-4" aria-hidden /> {tr("notification-settings.16")}</Button>}
             {subscribed
-              ? <Button variant="secondary" size="sm" onClick={() => void push.disable()} disabled={push.busy}>Выключить</Button>
-              : <Button size="sm" onClick={() => void push.enable()} loading={push.busy}><Bell className="size-4" aria-hidden /> Включить</Button>}
+              ? <Button variant="secondary" size="sm" onClick={() => void push.disable()} disabled={push.busy}>{tr("notification-settings.17")}</Button>
+              : <Button size="sm" onClick={() => void push.enable()} loading={push.busy}><Bell className="size-4" aria-hidden /> {tr("notification-settings.18")}</Button>}
           </div>
         )}
       </div>
@@ -112,11 +113,11 @@ export function NotificationSettings() {
       <NotificationPause pausedUntil={prefs.paused_until} timeZone={prefs.timezone} onChange={(until) => change({ paused_until: until })} />
 
       <section>
-        {heading("Напоминания")}
+        {heading(tr("notification-settings.19"))}
         {renderRows(reminders)}
         {(prefs.dates || prefs.events) && (
           <label className="mt-3 flex items-center gap-2 text-sm text-ink-soft">
-            Утренние напоминания приходят в
+            {tr("notification-settings.20")}
             <select value={prefs.morning_hour} onChange={(e) => change({ morning_hour: Number(e.target.value) })} className="h-9 rounded-lg border border-sand-300 bg-paper px-2 text-ink">
               {morningHours.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
             </select>
@@ -125,12 +126,12 @@ export function NotificationSettings() {
       </section>
 
       <section>
-        {heading("Что делает партнёр")}
+        {heading(tr("notification-settings.21"))}
         {renderRows(partner)}
       </section>
 
       <section>
-        {heading("Другое")}
+        {heading(tr("notification-settings.22"))}
         {renderRows(other)}
       </section>
 

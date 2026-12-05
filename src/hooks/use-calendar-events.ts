@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { useRealtime } from "@/hooks/use-realtime";
 import { listEvents } from "@/services/calendar";
 import { expandEvents } from "@/utils/calendar";
@@ -21,7 +21,7 @@ export function useCalendarEvents(from: string, to: string) {
       setEvents(expandEvents(await listEvents(couple.id, from, to), from, to));
       setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error ? e.message : genericError());
     }
   }, [couple, from, to]);
 

@@ -5,6 +5,8 @@ import { BellOff, Moon, Sun, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isPaused, pauseLabel, pauseUntil, type PauseKind } from "@/utils/notification-time";
 
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 type Props = {
   pausedUntil: string | null;
   timeZone: string;
@@ -12,11 +14,11 @@ type Props = {
   onChange: (until: string | null) => void;
 };
 
-const OPTIONS: { kind: PauseKind; label: string; icon: typeof Clock }[] = [
-  { kind: "hour", label: "На час", icon: Clock },
-  { kind: "morning", label: "До утра", icon: Sun },
-  { kind: "day", label: "На сутки", icon: Moon },
-];
+const OPTIONS: { kind: PauseKind; label: string; icon: typeof Clock }[] = lazyI18n(() => ([
+  { kind: "hour", label: tr("notification-pause.1"), icon: Clock },
+  { kind: "morning", label: tr("notification-pause.2"), icon: Sun },
+  { kind: "day", label: tr("notification-pause.3"), icon: Moon },
+]));
 
 /** Пауза уведомлений одним нажатием. Уведомления за время паузы остаются в колокольчике, но не звонят. */
 export function NotificationPause({ pausedUntil, timeZone, onChange }: Props) {
@@ -37,17 +39,17 @@ export function NotificationPause({ pausedUntil, timeZone, onChange }: Props) {
           <BellOff className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{paused ? "Уведомления на паузе" : "Не беспокоить"}</p>
+          <p className="font-semibold">{paused ? tr("notification-pause.4") : tr("notification-pause.5")}</p>
           <p className="text-sm text-ink-soft">
             {paused && pausedUntil
-              ? `Звонить не будем ${pauseLabel(pausedUntil, current, timeZone)}. Всё пропущенное останется в колокольчике.`
-              : "Поставьте на паузу, если нужна тишина. Всё пропущенное останется в колокольчике."}
+              ? tr("notification-pause.6", { v: pauseLabel(pausedUntil, current, timeZone) })
+              : tr("notification-pause.7")}
           </p>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {paused ? (
-          <Button size="sm" onClick={() => onChange(null)}>Вернуть уведомления</Button>
+          <Button size="sm" onClick={() => onChange(null)}>{tr("notification-pause.8")}</Button>
         ) : (
           OPTIONS.map(({ kind, label, icon: Icon }) => (
             <Button key={kind} variant="secondary" size="sm" onClick={() => onChange(pauseUntil(kind, new Date(), timeZone).toISOString())}>

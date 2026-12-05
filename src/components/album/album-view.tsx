@@ -16,10 +16,11 @@ import { cn } from "@/utils/cn";
 import { isVideo } from "@/lib/video";
 import type { AlbumPhoto } from "@/types";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
 
 const monthLabel = (key: string) => {
-  const text = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" }).format(new Date(`${key}-15T12:00:00`));
+  const text = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric" }).format(new Date(`${key}-15T12:00:00`));
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
@@ -37,14 +38,14 @@ export function AlbumView() {
   if (!featureOn(couple, "album")) {
     return (
       <div className="mx-auto max-w-md rounded-card bg-paper p-8 text-center shadow-soft ring-1 ring-sand-200">
-        <p className="font-semibold">Фотоальбом отключён</p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-soft">Блок выключен в настройках пары. Фотографии сохранены: включите его обратно, когда захотите.</p>
-        <Link href="/settings#features" className="mt-4 inline-block text-sm font-semibold text-accent-700 underline underline-offset-4">Открыть настройки</Link>
+        <p className="font-semibold">{tr("album-view.1")}</p>
+        <p className="mt-1 text-sm leading-relaxed text-ink-soft">{tr("album-view.2")}</p>
+        <Link href="/settings#features" className="mt-4 inline-block text-sm font-semibold text-accent-700 underline underline-offset-4">{tr("invite-view.18")}</Link>
       </div>
     );
   }
 
-  const nameOf = (id: string) => (id === profile.id ? "вы" : partner?.display_name ?? "партнёр");
+  const nameOf = (id: string) => (id === profile.id ? tr("hero-photo-settings.6") : partner?.display_name ?? tr("hero-photo-settings.7"));
   const list = photos ?? [];
   const groups: { key: string; items: { photo: AlbumPhoto; index: number }[] }[] = [];
   list.forEach((photo, index) => {
@@ -68,14 +69,14 @@ export function AlbumView() {
       onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files); }}
     >
       <PageHeader
-        title="Фотоальбом"
-        description={list.length > 0 ? `Общих фотографий: ${list.length}. Нажмите на фото, чтобы открыть его на весь экран.` : "Общие фотографии пары: видны только вам двоим."}
+        title={tr("dashboard-view.25")}
+        description={list.length > 0 ? tr("album-view.3", { length: list.length }) : tr("album-view.4")}
         actions={
           <>
-            <input ref={input} type="file" accept="image/*,video/*" multiple className="sr-only" tabIndex={-1} aria-label="Выбрать фото и видео" onChange={(e) => pick(e.target.files)} />
+            <input ref={input} type="file" accept="image/*,video/*" multiple className="sr-only" tabIndex={-1} aria-label={tr("album-preview.3")} onChange={(e) => pick(e.target.files)} />
             <Button onClick={() => input.current?.click()} disabled={uploading}>
               {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
-              {uploading ? `${progress.stage ?? "Загружаем"}${progress.fraction !== undefined ? ` ${Math.round(progress.fraction * 100)}%` : ""} (${Math.min(progress.done + 1, progress.total)} из ${progress.total})` : "Добавить фото и видео"}
+              {uploading ? `${progress.stage ?? tr("album-view.6")}${progress.fraction !== undefined ? ` ${Math.round(progress.fraction * 100)}%` : ""} (${Math.min(progress.done + 1, progress.total)} ${tr("album-view.5")} ${progress.total})` : tr("export-data.9")}
             </Button>
           </>
         }
@@ -86,14 +87,14 @@ export function AlbumView() {
 
       <div className={cn("rounded-card transition", dragging && "bg-accent-50 ring-2 ring-dashed ring-accent-600")}>
         {photos === null ? (
-          <p className="text-sm text-ink-soft">Загружаем…</p>
+          <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
         ) : list.length === 0 ? (
           <div className="rounded-card border border-dashed border-sand-300 bg-paper px-5 py-12">
             <EmptyState
               icon={ImagePlus}
-              title="Здесь будут ваши фото и видео"
-              description="Добавьте первые фото и видео (до 20 МБ): с телефона или перетащите их сюда с компьютера. Дату съёмки можно выбрать при добавлении."
-              action={<Button onClick={() => input.current?.click()} disabled={uploading}><ImagePlus className="size-4" aria-hidden /> Добавить фото</Button>}
+              title={tr("album-view.7")}
+              description={tr("album-view.8")}
+              action={<Button onClick={() => input.current?.click()} disabled={uploading}><ImagePlus className="size-4" aria-hidden /> {tr("avatar-picker.3")}</Button>}
             />
           </div>
         ) : (
@@ -106,7 +107,7 @@ export function AlbumView() {
                     <button
                       type="button"
                       onClick={() => setOpen(index)}
-                      aria-label={photo.caption ? `Открыть: ${photo.caption}` : photo.kind === "video" ? "Открыть видео" : "Открыть фото на весь экран"}
+                      aria-label={photo.caption ? tr("album-preview.6", { caption: photo.caption }) : photo.kind === "video" ? tr("album-preview.7") : tr("album-preview.8")}
                       className="group relative block aspect-square w-full overflow-hidden rounded-xl bg-sand-100 ring-1 ring-sand-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-600"
                     >
                       {thumbs[photo.thumb_path] && photo.thumb_path !== photo.media_path && (

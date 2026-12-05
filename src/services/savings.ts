@@ -2,6 +2,7 @@ import { db } from "@/lib/supabase";
 import { dbError, AppError } from "@/lib/errors";
 import { fetchAllRows } from "@/lib/paged";
 
+import { tr } from "@/lib/i18n/tr";
 export type GoalScope = "shared" | "personal";
 
 export type Goal = {
@@ -17,7 +18,7 @@ export type GoalFields = {
   deadline: string | null; plan_amount: number | null; plan_period: "week" | "month" | null; color: string | null;
 };
 
-const HINT = "Копилка не готова: примените миграцию 040_savings.sql в Supabase.";
+const HINT = () => tr("savings.1");
 const num = (v: unknown) => Number(v ?? 0);
 
 const toGoal = (r: Record<string, unknown>): Goal => ({
@@ -43,14 +44,14 @@ export async function listContributions(goalIds: string[]): Promise<GoalContribu
 
 export async function createGoal(coupleId: string, ownerId: string, fields: GoalFields): Promise<Goal> {
   const { data, error } = await db().from("savings_goals").insert({ couple_id: coupleId, owner_id: ownerId, ...fields }).select("*").single();
-  if (error) throw new AppError(HINT);
+  if (error) throw new AppError(HINT());
   return toGoal(data as Record<string, unknown>);
 }
 
 export async function updateGoal(id: string, fields: Partial<GoalFields> & { archived_at?: string | null }): Promise<void> {
   const { data, error } = await db().from("savings_goals").update(fields).eq("id", id).select("id");
   if (error) throw dbError(error);
-  if (!data?.length) throw new AppError("Не удалось сохранить: у вас нет прав на эту цель.");
+  if (!data?.length) throw new AppError(tr("savings.2"));
 }
 
 export async function deleteGoal(id: string): Promise<void> {

@@ -9,11 +9,13 @@ import { addDays } from "@/utils/days";
 import { cleanTodoTitle } from "@/utils/todo-title";
 import type { CalendarEvent, Todo } from "@/types";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 const HOUR = 48; // пикселей на час
 const SNAP = 15; // шаг сетки, минут
 const DAY_MIN = 1440;
 const MIN_LAYOUT = 30; // для раскладки короткое событие занимает хотя бы столько
-const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const WEEKDAYS = lazyI18n(() => ([tr("calendar-preview.5"), tr("calendar-preview.6"), tr("calendar-preview.7"), tr("calendar-preview.8"), tr("calendar-preview.9"), tr("calendar-preview.10"), tr("calendar-preview.11")]));
 
 const px = (m: number) => (m / 60) * HOUR;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
@@ -22,7 +24,7 @@ const floorTo = (m: number, step = SNAP) => Math.floor(m / step) * step;
 const ceilTo = (m: number, step = SNAP) => Math.ceil(m / step) * step;
 const evStyle = (hex: string) => ({ "--ev": hex }) as CSSProperties;
 const keyOf = (ev: CalendarEvent) => `${ev.id}:${ev.start_day}`;
-const fullDate = (iso: string) => new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+const fullDate = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 type Op =
   | { kind: "create"; day: string; a: number; b: number }
@@ -322,7 +324,7 @@ export function CalendarWeek({
   const lanesByDay = new Map(days.map((day) => [day, layoutCascade(blocks.filter((x) => x.day === day).map((x) => ({ id: x.ghost ? `${keyOf(x.ev)}:copy` : keyOf(x.ev), start: x.start, end: Math.max(x.end, x.start + MIN_LAYOUT) })))]));
 
   return (
-    <div ref={scroller} className="cw-scroll" role="group" aria-label="Неделя" data-no-pull>
+    <div ref={scroller} className="cw-scroll" role="group" aria-label={tr("calendar-toolbar.5")} data-no-pull>
       <div className="cw-inner">
         <div className="cw-top">
           <div className="cw-row">
@@ -335,28 +337,28 @@ export function CalendarWeek({
             ))}
           </div>
           <div className="cw-row cw-allday">
-            <div className="cw-axis-cell cw-allday-label">весь день</div>
+            <div className="cw-axis-cell cw-allday-label">{tr("calendar-week.1")}</div>
             {days.map((d) => {
               const evs = allDay(d), tds = todosOn(d);
               const shown = 3;
               const extra = Math.max(0, evs.length + tds.length - shown);
               return (
-                <div key={d} className="cw-allday-cell" onDoubleClick={() => onCreateAllDay(d)} title="Двойной клик: пометка на весь день">
+                <div key={d} className="cw-allday-cell" onDoubleClick={() => onCreateAllDay(d)} title={tr("calendar-week.2")}>
                   {evs.slice(0, shown).map((ev) => (
                     <div key={keyOf(ev)} role="button" tabIndex={0} className="cal-chip" style={evStyle(colorHex(ev.color))} title={ev.title}
                       onClick={() => onEdit(ev)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEdit(ev); } }}
                       onPointerEnter={() => onHoverEvent(ev)} onPointerLeave={() => onHoverEvent(null)}
                       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onEventContext(e.clientX, e.clientY, ev); }}>
-                      {(() => { const a = authorOf(ev); return a ? <i className={cn("cal-by", a.mine && "is-mine")} title={`Создал(а): ${a.name}`} aria-hidden="true">{a.initial}</i> : null; })()}{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}
+                      {(() => { const a = authorOf(ev); return a ? <i className={cn("cal-by", a.mine && "is-mine")} title={tr("calendar-month-grid.3", { name: a.name })} aria-hidden="true">{a.initial}</i> : null; })()}{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}
                     </div>
                   ))}
                   {tds.slice(0, Math.max(0, shown - evs.length)).map((t) => (
-                    <div key={t.id} role="button" tabIndex={0} className={cn("cal-chip cal-chip-todo", t.done_at && "is-done")} style={evStyle(colorHex(t.color ?? "gray"))} title={`Дело: ${cleanTodoTitle(t.title)}`}
+                    <div key={t.id} role="button" tabIndex={0} className={cn("cal-chip cal-chip-todo", t.done_at && "is-done")} style={evStyle(colorHex(t.color ?? "gray"))} title={tr("calendar-week.3", { v: cleanTodoTitle(t.title) })}
                       onClick={onOpenTodos} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onOpenTodos(); } }}>
                       {t.done_at ? "✓ " : "☐ "}{cleanTodoTitle(t.title)}
                     </div>
                   ))}
-                  {extra > 0 && <span className="cal-more">+{extra} ещё</span>}
+                  {extra > 0 && <span className="cal-more">+{tr("calendar-month-grid.6", { extra })}</span>}
                 </div>
               );
             })}
@@ -408,7 +410,7 @@ export function CalendarWeek({
                   role="button"
                   tabIndex={ghost ? -1 : 0}
                   aria-hidden={ghost || undefined}
-                  aria-label={`${ev.title}, ${minToTime(start)}–${minToTime(end)}${author ? `, создал(а): ${author.name}` : ""}`}
+                  aria-label={`${ev.title}, ${minToTime(start)}–${minToTime(end)}${author ? tr("calendar-week.4", { name: author.name }) : ""}`}
                   className={cn("cw-block", short && "is-short", (dragging || lifted === k) && "is-dragging", lifted === k && "is-lifted", ghost && "is-copy", author && "has-by")}
                   style={{
                     ...evStyle(colorHex(ev.color)), top: px(start), height: Math.max(px(end - start) - 2, 18),
@@ -432,7 +434,7 @@ export function CalendarWeek({
                     }
                   }}
                 >
-                  {author && <i className={cn("cw-by", author.mine && "is-mine")} title={`Создал(а): ${author.name}`} aria-hidden="true">{author.initial}</i>}
+                  {author && <i className={cn("cw-by", author.mine && "is-mine")} title={tr("calendar-month-grid.3", { name: author.name })} aria-hidden="true">{author.initial}</i>}
                   {short
                     ? <span className="cw-line"><em>{minToTime(start)}</em> {ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</span>
                     : <><b>{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</b><span>{minToTime(start)}–{minToTime(end)}</span>{roomy && author && <span className="cw-author">{author.name}</span>}</>}

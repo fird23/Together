@@ -1,14 +1,17 @@
+
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 /** Варианты иконки Together. Для Android-приложения переключаются по-настоящему, для сайта влияют на ярлык «На экран Домой». */
 export type AppIconId = "classic" | "night" | "sunset" | "mint" | "rose" | "graphite";
 
-export const APP_ICONS: { id: AppIconId; label: string }[] = [
-  { id: "classic", label: "Классика" },
-  { id: "night", label: "Ночь" },
-  { id: "sunset", label: "Закат" },
-  { id: "mint", label: "Мята" },
-  { id: "rose", label: "Роза" },
-  { id: "graphite", label: "Графит" },
-];
+export const APP_ICONS: { id: AppIconId; label: string }[] = lazyI18n(() => ([
+  { id: "classic", label: tr("app-icons.1") },
+  { id: "night", label: tr("app-icons.2") },
+  { id: "sunset", label: tr("app-icons.3") },
+  { id: "mint", label: tr("app-icons.4") },
+  { id: "rose", label: tr("app-icons.5") },
+  { id: "graphite", label: tr("app-icons.6") },
+]));
 
 export const isIconId = (v: unknown): v is AppIconId => APP_ICONS.some((i) => i.id === v);
 

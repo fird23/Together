@@ -1,7 +1,8 @@
 import { UserPlus } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import type { Profile } from "@/types";
-
+
+import { tr } from "@/lib/i18n/tr";
 /** Два аватара внахлёст — как круги в логотипе. Если партнёра ещё нет, второе место пустое. */
 export function PartnersPair({ me, partner, partnerName, compact = false }: { me: Profile; partner: Profile | null; partnerName?: string; compact?: boolean }) {
   const second = partner?.display_name ?? partnerName;
@@ -20,7 +21,7 @@ export function PartnersPair({ me, partner, partnerName, compact = false }: { me
         </div>
       </div>
       <p className={`${compact ? "mt-3 text-base" : "mt-5 text-xl sm:text-2xl"} font-serif font-medium`}>
-        {second ? `${me.display_name} и ${second}` : me.display_name}
+        {second ? tr("partners-pair.1", { display_name: me.display_name, second }) : me.display_name}
       </p>
     </div>
   );

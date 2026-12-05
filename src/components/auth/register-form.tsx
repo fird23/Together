@@ -12,7 +12,8 @@ import { useValidatedForm } from "@/hooks/use-validated-form";
 import { registerSchema } from "@/lib/validation";
 import { signUp } from "@/services/auth";
 import { authHref, extractInviteToken } from "@/lib/invite";
-
+
+import { tr } from "@/lib/i18n/tr";
 export function RegisterForm({ invite, next }: { invite?: string; next?: string }) {
   const token = extractInviteToken(invite);
   const redirectPath = token ? `/invite/${token}` : "/login";
@@ -31,12 +32,12 @@ export function RegisterForm({ invite, next }: { invite?: string; next?: string 
           <MailCheck className="size-6" aria-hidden />
         </span>
         <AuthHeading
-          title="Проверьте почту"
-          description={`Мы отправили письмо на ${sentTo}. Перейдите по ссылке из письма, чтобы подтвердить адрес. После этого вы сразу попадёте в приложение.`}
+          title={tr("register-form.1")}
+          description={tr("register-form.2", { sentTo })}
         />
         <ResendButton email={sentTo} redirectPath={redirectPath} />
         <ButtonLink href={authHref("/login", invite, next)} variant="ghost" fullWidth className="mt-3">
-          Вернуться ко входу
+          {tr("forgot-password-form.4")}
         </ButtonLink>
       </div>
     );
@@ -44,20 +45,20 @@ export function RegisterForm({ invite, next }: { invite?: string; next?: string 
 
   return (
     <>
-      <AuthHeading title="Создайте аккаунт" description="Это займёт минуту. Пару вы соберёте на следующем шаге." />
+      <AuthHeading title={tr("register-form.3")} description={tr("register-form.4")} />
       {token && (
-        <Alert tone="info" className="mb-5" title="Вас пригласили в пару">
-          Создайте аккаунт, и мы покажем приглашение.
+        <Alert tone="info" className="mb-5" title={tr("login-form.4")}>
+          {tr("register-form.5")}
         </Alert>
       )}
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <TextField
           name="name"
-          label="Как вас называть"
+          label={tr("register-form.6")}
           icon={UserRound}
           autoComplete="given-name"
-          placeholder="Например, Анна"
-          hint="Это имя увидит ваш партнёр."
+          placeholder={tr("register-form.7")}
+          hint={tr("register-form.8")}
           error={errors.name}
           disabled={pending}
         />
@@ -73,10 +74,10 @@ export function RegisterForm({ invite, next }: { invite?: string; next?: string 
         />
         <PasswordField
           name="password"
-          label="Пароль"
+          label={tr("login-form.5")}
           autoComplete="new-password"
-          placeholder="Не меньше 8 символов"
-          hint="Буквы и хотя бы одна цифра."
+          placeholder={tr("register-form.9")}
+          hint={tr("register-form.10")}
           error={errors.password}
           disabled={pending}
         />
@@ -84,20 +85,20 @@ export function RegisterForm({ invite, next }: { invite?: string; next?: string 
           <label className="flex items-start gap-3 text-sm leading-relaxed text-ink-soft">
             <input type="checkbox" name="consent" disabled={pending} aria-invalid={Boolean(errors.consent)} className="mt-1 size-4 shrink-0 accent-[var(--c-accent-600,#4b57a0)]" />
             <span>
-              Я принимаю <Link href="/terms" target="_blank" className="font-medium text-accent-700 underline">Пользовательское соглашение</Link> и даю согласие на обработку персональных данных согласно <Link href="/privacy" target="_blank" className="font-medium text-accent-700 underline">Политике конфиденциальности</Link>.
+              {tr("register-form.11")} <Link href="/terms" target="_blank" className="font-medium text-accent-700 underline">{tr("page.71")}</Link> {tr("register-form.12")} <Link href="/privacy" target="_blank" className="font-medium text-accent-700 underline">{tr("page.91")}</Link>.
             </span>
           </label>
           {errors.consent && <p className="mt-1.5 text-sm text-danger" role="alert">{errors.consent}</p>}
         </div>
         {formError && <Alert tone="error">{formError}</Alert>}
         <Button type="submit" size="lg" fullWidth loading={pending}>
-          Создать аккаунт
+          {tr("login-form.10")}
         </Button>
       </form>
       <p className="mt-8 text-center text-ink-soft">
-        Уже есть аккаунт?{" "}
+        {tr("register-form.13", { v: " " })}
         <Link href={authHref("/login", invite, next)} className="font-medium text-accent-700 hover:underline">
-          Войти
+          {tr("login-form.8")}
         </Link>
       </p>
     </>

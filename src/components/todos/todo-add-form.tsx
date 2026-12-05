@@ -11,6 +11,7 @@ import { cn } from "@/utils/cn";
 import type { Subtask } from "@/utils/todo-title";
 import type { EventColor } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 export type NewTodoValues = { title: string; comment: string; subtasks: Subtask[]; who: Who; due: string; color: EventColor | null };
 
 type Props = {
@@ -55,25 +56,25 @@ export function TodoAddForm({ hasPartner, partnerName, onAdd }: Props) {
           value={title} 
           onChange={(e) => setTitle(e.target.value)} 
           maxLength={120} 
-          placeholder="Новое дело…" 
-          aria-label="Новое дело" 
+          placeholder={tr("todo-add-form.1")} 
+          aria-label={tr("quick-actions.4")} 
           className="hb-input todo-title-input sm:flex-1" 
         />
         <button disabled={!title.trim() || busy} className="hb-submit mt-0! sm:w-auto! sm:px-6">
-          <Plus className="mr-1.5 inline size-4" aria-hidden />Добавить
+          <Plus className="mr-1.5 inline size-4" aria-hidden />{tr("album-preview.4")}
         </button>
       </div>
 
       {/* Настройки (Кто, Срок, Цвет) и переключатель деталей в одной аккуратной строке */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="hb-segment mt-0!" role="radiogroup" aria-label="Для кого дело">
-            {([["both", "Вместе"], ["me", "Я"], ...(hasPartner ? [["partner", partnerName]] : [])] as [Who, string][]).map(([id, label]) => (
+          <div className="hb-segment mt-0!" role="radiogroup" aria-label={tr("todo-add-form.2")}>
+            {([["both", tr("habit-detail.4")], ["me", tr("todo-add-form.3")], ...(hasPartner ? [["partner", partnerName]] : [])] as [Who, string][]).map(([id, label]) => (
               <button type="button" key={id} role="radio" aria-checked={who === id} className={cn("px-2.5 py-1 text-xs", who === id && "active")} onClick={() => setWho(id)}>{label}</button>
             ))}
           </div>
           <DueDateButton value={due} onChange={setDue} />
-          <ColorPicker value={color} onChange={setColor} label="Цвет дела" />
+          <ColorPicker value={color} onChange={setColor} label={tr("todo-add-form.4")} />
         </div>
 
         <button
@@ -82,7 +83,7 @@ export function TodoAddForm({ hasPartner, partnerName, onAdd }: Props) {
           className="text-xs font-medium text-accent-700 hover:underline flex items-center gap-1"
         >
           <MessageSquare size={13} />
-          {showDetails ? "Скрыть детали" : "+ Комментарий и подпункты"}
+          {showDetails ? tr("todo-add-form.5") : tr("todo-add-form.6")}
         </button>
       </div>
 
@@ -92,11 +93,11 @@ export function TodoAddForm({ hasPartner, partnerName, onAdd }: Props) {
           <input
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Комментарий к делу…"
+            placeholder={tr("todo-add-form.7")}
             className="hb-input text-xs"
           />
 
-          <SubtaskEditor subtasks={subtasks} onChange={setSubtasks} draft={draft} onDraft={setDraft} addLabel="+ Подпункт" />
+          <SubtaskEditor subtasks={subtasks} onChange={setSubtasks} draft={draft} onDraft={setDraft} addLabel={tr("todo-add-form.8")} />
         </div>
       )}
     </form>

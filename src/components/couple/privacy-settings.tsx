@@ -6,9 +6,10 @@ import type { LucideIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { getShareSavings, getShareWishlistMarks, setShareSavings, setShareWishlistMarks } from "@/services/privacy";
 
+import { tr } from "@/lib/i18n/tr";
 type RowProps = {
   userId: string | undefined;
   icon: LucideIcon;
@@ -31,7 +32,7 @@ function ShareRow({ userId, icon: Icon, title, onText, offText, load, save }: Ro
     let alive = true;
     load(userId)
       .then((v) => { if (alive) { setShare(v); setLoaded(true); } })
-      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : GENERIC_ERROR); });
+      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : genericError()); });
     return () => { alive = false; };
   }, [userId, load]);
 
@@ -39,7 +40,7 @@ function ShareRow({ userId, icon: Icon, title, onText, offText, load, save }: Ro
     if (!userId) return;
     setBusy(true); setError("");
     try { await save(userId, next); setShare(next); }
-    catch (e) { setError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    catch (e) { setError(e instanceof Error ? e.message : genericError()); }
     setBusy(false);
   }
 
@@ -65,15 +66,15 @@ export function PrivacySettings() {
   return (
     <div className="space-y-5">
       <ShareRow
-        userId={userId} icon={Eye} title="Партнёр видит мои отметки в вишлистах"
-        onText="Партнёр видит, какие из его желаний вы отметили."
-        offText="Сейчас отметки видите только вы: партнёр не узнает, что вы отметили."
+        userId={userId} icon={Eye} title={tr("privacy-settings.1")}
+        onText={tr("privacy-settings.2")}
+        offText={tr("privacy-settings.3")}
         load={getShareWishlistMarks} save={setShareWishlistMarks}
       />
       <ShareRow
-        userId={userId} icon={PiggyBank} title="Партнёр видит мои личные цели в копилке"
-        onText="Партнёр видит ваши личные цели и прогресс, но менять их не может. Общие цели видны всегда."
-        offText="Сейчас ваши личные цели видите только вы. Общие цели видны обоим."
+        userId={userId} icon={PiggyBank} title={tr("privacy-settings.4")}
+        onText={tr("privacy-settings.5")}
+        offText={tr("privacy-settings.6")}
         load={getShareSavings} save={setShareSavings}
       />
     </div>

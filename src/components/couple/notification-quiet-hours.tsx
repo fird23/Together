@@ -3,6 +3,7 @@
 import { Moon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 
+import { tr } from "@/lib/i18n/tr";
 type Props = {
   enabled: boolean;
   from: number;
@@ -29,16 +30,16 @@ export function NotificationQuietHours({ enabled, from, to, onChange }: Props) {
         <div className="flex min-w-0 items-start gap-3">
           <Moon className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden />
           <div>
-            <p className="font-medium">Тихие часы</p>
-            <p className="text-sm text-ink-soft">В это время пуши не беспокоят. Напоминания, которые попали на тихие часы, не придут.</p>
+            <p className="font-medium">{tr("notification-quiet-hours.1")}</p>
+            <p className="text-sm text-ink-soft">{tr("notification-quiet-hours.2")}</p>
           </div>
         </div>
-        <Switch checked={enabled} onChange={(v) => onChange({ quiet_enabled: v })} label="Тихие часы" />
+        <Switch checked={enabled} onChange={(v) => onChange({ quiet_enabled: v })} label={tr("notification-quiet-hours.1")} />
       </div>
       {enabled && (
         <div className="mt-3 flex flex-wrap items-center gap-4 pl-8">
-          {select(from, "С", "quiet_from")}
-          {select(to, "До", "quiet_to")}
+          {select(from, tr("calendar-event-modal.15"), "quiet_from")}
+          {select(to, tr("notification-quiet-hours.3"), "quiet_to")}
         </div>
       )}
     </div>

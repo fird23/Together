@@ -5,6 +5,7 @@ import { signedUrls } from "@/lib/signed-urls";
 import { AppError } from "@/lib/errors";
 import { buildCsvFiles, exportReadme, type ExportData, type ExportPerson, type MediaNames } from "@/utils/export-csv";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
 const ALBUM = "album-media";
 const TALK = "talk-media";
 const HERO = "couple-photos";
@@ -55,13 +56,13 @@ export function planMedia(data: ExportData, heroPaths: string[]): MediaItem[] {
     if (!path || seen.has(`${bucket}:${path}`)) return;
     seen.add(`${bucket}:${path}`);
     const id = path.split("/").pop()!.replace(/\.\w+$/, "").slice(0, 8);
-    items.push({ bucket, path, name: `Фото/${folder}/${(date ?? "").slice(0, 10) || "без-даты"}_${id}.${ext(path)}` });
+    items.push({ bucket, path, name: `${tr("export.1")}${folder}/${(date ?? "").slice(0, 10) || tr("export.2")}_${id}.${ext(path)}` });
   };
-  for (const a of data.album) add(ALBUM, a.media_path, "Альбом", a.taken_on ?? a.created_at);
-  for (const t of data.threads) add(TALK, t.media_path, "Разговоры", t.created_at);
-  for (const r of data.replies) add(TALK, r.media_path, "Разговоры", r.created_at);
-  for (const w of data.wishes) add(TALK, w.media_path, "Желания", w.created_at);
-  for (const path of heroPaths) add(HERO, path, "Главное фото", null);
+  for (const a of data.album) add(ALBUM, a.media_path, tr("admin-overview.17"), a.taken_on ?? a.created_at);
+  for (const t of data.threads) add(TALK, t.media_path, tr("dashboard-view.19"), t.created_at);
+  for (const r of data.replies) add(TALK, r.media_path, tr("dashboard-view.19"), r.created_at);
+  for (const w of data.wishes) add(TALK, w.media_path, tr("export.3"), w.created_at);
+  for (const path of heroPaths) add(HERO, path, tr("export.4"), null);
   return items;
 }
 
@@ -81,7 +82,7 @@ export async function buildExport(options: {
   withMedia: boolean; signal: AbortSignal; onProgress: (p: ExportProgress) => void;
 }): Promise<{ blob: Blob; skipped: number }> {
   const { coupleId, me, partner, coupleStart, withMedia, signal, onProgress } = options;
-  const check = () => { if (signal.aborted) throw new AppError("Скачивание отменено."); };
+  const check = () => { if (signal.aborted) throw new AppError(tr("export.5")); };
 
   onProgress({ phase: "data", done: 0, total: 1 });
   const data = await loadExportData(coupleId, me, partner, coupleStart);
@@ -113,7 +114,7 @@ export async function buildExport(options: {
             if (!response || !response.ok) throw new Error("not ok");
             media.push({ name: item.name, blob: await response.blob() });
           } catch {
-            if (signal.aborted) throw new AppError("Скачивание отменено.");
+            if (signal.aborted) throw new AppError(tr("export.5"));
             skippedNames.push(item.name);
           }
           onProgress({ phase: "media", done: ++done, total: planned.length });
@@ -125,12 +126,12 @@ export async function buildExport(options: {
   check();
 
   onProgress({ phase: "zip", done: 0, total: 1 });
-  const stamp = new Date().toLocaleString("ru-RU");
+  const stamp = new Date().toLocaleString(currentLocale());
   const files = [
-    { name: "Прочти меня.txt", input: exportReadme(data, stamp, withMedia, skippedNames.length) },
+    { name: tr("export.6"), input: exportReadme(data, stamp, withMedia, skippedNames.length) },
     ...csv.map((f) => ({ name: f.name, input: f.content })),
     ...media.map((m) => ({ name: m.name, input: m.blob })),
-    ...(skippedNames.length ? [{ name: "Не скачалось.txt", input: skippedNames.join("\r\n") }] : []),
+    ...(skippedNames.length ? [{ name: tr("export.7"), input: skippedNames.join("\r\n") }] : []),
   ];
   const blob = await downloadZip(files).blob();
   return { blob, skipped: skippedNames.length };

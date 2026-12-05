@@ -9,7 +9,7 @@ import { FeatureOff } from "@/components/ui/feature-off";
 import { Modal } from "@/components/ui/modal";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useRealtime } from "@/hooks/use-realtime";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { addTodo, listTodos, removeTodo, setTodoDone, setTodoOrder, updateTodo } from "@/services/todos";
 import { addDays, todayISO } from "@/utils/days";
 import { TodoRow } from "@/components/todos/todo-row";
@@ -20,10 +20,11 @@ import { featureOn } from "@/utils/features";
 import type { Todo } from "@/types";
 import { useLoad } from "@/hooks/use-load";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
 type Filter = "all" | Who;
 
 const shortDate = (iso: string) => 
-  new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" })
+  new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", timeZone: "UTC" })
     .format(new Date(`${iso}T00:00:00Z`))
     .replace(".", "");
 
@@ -44,19 +45,19 @@ export function TodosView() {
   const load = useCallback(async () => {
     if (!couple) return;
     try { setItems(await listTodos(couple.id)); setError(""); }
-    catch (e) { setItems((prev) => prev ?? []); setError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    catch (e) { setItems((prev) => prev ?? []); setError(e instanceof Error ? e.message : genericError()); }
   }, [couple]);
   useLoad(load);
   useRealtime("todos", load, { filter: couple ? `couple_id=eq.${couple.id}` : undefined, enabled: Boolean(couple) });
 
   if (!couple || !profile) return null;
-  if (!featureOn(couple, "todos")) return <FeatureOff kind="todos" title="Дела" />;
+  if (!featureOn(couple, "todos")) return <FeatureOff kind="todos" title={tr("admin-overview.8")} />;
 
-  const partnerName = partner?.display_name ?? "Партнёр";
+  const partnerName = partner?.display_name ?? tr("couple-hero.7");
   const today = todayISO();
   const tomorrow = addDays(today, 1);
-  const nameOf = (id: string | null) => (id === null ? "Вместе" : id === profile.id ? "Вы" : partnerName);
-  const dueLabel = (iso: string) => (iso === today ? "Сегодня" : iso === tomorrow ? "Завтра" : shortDate(iso));
+  const nameOf = (id: string | null) => (id === null ? tr("habit-detail.4") : id === profile.id ? tr("memories-card.7") : partnerName);
+  const dueLabel = (iso: string) => (iso === today ? tr("calendar-toolbar.3") : iso === tomorrow ? tr("upcoming-dates.1") : shortDate(iso));
   const whoOf = (t: Todo): Who => (t.assignee_id === null ? "both" : t.assignee_id === profile.id ? "me" : "partner");
   const assigneeId = (w: Who) => (w === "both" ? null : w === "me" ? profile.id : partner?.id ?? null);
 
@@ -93,18 +94,18 @@ export function TodosView() {
         await setTodoOrder(moved.id, value);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error ? e.message : genericError());
       await load();
     }
   }
   
   const filters: { id: Filter; label: string }[] = [
-    { id: "all", label: "Все" }, { id: "me", label: "Мои" }, ...(partner ? [{ id: "partner" as Filter, label: partnerName }] : []), { id: "both", label: "Вместе" },
+    { id: "all", label: tr("calendar-toolbar.7") }, { id: "me", label: tr("calendar-toolbar.8") }, ...(partner ? [{ id: "partner" as Filter, label: partnerName }] : []), { id: "both", label: tr("habit-detail.4") },
   ];
 
   async function run(task: () => Promise<void>) {
     setError("");
-    try { await task(); await load(); } catch (e) { setError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    try { await task(); await load(); } catch (e) { setError(e instanceof Error ? e.message : genericError()); }
   }
 
   async function addNewTodo(v: NewTodoValues): Promise<boolean> {
@@ -133,11 +134,11 @@ export function TodosView() {
 
   const remove = (t: Todo) => {
     const { cleanTitle } = parseTodoTitle(t.title);
-    if (window.confirm(`Удалить дело «${cleanTitle}»?`)) void run(() => removeTodo(t.id)); 
+    if (window.confirm(tr("todos-view.1", { cleanTitle }))) void run(() => removeTodo(t.id)); 
   };
   
   const clearDone = () => {
-    if (!window.confirm(`Удалить выполненные дела (${done.length})?`)) return;
+    if (!window.confirm(tr("todos-view.2", { length: done.length }))) return;
     void run(async () => { await Promise.all(done.map((t) => removeTodo(t.id))); });
   };
 
@@ -147,18 +148,18 @@ export function TodosView() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Список дел" description="Общие и личные дела: от «купить билеты» до «позвонить маме». Изменения видны обоим сразу." />
+      <PageHeader title={tr("dashboard-view.16")} description={tr("todos-view.3")} />
 
       <TodoAddForm hasPartner={Boolean(partner)} partnerName={partnerName} onAdd={addNewTodo} />
 
       {/* Панель вкладок и фильтров */}
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:mt-8">
         <div className="wishlist-tabs mb-0" role="tablist">
-          <button role="tab" aria-selected={tab === "active"} className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>Нужно сделать <span>{active.length}</span></button>
-          <button role="tab" aria-selected={tab === "done"} className={tab === "done" ? "active" : ""} onClick={() => setTab("done")}>Готово <span>{done.length}</span></button>
+          <button role="tab" aria-selected={tab === "active"} className={tab === "active" ? "active" : ""} onClick={() => setTab("active")}>{tr("todos-view.4")} <span>{active.length}</span></button>
+          <button role="tab" aria-selected={tab === "done"} className={tab === "done" ? "active" : ""} onClick={() => setTab("done")}>{tr("dashboard-view.41")} <span>{done.length}</span></button>
         </div>
 
-        <div className="todo-filters self-end sm:self-auto" role="group" aria-label="Чьи дела показывать">
+        <div className="todo-filters self-end sm:self-auto" role="group" aria-label={tr("todos-view.5")}>
           {filters.map((f) => <button type="button" key={f.id} aria-pressed={filter === f.id} className={filter === f.id ? "active" : ""} onClick={() => setFilter(f.id)}>{f.label}</button>)}
         </div>
       </div>
@@ -166,11 +167,11 @@ export function TodosView() {
       {error && <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
       {items === null ? (
-        <p className="text-sm text-ink-soft">Загружаем…</p>
+        <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
       ) : shown.length === 0 ? (
         <div className="flex flex-col items-center rounded-card border border-dashed border-sand-300 px-5 py-10 text-center text-sm leading-relaxed text-ink-faint">
           <Illustration kind="todos" />
-          <p className="mt-2">{filter !== "all" ? "В этом разделе ничего нет." : tab === "active" ? "Все дела сделаны. Добавьте новое или отдохните." : "Выполненных дел пока нет."}</p>
+          <p className="mt-2">{filter !== "all" ? tr("todos-view.6") : tab === "active" ? tr("todos-preview.3") : tr("todos-view.7")}</p>
         </div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => void onDragEnd(e)}>
@@ -187,9 +188,9 @@ export function TodosView() {
         </SortableContext>
         </DndContext>
       )}
-      {tab === "done" && done.length > 0 && <button type="button" onClick={clearDone} className="mt-4 text-sm font-medium text-ink-soft underline underline-offset-4 hover:text-danger">Очистить выполненные</button>}
+      {tab === "done" && done.length > 0 && <button type="button" onClick={clearDone} className="mt-4 text-sm font-medium text-ink-soft underline underline-offset-4 hover:text-danger">{tr("todos-view.8")}</button>}
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Изменить дело">
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={tr("todos-view.9")}>
         {editing && <EditForm key={editing.id} todo={editing} who={whoOf(editing)} partnerName={partnerName} hasPartner={Boolean(partner)}
           onCancel={() => setEditing(null)}
           onSave={async (value) => { 

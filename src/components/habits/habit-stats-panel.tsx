@@ -9,20 +9,22 @@ import { WEEKDAY_SHORT, completionRate, computePairStreak, computeStreak, weekSt
 import { addDays } from "@/utils/days";
 import type { EventColor } from "@/types";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 type HabitRow = { id: string; title: string; scope: "shared" | "personal"; owner_id: string | null; icon?: string | null; color?: EventColor | null; week_days?: number[] | null; per_week?: number | null };
 type Mark = { habit_id: string; user_id: string; day: string };
 type Who = "me" | "partner" | "both";
 type Range = 7 | 30 | 90;
 
-const shortDay = (iso: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(".", "");
-const monthShort = (iso: string) => new Intl.DateTimeFormat("ru-RU", { month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(".", "");
-const WEEKDAY_NOM = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"];
+const shortDay = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(".", "");
+const monthShort = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(".", "");
+const WEEKDAY_NOM = lazyI18n(() => ([tr("habit-stats-panel.1"), tr("habit-stats-panel.2"), tr("habit-stats-panel.3"), tr("habit-stats-panel.4"), tr("habit-stats-panel.5"), tr("habit-stats-panel.6"), tr("habit-stats-panel.7")]));
 const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
 function Ring({ value, size = 104 }: { value: number; size?: number }) {
   const r = 42, circ = 2 * Math.PI * r;
   return (
-    <div className="hx-donut" style={{ width: size, height: size }} role="img" aria-label={`Выполнено ${value}%`}>
+    <div className="hx-donut" style={{ width: size, height: size }} role="img" aria-label={tr("habit-stats-panel.8", { value })}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r={r} className="bg" />
         <circle cx="50" cy="50" r={r} className="fg" strokeDasharray={circ} strokeDashoffset={circ * (1 - value / 100)} transform="rotate(-90 50 50)" />
@@ -38,8 +40,8 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
 }) {
   const [who, setWho] = useState<Who>(partner ? "both" : "me");
   const [range, setRange] = useState<Range>(30);
-  const options: { key: Who; label: string }[] = [{ key: "me", label: "Вы" }, ...(partner ? [{ key: "partner" as const, label: partner.name }, { key: "both" as const, label: "Вместе" }] : [])];
-  const name = (uid: string) => (uid === meId ? "Вы" : partner?.name ?? "Партнёр");
+  const options: { key: Who; label: string }[] = [{ key: "me", label: tr("memories-card.7") }, ...(partner ? [{ key: "partner" as const, label: partner.name }, { key: "both" as const, label: tr("habit-detail.4") }] : [])];
+  const name = (uid: string) => (uid === meId ? tr("memories-card.7") : partner?.name ?? tr("couple-hero.7"));
 
   const marksOf = (uid: string) => new Set(checkins.filter((c) => c.user_id === uid).map((c) => `${c.habit_id}:${c.day}`));
   const daysOf = (uid: string) => new Set(checkins.filter((c) => c.user_id === uid).map((c) => c.day));
@@ -116,73 +118,73 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
     };
   }) : [];
 
-  if (habits.length === 0) return <p className="hx-empty">Статистика появится, когда вы добавите первую привычку и сделаете отметку.</p>;
+  if (habits.length === 0) return <p className="hx-empty">{tr("habit-stats-panel.9")}</p>;
 
   return (
     <div className="hx-stats">
       <div className="hx-filters">
         {options.length > 1 && (
-          <div className="hx-seg" role="tablist" aria-label="Чья статистика">
+          <div className="hx-seg" role="tablist" aria-label={tr("habit-detail.12")}>
             {options.map((o) => <button key={o.key} role="tab" aria-selected={who === o.key} className={who === o.key ? "on" : ""} onClick={() => setWho(o.key)}>{o.label}</button>)}
           </div>
         )}
-        <div className="hx-seg small" role="tablist" aria-label="Период">
-          {([7, 30, 90] as Range[]).map((r) => <button key={r} role="tab" aria-selected={range === r} className={range === r ? "on" : ""} onClick={() => setRange(r)}>{r} дн.</button>)}
+        <div className="hx-seg small" role="tablist" aria-label={tr("habit-stats-panel.10")}>
+          {([7, 30, 90] as Range[]).map((r) => <button key={r} role="tab" aria-selected={range === r} className={range === r ? "on" : ""} onClick={() => setRange(r)}>{tr("habit-stats-panel.11", { r })}</button>)}
         </div>
       </div>
 
       <section className="hx-card hx-summary">
         <Ring value={total} />
         <div className="hx-summary-text">
-          <h3>Выполнение за {range} дн.</h3>
-          <p>{total >= 80 ? "Отличный ритм, так держать." : total >= 50 ? "Хороший темп, есть куда расти." : total > 0 ? "Пока непросто, но маленькие шаги считаются." : "Отметок за этот период пока нет."}</p>
+          <h3>{tr("habit-stats-panel.12", { range })}</h3>
+          <p>{total >= 80 ? tr("habit-stats-panel.13") : total >= 50 ? tr("habit-stats-panel.14") : total > 0 ? tr("habit-stats-panel.15") : tr("habit-stats-panel.16")}</p>
           <ul>
-            <li><b>{inRange.length}</b><span>отметок</span></li>
-            <li><b>{activeDays}</b><span>активных дней</span></li>
-            <li><b><Flame size={14} aria-hidden />{bestNow}</b><span>лучшая серия</span></li>
+            <li><b>{inRange.length}</b><span>{tr("habit-stats-panel.17")}</span></li>
+            <li><b>{activeDays}</b><span>{tr("habit-stats-panel.18")}</span></li>
+            <li><b><Flame size={14} aria-hidden />{bestNow}</b><span>{tr("habit-stats-panel.19")}</span></li>
           </ul>
         </div>
       </section>
 
       {(best || weakest || bestDay >= 0) && (
         <div className="hx-insights">
-          {best && <div className="good"><Trophy size={16} aria-hidden /><span>Лучше всего получается<b>{best.h.title}</b><small>{best.rate}% за период</small></span></div>}
-          {weakest && weakest.rate < 70 && weakest.h.id !== best?.h.id && <div className="warn"><Frown size={16} aria-hidden /><span>Больше внимания<b>{weakest.h.title}</b><small>{weakest.rate}% за период</small></span></div>}
-          {bestDay >= 0 && <div className="info"><Sparkles size={16} aria-hidden /><span>Самый продуктивный день<b>{WEEKDAY_NOM[bestDay]}</b><small>по числу отметок</small></span></div>}
+          {best && <div className="good"><Trophy size={16} aria-hidden /><span>{tr("habit-stats-panel.20")}<b>{best.h.title}</b><small>{tr("habit-stats-panel.21", { rate: best.rate })}</small></span></div>}
+          {weakest && weakest.rate < 70 && weakest.h.id !== best?.h.id && <div className="warn"><Frown size={16} aria-hidden /><span>{tr("habit-stats-panel.22")}<b>{weakest.h.title}</b><small>{tr("habit-stats-panel.21", { rate: weakest.rate })}</small></span></div>}
+          {bestDay >= 0 && <div className="info"><Sparkles size={16} aria-hidden /><span>{tr("habit-stats-panel.23")}<b>{WEEKDAY_NOM[bestDay]}</b><small>{tr("habit-stats-panel.24")}</small></span></div>}
         </div>
       )}
 
       {duel.length === 2 && (
         <section className="hx-card">
-          <h3 className="hx-h">Вы и {partner?.name}</h3>
-          {([["Выполнение", (d: typeof duel[number]) => d.rate, "%", 100], ["Отметок", (d: typeof duel[number]) => d.marks, "", Math.max(1, duel[0].marks, duel[1].marks)], ["Серия дней", (d: typeof duel[number]) => d.streak, "", Math.max(1, duel[0].streak, duel[1].streak)]] as [string, (d: typeof duel[number]) => number, string, number][]).map(([label, get, suffix, max]) => (
+          <h3 className="hx-h">{tr("habit-stats-panel.25", { name: partner?.name })}</h3>
+          {([[tr("habit-stats-panel.26"), (d: typeof duel[number]) => d.rate, "%", 100], [tr("habit-stats-panel.27"), (d: typeof duel[number]) => d.marks, "", Math.max(1, duel[0].marks, duel[1].marks)], [tr("habit-stats-panel.28"), (d: typeof duel[number]) => d.streak, "", Math.max(1, duel[0].streak, duel[1].streak)]] as [string, (d: typeof duel[number]) => number, string, number][]).map(([label, get, suffix, max]) => (
             <div key={label} className="hx-duel">
               <span className="hx-duel-label">{label}</span>
               <div className="hx-duel-row"><i className="me" style={{ width: `${Math.max(4, (get(duel[0]) / max) * 100)}%` }} /><b>{get(duel[0])}{suffix}</b></div>
               <div className="hx-duel-row"><i className="pt" style={{ width: `${Math.max(4, (get(duel[1]) / max) * 100)}%` }} /><b>{get(duel[1])}{suffix}</b></div>
             </div>
           ))}
-          <p className="hx-legend"><span className="me" /> вы <span className="pt" /> {partner?.name}</p>
+          <p className="hx-legend"><span className="me" /> {tr("hero-photo-settings.6")} <span className="pt" /> {partner?.name}</p>
         </section>
       )}
 
       <section className="hx-card">
-        <h3 className="hx-h">Активность по дням</h3>
+        <h3 className="hx-h">{tr("habit-stats-panel.29")}</h3>
         <div className="hx-heat-wrap">
-          <div className="hx-heat-days" aria-hidden="true">{["Пн", "", "Ср", "", "Пт", "", "Вс"].map((d, i) => <span key={i}>{d}</span>)}</div>
+          <div className="hx-heat-days" aria-hidden="true">{[tr("calendar-preview.5"), "", tr("calendar-preview.7"), "", tr("calendar-preview.9"), "", tr("calendar-preview.11")].map((d, i) => <span key={i}>{d}</span>)}</div>
           <div>
             <div className="hx-heat-months" aria-hidden="true">{monthLabels.map((m, i) => <span key={i}>{m}</span>)}</div>
-            <div className="hx-heat" role="img" aria-label="Тепловая карта активности за 16 недель">
+            <div className="hx-heat" role="img" aria-label={tr("habit-stats-panel.30")}>
               {cells.map((c) => <i key={c.iso} className={`l${c.level}`} title={c.level >= 0 ? shortDay(c.iso) : undefined} />)}
             </div>
           </div>
         </div>
-        <p className="hx-heat-legend">меньше <i className="l0" /><i className="l1" /><i className="l2" /><i className="l3" /> больше</p>
+        <p className="hx-heat-legend">{tr("habit-stats-panel.31")} <i className="l0" /><i className="l1" /><i className="l2" /><i className="l3" /> {tr("habit-stats-panel.32")}</p>
       </section>
 
       <section className="hx-card">
-        <h3 className="hx-h">Последние 8 недель и дни недели</h3>
-        <div className="hx-bars" role="img" aria-label="Отметки по неделям">
+        <h3 className="hx-h">{tr("habit-stats-panel.33")}</h3>
+        <div className="hx-bars" role="img" aria-label={tr("habit-detail.26")}>
           {bars.map((b) => {
             const sum = b.parts.reduce((a, c) => a + c, 0);
             return (
@@ -196,16 +198,16 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
             );
           })}
         </div>
-        {who === "both" && partner && <p className="hx-legend"><span className="me" /> вы <span className="pt" /> {partner.name}</p>}
+        {who === "both" && partner && <p className="hx-legend"><span className="me" /> {tr("hero-photo-settings.6")} <span className="pt" /> {partner.name}</p>}
         {bestDay >= 0 && (
-          <div className="hx-wd" aria-label="Отметки по дням недели" title="Отметки по дням недели">
+          <div className="hx-wd" aria-label={tr("habit-detail.29")} title={tr("habit-detail.29")}>
             {weekdays.map((n, i) => <div key={i} className={i === bestDay ? "best" : ""}><span style={{ height: `${Math.max(8, (n / Math.max(...weekdays)) * 100)}%` }} /><small>{WEEKDAY_SHORT[i]}</small></div>)}
           </div>
         )}
       </section>
 
       <section className="hx-card">
-        <h3 className="hx-h">По привычкам</h3>
+        <h3 className="hx-h">{tr("habit-stats-panel.34")}</h3>
         <ul className="hx-habit-stats">
           {[...details].sort((a, b) => b.rate - a.rate).map(({ h, rate, streak, unit, dots }) => (
             <li key={h.id} style={h.color ? ({ "--hc": colorHex(h.color) } as React.CSSProperties) : undefined}>
@@ -214,11 +216,11 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
                 <span className="hx-top-title">{h.title}</span>
                 <span className="hx-dots14" aria-hidden="true">{dots.map((d) => <i key={d.iso} className={d.state} />)}</span>
               </span>
-              <span className="hx-rate"><b>{rate}%</b>{streak > 0 && <small><Flame size={11} aria-hidden />{streak}{unit === "weeks" ? " нед." : " дн."}</small>}</span>
+              <span className="hx-rate"><b>{rate}%</b>{streak > 0 && <small><Flame size={11} aria-hidden />{streak}{unit === "weeks" ? tr("habit-stats-panel.35") : tr("habit-stats-panel.36")}</small>}</span>
             </li>
           ))}
         </ul>
-        <p className="hx-note">Процент считается с учётом расписания каждой привычки. Точки справа от названия: последние 14 дней.</p>
+        <p className="hx-note">{tr("habit-stats-panel.37")}</p>
       </section>
     </div>
   );

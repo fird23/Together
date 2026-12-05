@@ -9,6 +9,7 @@ import { useAlbum, useAlbumUpload } from "@/components/album/use-album";
 import { isVideo } from "@/lib/video";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 
+import { tr } from "@/lib/i18n/tr";
 const SHOWN = 6;
 
 /** Главная: последние фото альбома, быстрое добавление и просмотр на весь экран. */
@@ -23,30 +24,30 @@ export function AlbumPreview() {
 
   const list = photos ?? [];
   const uploading = progress !== null;
-  const nameOf = (id: string) => (id === profile.id ? "вы" : partner?.display_name ?? "партнёр");
+  const nameOf = (id: string) => (id === profile.id ? tr("hero-photo-settings.6") : partner?.display_name ?? tr("hero-photo-settings.7"));
   const message = error || uploadError;
 
   return (
     <section className="dashboard-card dash-preview">
       <div className="dash-preview-head">
-        <p>{total > 0 ? `В альбоме: ${total}` : "Общие фотографии, которые видите только вы двое"}</p>
-        <input ref={input} type="file" accept="image/*,video/*" multiple className="sr-only" tabIndex={-1} aria-label="Выбрать фото и видео"
+        <p>{total > 0 ? tr("album-preview.1", { total }) : tr("album-preview.2")}</p>
+        <input ref={input} type="file" accept="image/*,video/*" multiple className="sr-only" tabIndex={-1} aria-label={tr("album-preview.3")}
           onChange={(e) => { const images = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/") || isVideo(f)); if (images.length) setPending(images); e.target.value = ""; }} />
         <button type="button" className="dash-write" onClick={() => input.current?.click()} disabled={uploading}>
           {uploading ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
-          {uploading ? `${progress.stage ?? ""}${progress.fraction !== undefined ? ` ${Math.round(progress.fraction * 100)}%` : ""} ${Math.min(progress.done + 1, progress.total)}/${progress.total}`.trim() : "Добавить"}
+          {uploading ? `${progress.stage ?? ""}${progress.fraction !== undefined ? ` ${Math.round(progress.fraction * 100)}%` : ""} ${Math.min(progress.done + 1, progress.total)}/${progress.total}`.trim() : tr("album-preview.4")}
         </button>
       </div>
       {message && <p role="alert" className="mt-3 text-sm text-danger">{message}</p>}
       {photos === null ? (
-        <p className="mt-3 text-sm text-ink-soft">Загружаем…</p>
+        <p className="mt-3 text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
       ) : list.length === 0 ? (
-        <div className="dash-preview-empty"><ImagePlus size={28} aria-hidden /><p>Пока пусто. Добавьте первое фото или видео: оно появится у партнёра сразу.</p></div>
+        <div className="dash-preview-empty"><ImagePlus size={28} aria-hidden /><p>{tr("album-preview.5")}</p></div>
       ) : (
         <ul className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
           {list.map((photo, index) => (
             <li key={photo.id}>
-              <button type="button" onClick={() => setOpen(index)} aria-label={photo.caption ? `Открыть: ${photo.caption}` : photo.kind === "video" ? "Открыть видео" : "Открыть фото на весь экран"}
+              <button type="button" onClick={() => setOpen(index)} aria-label={photo.caption ? tr("album-preview.6", { caption: photo.caption }) : photo.kind === "video" ? tr("album-preview.7") : tr("album-preview.8")}
                 className="relative block aspect-square w-full overflow-hidden rounded-xl bg-sand-100 ring-1 ring-sand-200">
                 {thumbs[photo.thumb_path] && photo.thumb_path !== photo.media_path && (
                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -59,7 +60,7 @@ export function AlbumPreview() {
         </ul>
       )}
       <AlbumUploadDialog files={pending} onClose={() => setPending(null)} onConfirm={(items) => { setPending(null); void run(items); }} />
-      <Link href="/album" className="calendar-open-link">Открыть альбом <ArrowUpRight size={14} /></Link>
+      <Link href="/album" className="calendar-open-link">{tr("album-preview.9")} <ArrowUpRight size={14} /></Link>
       {open !== null && list.length > 0 && (
         <AlbumLightbox photos={list} thumbs={thumbs} index={open} onIndexChange={setOpen} onClose={() => setOpen(null)} onChanged={() => void reload()} nameOf={nameOf} />
       )}

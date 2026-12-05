@@ -5,6 +5,7 @@ import { createEvent, deleteEvent, updateEvent } from "@/services/calendar";
 import { copyForTarget, copyToSlot, pasteInput, type CopyTarget } from "@/utils/calendar-copy";
 import type { CalendarEvent, EventColor } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 type Options = {
   coupleId: string | undefined;
   userId: string | undefined;
@@ -41,27 +42,27 @@ export function useCalendarCopy({ coupleId, userId, reload, setError, shortcutsE
 
   const copyEvent = useCallback((ev: CalendarEvent) => {
     setClipboard(ev);
-    say(`Скопировано: «${ev.title}». Ctrl+V или правая кнопка → «Вставить» поставит копию.`);
+    say(tr("use-calendar-copy.1", { title: ev.title }));
   }, [say]);
 
   /** Ставит копию события в день (и час, если он задан). */
   const placeCopy = useCallback(async (ev: CalendarEvent, day: string, minute: number | null) => {
     if (!coupleId || !userId) return;
-    await run(() => createEvent(coupleId, userId, pasteInput(ev, day, minute)), "Не удалось вставить событие.");
+    await run(() => createEvent(coupleId, userId, pasteInput(ev, day, minute)), tr("use-calendar-copy.2"));
   }, [coupleId, userId, run]);
 
   const paste = useCallback((day: string, minute: number | null) => { if (clipboard) void placeCopy(clipboard, day, minute); }, [clipboard, placeCopy]);
 
   const copyTo = useCallback(async (ev: CalendarEvent, target: CopyTarget) => {
     if (!coupleId || !userId) return;
-    await run(() => createEvent(coupleId, userId, copyForTarget(ev, target)), "Не удалось сделать копию.");
-    say(`Копия «${ev.title}» создана.`);
+    await run(() => createEvent(coupleId, userId, copyForTarget(ev, target)), tr("use-calendar-copy.3"));
+    say(tr("use-calendar-copy.4", { title: ev.title }));
   }, [coupleId, userId, run, say]);
 
   /** Копия блока недели на новое место (перетаскивание с Alt). */
   const copyToPlace = useCallback(async (ev: CalendarEvent, day: string, startMin: number, endMin: number) => {
     if (!coupleId || !userId) return;
-    await run(() => createEvent(coupleId, userId, copyToSlot(ev, day, startMin, endMin)), "Не удалось сделать копию.");
+    await run(() => createEvent(coupleId, userId, copyToSlot(ev, day, startMin, endMin)), tr("use-calendar-copy.3"));
   }, [coupleId, userId, run]);
 
   /** Меняет цвет: у повторяющегося события цвет получает вся серия. */
@@ -71,13 +72,13 @@ export function useCalendarCopy({ coupleId, userId, reload, setError, shortcutsE
       title: ev.title, note: ev.note ?? "", color, repeat: ev.repeat ?? "none",
       start: ev.series_start ?? ev.start_day, end: ev.series_end ?? ev.end_day,
       ...(ev.start_time && ev.end_time ? { startTime: ev.start_time, endTime: ev.end_time } : {}),
-    }), "Не удалось изменить цвет.");
+    }), tr("use-calendar-copy.5"));
   }, [run]);
 
   /** Удаляет события по одному разу (повторы одной серии считаются одним событием). */
   const removeMany = useCallback(async (events: CalendarEvent[]) => {
     const ids = [...new Set(events.map((e) => e.id))];
-    await run(async () => { for (const id of ids) await deleteEvent(id); }, "Не удалось удалить пометки.");
+    await run(async () => { for (const id of ids) await deleteEvent(id); }, tr("use-calendar-copy.6"));
   }, [run]);
 
   const setHoverEvent = useCallback((ev: CalendarEvent | null) => { hoverEvent.current = ev; }, []);

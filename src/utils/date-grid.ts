@@ -1,3 +1,6 @@
+
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 /** Сетка месяца для выбора даты: шесть недель по семь дней, неделя начинается с понедельника. Даты в виде ГГГГ-ММ-ДД. */
 export type GridDay = { iso: string; day: number; inMonth: boolean };
 
@@ -19,5 +22,5 @@ export function shiftMonth(year: number, month: number, delta: number): { year: 
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
 }
 
-export const MONTH_NAMES = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
-export const WEEKDAYS_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+export const MONTH_NAMES = lazyI18n(() => ([tr("date-grid.1"), tr("date-grid.2"), tr("date-grid.3"), tr("date-grid.4"), tr("date-grid.5"), tr("date-grid.6"), tr("date-grid.7"), tr("date-grid.8"), tr("date-grid.9"), tr("date-grid.10"), tr("date-grid.11"), tr("date-grid.12")]));
+export const WEEKDAYS_SHORT = lazyI18n(() => ([tr("calendar-preview.5"), tr("calendar-preview.6"), tr("calendar-preview.7"), tr("calendar-preview.8"), tr("calendar-preview.9"), tr("calendar-preview.10"), tr("calendar-preview.11")]));

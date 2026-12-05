@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 
+import { tr } from "@/lib/i18n/tr";
 const COLORS = ["#E9A93B", "#D9708E", "#6C8FD6", "#6FAE6B", "#9A82C9", "#D98B5B"];
 
 /** Конфетти и подпись после выполнения привычки: «first» — небольшая россыпь, «all» — полный салют. */
@@ -32,7 +33,7 @@ export function ConfettiBurst({ kind, onDone }: { kind: "first" | "all"; onDone:
           />
         ))}
       </div>
-      <p role="status" className="celebrate-toast">{kind === "all" ? "Все привычки на сегодня выполнены! 🎉" : "Первая привычка за сегодня! 🌱"}</p>
+      <p role="status" className="celebrate-toast">{kind === "all" ? tr("confetti.1") : tr("confetti.2")}</p>
     </div>,
     document.body,
   );

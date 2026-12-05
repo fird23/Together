@@ -2,16 +2,17 @@ import { CalendarDays, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { DAYS_FORMS, formatDateRu, pluralRu, upcomingDates } from "@/utils/days";
 import { cn } from "@/utils/cn";
-
+
+import { tr, currentLocale } from "@/lib/i18n/tr";
 function whenText(inDays: number) {
-  if (inDays === 0) return "Сегодня";
-  if (inDays === 1) return "Завтра";
-  return `Через ${inDays} ${pluralRu(inDays, DAYS_FORMS)}`;
+  if (inDays === 0) return tr("calendar-toolbar.3");
+  if (inDays === 1) return tr("upcoming-dates.1");
+  return tr("upcoming-dates.2", { inDays, v: pluralRu(inDays, DAYS_FORMS) });
 }
 
 function DateBadge({ iso, highlight }: { iso: string; highlight: boolean }) {
   const [, month, day] = iso.split("-").map(Number);
-  const short = new Intl.DateTimeFormat("ru-RU", { month: "short", timeZone: "UTC" })
+  const short = new Intl.DateTimeFormat(currentLocale(), { month: "short", timeZone: "UTC" })
     .format(new Date(Date.UTC(2000, month - 1, 1)))
     .replace(".", "");
   return (
@@ -33,7 +34,7 @@ export function UpcomingDates({ startDate }: { startDate: string }) {
   return (
     <Card>
       <h2 className="flex items-center gap-2.5 font-serif text-xl font-semibold">
-        <CalendarDays className="size-5 text-accent-600" aria-hidden /> Ближайшие даты
+        <CalendarDays className="size-5 text-accent-600" aria-hidden /> {tr("upcoming-dates.3")}
       </h2>
       <ol className="mt-4 divide-y divide-sand-200">
         {dates.map((item, index) => (
@@ -45,7 +46,7 @@ export function UpcomingDates({ startDate }: { startDate: string }) {
                 {whenText(item.inDays)}, {formatDateRu(item.date)}
               </p>
             </div>
-            {item.kind === "anniversary" && <Sparkles className="size-4 shrink-0 text-accent-600" aria-label="Годовщина" />}
+            {item.kind === "anniversary" && <Sparkles className="size-4 shrink-0 text-accent-600" aria-label={tr("upcoming-dates.4")} />}
           </li>
         ))}
       </ol>

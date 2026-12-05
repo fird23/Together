@@ -1,3 +1,5 @@
+
+import { tr } from "@/lib/i18n/tr";
 /** Сжатие фото на телефоне перед загрузкой: поворот по EXIF, уменьшение сторон и JPEG, пока файл не станет достаточно маленьким. */
 export class ImageError extends Error {
   constructor(message: string) { super(message); this.name = "ImageError"; }
@@ -8,11 +10,11 @@ export class ImageError extends Error {
  * получится JPEG: тип результата смотрите в blob.type.
  */
 export async function compressImage(file: File, { maxSide, maxBytes, format = "jpeg" }: { maxSide: number; maxBytes: number; format?: "jpeg" | "webp" }): Promise<Blob> {
-  if (!file.type.startsWith("image/")) throw new ImageError("Выберите картинку: фото или скриншот.");
-  if (file.size > 25 * 1024 * 1024) throw new ImageError("Файл слишком большой. Выберите фото до 25 МБ.");
+  if (!file.type.startsWith("image/")) throw new ImageError(tr("image.1"));
+  if (file.size > 25 * 1024 * 1024) throw new ImageError(tr("image.2"));
   let bitmap: ImageBitmap;
   try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); }
-  catch { throw new ImageError("Не удалось открыть это фото. Попробуйте другое."); }
+  catch { throw new ImageError(tr("hero-photo.2")); }
 
   try {
     for (const factor of [1, 0.8, 0.62, 0.48]) {
@@ -21,7 +23,7 @@ export async function compressImage(file: File, { maxSide, maxBytes, format = "j
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       const context = canvas.getContext("2d");
-      if (!context) throw new ImageError("Не удалось обработать фото.");
+      if (!context) throw new ImageError(tr("hero-photo.3"));
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       if (format === "webp") {
         for (const quality of [0.8, 0.68, 0.56]) {
@@ -36,5 +38,5 @@ export async function compressImage(file: File, { maxSide, maxBytes, format = "j
       }
     }
   } finally { bitmap.close(); }
-  throw new ImageError("Не получилось сделать фото достаточно маленьким. Выберите другое.");
+  throw new ImageError(tr("image.3"));
 }

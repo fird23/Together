@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
+import { tr } from "@/lib/i18n/tr";
 const KEY = "together-notice-v1";
 const listeners = new Set<() => void>();
 const subscribe = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb); }; };
@@ -24,12 +25,12 @@ export function ConsentNotice() {
   }
 
   return (
-    <div className="consent-notice" role="region" aria-label="Уведомление о хранении данных">
+    <div className="consent-notice" role="region" aria-label={tr("consent-notice.1")}>
       <p>
-        Together хранит на вашем устройстве только необходимое: вход, оформление и настройки. Рекламы и сторонней аналитики нет. Какие данные мы обрабатываем и как ими управлять, написано в{" "}
-        <Link href="/privacy" className="font-semibold underline">Политике конфиденциальности</Link>.
+        {tr("consent-notice.2", { v: " " })}
+        <Link href="/privacy" className="font-semibold underline">{tr("page.91")}</Link>.
       </p>
-      <Button size="sm" onClick={dismiss}>Понятно</Button>
+      <Button size="sm" onClick={dismiss}>{tr("whats-new.1")}</Button>
     </div>
   );
 }

@@ -13,7 +13,8 @@ import { useWorkspace, homePathFor } from "@/components/providers/workspace-prov
 import { useValidatedForm } from "@/hooks/use-validated-form";
 import { resetPasswordSchema } from "@/lib/validation";
 import { setNewPassword } from "@/services/auth";
-
+
+import { tr } from "@/lib/i18n/tr";
 export function ResetPasswordForm() {
   const workspace = useWorkspace();
   const router = useRouter();
@@ -24,7 +25,7 @@ export function ResetPasswordForm() {
     setDone(true);
   });
 
-  if (workspace.status === "loading") return <FullScreenLoader label="Проверяем ссылку" />;
+  if (workspace.status === "loading") return <FullScreenLoader label={tr("reset-password-form.1")} />;
 
   if (done) {
     return (
@@ -32,9 +33,9 @@ export function ResetPasswordForm() {
         <span className="grid size-14 place-items-center rounded-full bg-success-soft text-success">
           <CheckCircle2 className="size-6" aria-hidden />
         </span>
-        <AuthHeading title="Пароль изменён" description="Теперь вы можете пользоваться новым паролем. Вы уже вошли в аккаунт." />
+        <AuthHeading title={tr("reset-password-form.2")} description={tr("reset-password-form.3")} />
         <Button size="lg" fullWidth onClick={() => router.replace(homePathFor(workspace))}>
-          Продолжить
+          {tr("connect-view.10")}
         </Button>
       </div>
     );
@@ -46,36 +47,36 @@ export function ResetPasswordForm() {
       <EmptyState
         icon={LinkIcon}
         tone="error"
-        title="Ссылка не сработала"
-        description="Она могла устареть или уже быть использованной. Запросите новую ссылку, это займёт минуту."
-        action={<ButtonLink href="/forgot-password">Запросить новую ссылку</ButtonLink>}
+        title={tr("reset-password-form.4")}
+        description={tr("reset-password-form.5")}
+        action={<ButtonLink href="/forgot-password">{tr("reset-password-form.6")}</ButtonLink>}
       />
     );
   }
 
   return (
     <>
-      <AuthHeading title="Новый пароль" description="Придумайте пароль, которым будете входить в Together." />
+      <AuthHeading title={tr("change-password-form.2")} description={tr("reset-password-form.7")} />
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <PasswordField
           name="newPassword"
-          label="Новый пароль"
+          label={tr("change-password-form.2")}
           autoComplete="new-password"
-          placeholder="Не меньше 8 символов"
-          hint="Буквы и хотя бы одна цифра."
+          placeholder={tr("register-form.9")}
+          hint={tr("register-form.10")}
           error={errors.newPassword}
           disabled={pending}
         />
         <PasswordField
           name="confirmPassword"
-          label="Повторите пароль"
+          label={tr("reset-password-form.8")}
           autoComplete="new-password"
           error={errors.confirmPassword}
           disabled={pending}
         />
         {formError && <Alert tone="error">{formError}</Alert>}
         <Button type="submit" size="lg" fullWidth loading={pending}>
-          Сохранить пароль
+          {tr("reset-password-form.9")}
         </Button>
       </form>
     </>

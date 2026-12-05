@@ -1,6 +1,8 @@
 import { addDays } from "@/utils/days";
 import { STREAK_GAP_DAYS, diffDays, isAutoFrozen } from "@/utils/habit-stats";
 
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 /**
  * Общая серия: сколько дней с отметкой хотя бы одной привычки в текущей серии. Пропущенные дни замораживаются сами,
  * серия сгорает, только если подряд прошёл месяц без единой отметки.
@@ -28,7 +30,7 @@ export const MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
 export const nextMilestone = (n: number) => MILESTONES.find((m) => m > n) ?? null;
 export const prevMilestone = (n: number) => [...MILESTONES].reverse().find((m) => m <= n) ?? 0;
 
-export const WEEKDAY_FULL = ["понедельник", "вторник", "среду", "четверг", "пятницу", "субботу", "воскресенье"];
+export const WEEKDAY_FULL = lazyI18n(() => ([tr("habit-stats-panel.1"), tr("habit-stats-panel.2"), tr("habit-overview.1"), tr("habit-stats-panel.4"), tr("habit-overview.2"), tr("habit-overview.3"), tr("habit-stats-panel.7")]));
 
 export type DayState = "done" | "frozen" | "off" | "miss" | "future";
 type Sched = { week_days?: number[] | null; per_week?: number | null };

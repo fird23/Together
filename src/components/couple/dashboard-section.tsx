@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp, EyeOff, GripVertical } from "lucide-react";
 import { cn } from "@/utils/cn";
 
+import { tr } from "@/lib/i18n/tr";
 type Props = {
   id: string;
   title: string;
@@ -43,13 +44,13 @@ export function DashboardSection({
       {variant === "section" && hint && !collapsed && !editing && <span className="dash-hint">{hint}</span>}
       {editing && (
         <>
-          <span className="dash-grip" aria-hidden="true" title="Перетащите блок"><GripVertical size={16} /></span>
-          <button type="button" onClick={() => onMove(-1)} disabled={!canUp} aria-label={`Поднять блок «${title}» выше`}><ChevronUp size={16} /></button>
-          <button type="button" onClick={() => onMove(1)} disabled={!canDown} aria-label={`Опустить блок «${title}» ниже`}><ChevronDown size={16} /></button>
-          <button type="button" className="dash-hide" onClick={onHide} aria-label={`Скрыть блок «${title}»`} title="Скрыть на этом устройстве"><EyeOff size={16} /></button>
+          <span className="dash-grip" aria-hidden="true" title={tr("dashboard-section.1")}><GripVertical size={16} /></span>
+          <button type="button" onClick={() => onMove(-1)} disabled={!canUp} aria-label={tr("dashboard-section.2", { title })}><ChevronUp size={16} /></button>
+          <button type="button" onClick={() => onMove(1)} disabled={!canDown} aria-label={tr("dashboard-section.3", { title })}><ChevronDown size={16} /></button>
+          <button type="button" className="dash-hide" onClick={onHide} aria-label={tr("dashboard-section.4", { title })} title={tr("dashboard-section.5")}><EyeOff size={16} /></button>
         </>
       )}
-      <button type="button" className="dash-collapse" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? `Развернуть «${title}»` : `Свернуть «${title}»`}>
+      <button type="button" className="dash-collapse" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? tr("dashboard-section.6", { title }) : tr("dashboard-section.7", { title })}>
         <ChevronDown size={18} className={cn("transition-transform", !collapsed && "rotate-180")} />
       </button>
     </div>

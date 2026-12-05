@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { firstErrors } from "@/lib/validation";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 
 /**
  * Проверяет форму по схеме Zod, показывает ошибки по полям,
@@ -29,7 +29,7 @@ export function useValidatedForm<T>(schema: z.ZodType<T>, action: (data: T) => P
     try {
       await action(result.data);
     } catch (e) {
-      setFormError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setFormError(e instanceof Error ? e.message : genericError());
     } finally {
       setPending(false);
     }

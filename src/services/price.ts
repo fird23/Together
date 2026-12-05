@@ -2,9 +2,10 @@ import { db } from "@/lib/supabase";
 import { AppError } from "@/lib/errors";
 import type { Goal } from "@/services/savings";
 
+import { tr } from "@/lib/i18n/tr";
 export type ProductPreview = { title: string | null; image: string | null; price: number | null; currency: string | null; problem: "not-rubles" | null; error?: string };
 
-const OFFLINE = "Не удалось связаться с проверкой цен. Цену можно ввести вручную.";
+const OFFLINE = () => tr("price.1");
 
 /** Достаёт понятное сообщение из ответа серверной функции с кодом ошибки. */
 async function failure(error: unknown): Promise<AppError> {
@@ -12,7 +13,7 @@ async function failure(error: unknown): Promise<AppError> {
   if (response && typeof response.json === "function") {
     try { const body = await response.json(); if (typeof body?.error === "string") return new AppError(body.error); } catch { /* ответ не JSON */ }
   }
-  return new AppError(OFFLINE);
+  return new AppError(OFFLINE());
 }
 
 /** Читает страницу товара на сервере: название, фото и цена в рублях (если магазин её публикует). */
@@ -26,20 +27,20 @@ export async function previewProduct(url: string): Promise<ProductPreview> {
 export async function refreshGoalPrice(goalId: string): Promise<void> {
   const { data, error } = await db().functions.invoke("price-check", { body: { goalId } });
   if (error) throw await failure(error);
-  if (data && data.ok === false) throw new AppError(typeof data.error === "string" ? data.error : "Не удалось обновить цену.");
+  if (data && data.ok === false) throw new AppError(typeof data.error === "string" ? data.error : tr("price.2"));
 }
 
 /** Подтверждение скачка цены: берём цену с сайта. */
 export async function applyPendingPrice(goal: Goal): Promise<void> {
   if (goal.pending_price === null) return;
   const { error } = await db().from("savings_goals").update({ price: goal.pending_price, pending_price: null, price_error: null }).eq("id", goal.id);
-  if (error) throw new AppError("Не удалось применить цену. Попробуйте ещё раз.");
+  if (error) throw new AppError(tr("price.3"));
 }
 
 /** Оставляем прежнюю цену, предложение с сайта отклоняем. */
 export async function dismissPendingPrice(goalId: string): Promise<void> {
   const { error } = await db().from("savings_goals").update({ pending_price: null }).eq("id", goalId);
-  if (error) throw new AppError("Не удалось сохранить выбор. Попробуйте ещё раз.");
+  if (error) throw new AppError(tr("price.4"));
 }
 
 export type PricePoint = { price: number; source: "manual" | "link"; seen_at: string };

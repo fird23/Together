@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { fetchLatestApk, installedApp, isApkNewer, openApk, type ApkInfo } from "@/lib/android-app";
 import { platformName } from "@/lib/app-info";
 
+import { tr } from "@/lib/i18n/tr";
 type ApkState = { ready: boolean; latest: ApkInfo | null; installed: { versionName: string; versionCode: number } | null; inBrowser: boolean };
 
 /** Последняя выложенная сборка, что установлено и где открыт сайт (браузер Android или само приложение). */
@@ -22,7 +23,7 @@ function useApk(): ApkState {
   return state;
 }
 
-const INSTALL_HINT = "После загрузки откройте файл. Android спросит разрешение на установку из этого источника: разрешите. Если приложение уже стоит, оно обновится с сохранением ваших данных.";
+const INSTALL_HINT = () => tr("android-app-card.1");
 
 /** Раздел «О приложении»: скачать приложение (в браузере Android) или обновить его (внутри приложения). */
 export function AndroidAppCard() {
@@ -33,26 +34,26 @@ export function AndroidAppCard() {
     const newer = latest ? isApkNewer(latest, installed.versionCode) : false;
     return (
       <div className="mt-6 rounded-2xl bg-milk p-4">
-        <p className="font-semibold">Приложение для Android</p>
-        <p className="mt-1 text-sm text-ink-soft">Установлено: версия {installed.versionName} (сборка {installed.versionCode}).</p>
+        <p className="font-semibold">{tr("android-app-card.2")}</p>
+        <p className="mt-1 text-sm text-ink-soft">{tr("android-app-card.3", { versionName: installed.versionName, versionCode: installed.versionCode })}</p>
         {latest && newer ? (
           <>
-            <p className="mt-2 text-sm font-medium text-accent-700">Доступна версия {latest.versionName}{latest.sizeMb ? `, ${latest.sizeMb} МБ` : ""}.</p>
+            <p className="mt-2 text-sm font-medium text-accent-700">{tr("android-app-card.4", { versionName: latest.versionName })}{latest.sizeMb ? tr("android-app-card.5", { sizeMb: latest.sizeMb }) : ""}.</p>
             {latest.notes && <p className="mt-1 text-sm leading-relaxed text-ink-soft">{latest.notes}</p>}
-            <Button size="sm" className="mt-3" onClick={() => void openApk(latest)}><RefreshCw className="size-4" aria-hidden /> Скачать обновление</Button>
-            <p className="mt-2 text-xs leading-relaxed text-ink-faint">{INSTALL_HINT}</p>
+            <Button size="sm" className="mt-3" onClick={() => void openApk(latest)}><RefreshCw className="size-4" aria-hidden /> {tr("android-app-card.6")}</Button>
+            <p className="mt-2 text-xs leading-relaxed text-ink-faint">{INSTALL_HINT()}</p>
           </>
-        ) : latest ? <p className="mt-1 text-sm text-ink-soft">Это последняя версия.</p> : null}
+        ) : latest ? <p className="mt-1 text-sm text-ink-soft">{tr("android-app-card.7")}</p> : null}
       </div>
     );
   }
   if (inBrowser && latest) {
     return (
       <div className="mt-6 rounded-2xl bg-milk p-4">
-        <p className="font-semibold">Приложение для Android</p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-soft">То же самое, что на сайте, плюс виджеты на главный экран и уведомления. Версия {latest.versionName}{latest.sizeMb ? `, ${latest.sizeMb} МБ` : ""}.</p>
-        <Button size="sm" className="mt-3" onClick={() => void openApk(latest)}><Download className="size-4" aria-hidden /> Скачать приложение</Button>
-        <p className="mt-2 text-xs leading-relaxed text-ink-faint">{INSTALL_HINT}</p>
+        <p className="font-semibold">{tr("android-app-card.2")}</p>
+        <p className="mt-1 text-sm leading-relaxed text-ink-soft">{tr("android-app-card.8", { versionName: latest.versionName })}{latest.sizeMb ? tr("android-app-card.5", { sizeMb: latest.sizeMb }) : ""}.</p>
+        <Button size="sm" className="mt-3" onClick={() => void openApk(latest)}><Download className="size-4" aria-hidden /> {tr("android-app-card.9")}</Button>
+        <p className="mt-2 text-xs leading-relaxed text-ink-faint">{INSTALL_HINT()}</p>
       </div>
     );
   }
@@ -87,15 +88,15 @@ export function AndroidAppBanner() {
   }
 
   return (
-    <section aria-label="Приложение для Android" className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200">
+    <section aria-label={tr("android-app-card.2")} className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-accent-50 p-4 ring-1 ring-accent-200">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-600 text-on-accent"><Smartphone className="size-5" aria-hidden /></span>
       <div className="min-w-0 flex-1 basis-56">
-        <p className="font-semibold">{update ? `Вышло обновление приложения ${latest.versionName}` : "Приложение для Android"}</p>
-        <p className="text-sm leading-relaxed text-ink-soft">{update ? (latest.notes || "Новые возможности и исправления.") : "Виджеты на главный экран и уведомления. Скачайте файл и установите."}</p>
+        <p className="font-semibold">{update ? tr("android-app-card.10", { versionName: latest.versionName }) : tr("android-app-card.2")}</p>
+        <p className="text-sm leading-relaxed text-ink-soft">{update ? (latest.notes || tr("android-app-card.11")) : tr("android-app-card.12")}</p>
       </div>
       <div className="flex items-center gap-1.5">
-        <Button size="sm" onClick={() => void openApk(latest)}>{update ? "Обновить" : "Скачать"}</Button>
-        <button type="button" aria-label={update ? "Скрыть до следующего обновления" : "Скрыть на две недели"} onClick={hide} className="grid size-9 place-items-center rounded-lg text-ink-faint hover:bg-accent-100 hover:text-ink"><X className="size-4" aria-hidden /></button>
+        <Button size="sm" onClick={() => void openApk(latest)}>{update ? tr("android-app-card.13") : tr("android-app-card.14")}</Button>
+        <button type="button" aria-label={update ? tr("android-app-card.15") : tr("android-app-card.16")} onClick={hide} className="grid size-9 place-items-center rounded-lg text-ink-faint hover:bg-accent-100 hover:text-ink"><X className="size-4" aria-hidden /></button>
       </div>
     </section>
   );
@@ -107,7 +108,7 @@ export function AndroidDownloadLink() {
   if (!ready || !latest || !inBrowser) return null;
   return (
     <button type="button" onClick={() => void openApk(latest)} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-accent-700 hover:underline">
-      <Download className="size-4" aria-hidden /> Скачать приложение для Android ({latest.versionName})
+      <Download className="size-4" aria-hidden /> {tr("android-app-card.17", { versionName: latest.versionName })}
     </button>
   );
 }

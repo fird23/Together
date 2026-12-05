@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { BUILD_LABEL, platformName } from "@/lib/app-info";
 import { supabase } from "@/lib/supabase";
 
+import { tr } from "@/lib/i18n/tr";
 const IGNORE = [/ResizeObserver loop/i, /^Script error\.?$/i, /AbortError/i, /Failed to fetch/i, /Load failed/i, /NetworkError/i, /cancell?ed/i];
 const MAX_PER_SESSION = 5;
 
@@ -23,7 +24,7 @@ export function ErrorReporter() {
     const onError = (e: ErrorEvent) => report(e.message, e.error?.stack);
     const onRejection = (e: PromiseRejectionEvent) => {
       const r = e.reason;
-      report(r instanceof Error ? r.message : typeof r === "string" ? r : "Необработанная ошибка в промисе", r instanceof Error ? r.stack : undefined);
+      report(r instanceof Error ? r.message : typeof r === "string" ? r : tr("error-reporter.1"), r instanceof Error ? r.stack : undefined);
     };
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);

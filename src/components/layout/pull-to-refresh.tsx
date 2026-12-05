@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
-
+
+import { tr } from "@/lib/i18n/tr";
 const TRIGGER = 64;
 // В этих местах жест не нужен: окна, поля ввода, ползунки и горизонтальные прокрутки.
 const IGNORE = '[role="dialog"], [aria-modal="true"], input, textarea, select, [data-no-pull], .settings-chips, .hx-medals, .hx-heat-wrap';
@@ -54,7 +55,7 @@ export function PullToRefresh() {
   return (
     <div className="ptr" style={{ transform: `translate(-50%, ${pull - 8}px)`, opacity: Math.min(1, pull / 40) }} role="status" aria-live="polite">
       <RefreshCw size={18} className={refreshing ? "animate-spin" : ""} style={refreshing ? undefined : { transform: `rotate(${pull * 4}deg)` }} aria-hidden />
-      <span className="sr-only">{refreshing ? "Обновляем страницу" : ready ? "Отпустите, чтобы обновить" : "Потяните вниз, чтобы обновить"}</span>
+      <span className="sr-only">{refreshing ? tr("pull-to-refresh.1") : ready ? tr("pull-to-refresh.2") : tr("pull-to-refresh.3")}</span>
     </div>
   );
 }

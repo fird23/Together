@@ -10,7 +10,8 @@ import { touchLastSeen } from "@/services/admin";
 import { clearUrlCache } from "@/lib/signed-urls";
 import { SetupScreen } from "@/components/layout/setup-screen";
 import type { Couple, Profile } from "@/types";
-
+
+import { tr } from "@/lib/i18n/tr";
 type Status = "loading" | "signed-out" | "ready" | "error";
 
 type WorkspaceData = {
@@ -37,7 +38,7 @@ const WorkspaceContext = createContext<Workspace | null>(null);
 
 export function useWorkspace(): Workspace {
   const value = useContext(WorkspaceContext);
-  if (!value) throw new Error("useWorkspace нужно вызывать внутри WorkspaceProvider");
+  if (!value) throw new Error(tr("workspace-provider.1"));
   return value;
 }
 

@@ -7,13 +7,17 @@ import { Avatar } from "@/components/ui/avatar";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { isAdmin } from "@/services/admin";
 import { thanksEnabled } from "@/lib/thanks";
+import { useI18n } from "@/hooks/use-i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 
-const links: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/profile", label: "Профиль", icon: UserRound },
-  { href: "/settings", label: "Настройки", icon: Settings },
-  { href: "/support", label: "Поддержка", icon: LifeBuoy },
-  ...(thanksEnabled ? [{ href: "/thanks", label: "Поблагодарить автора", icon: Heart }] : []),
+const links: { href: string; labelKey: MessageKey; icon: LucideIcon }[] = [
+  { href: "/profile", labelKey: "menu.profile", icon: UserRound },
+  { href: "/settings", labelKey: "menu.settings", icon: Settings },
+  { href: "/support", labelKey: "menu.support", icon: LifeBuoy },
+  ...(thanksEnabled ? [{ href: "/thanks", labelKey: "menu.thanks" as const, icon: Heart }] : []),
 ];
+
+const adminLink: (typeof links)[number] = { href: "/admin", labelKey: "menu.admin", icon: ShieldCheck };
 
 const itemClass =
   "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-ink-soft transition-colors hover:bg-sand-100 hover:text-ink focus-visible:bg-sand-100 focus-visible:text-ink focus-visible:outline-none";
@@ -24,7 +28,8 @@ const itemClass =
  */
 export function UserMenu() {
   const { profile, session, signOut } = useWorkspace();
-  const name = profile?.display_name ?? (session?.user.user_metadata?.display_name as string | undefined) ?? "Вы";
+  const { t } = useI18n();
+  const name = profile?.display_name ?? (session?.user.user_metadata?.display_name as string | undefined) ?? t("menu.you");
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [admin, setAdmin] = useState(false);
@@ -67,7 +72,7 @@ export function UserMenu() {
     >
       <Link
         href="/profile"
-        aria-label="Мой профиль и меню"
+        aria-label={t("menu.open")}
         aria-haspopup="menu"
         aria-expanded={open}
         className="block rounded-full ring-offset-2 ring-offset-milk transition hover:ring-2 hover:ring-accent-300 focus-visible:ring-2 focus-visible:ring-accent-600"
@@ -81,7 +86,7 @@ export function UserMenu() {
       {open && (
         // pt-2 — «мостик», чтобы меню не закрывалось, пока курсор едет от аватарки вниз
         <div className="absolute right-0 top-full z-40 w-64 pt-2">
-          <div role="menu" aria-label="Меню профиля" className="rounded-card bg-paper p-2 shadow-lift ring-1 ring-sand-200">
+          <div role="menu" aria-label={t("menu.aria")} className="rounded-card bg-paper p-2 shadow-lift ring-1 ring-sand-200">
             <div className="flex items-center gap-3 px-3 pb-3 pt-2">
               <Avatar name={name} src={profile?.avatar_url} size="md" />
               <div className="min-w-0">
@@ -89,15 +94,15 @@ export function UserMenu() {
               </div>
             </div>
             <div className="border-t border-sand-200 pt-2">
-              {(admin ? [...links, { href: "/admin", label: "Админ-панель", icon: ShieldCheck }] : links).map(({ href, label, icon: Icon }) => (
+              {(admin ? [...links, adminLink] : links).map(({ href, labelKey, icon: Icon }) => (
                 <Link key={href} href={href} role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
-                  <Icon className="size-[18px]" aria-hidden /> {label}
+                  <Icon className="size-[18px]" aria-hidden /> {t(labelKey)}
                 </Link>
               ))}
             </div>
             <div className="mt-1 border-t border-sand-200 pt-2">
               <button type="button" role="menuitem" onClick={() => void logout()} disabled={leaving} className={`${itemClass} hover:bg-danger-soft hover:text-danger`}>
-                <LogOut className="size-[18px]" aria-hidden /> {leaving ? "Выходим…" : "Выйти"}
+                <LogOut className="size-[18px]" aria-hidden /> {leaving ? t("menu.signingOut") : t("menu.signOut")}
               </button>
             </div>
           </div>

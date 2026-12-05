@@ -10,7 +10,8 @@ import { AuthHeading } from "@/components/layout/auth-shell";
 import { useValidatedForm } from "@/hooks/use-validated-form";
 import { forgotPasswordSchema } from "@/lib/validation";
 import { requestPasswordReset } from "@/services/auth";
-
+
+import { tr } from "@/lib/i18n/tr";
 export function ForgotPasswordForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
 
@@ -26,15 +27,15 @@ export function ForgotPasswordForm() {
           <MailCheck className="size-6" aria-hidden />
         </span>
         <AuthHeading
-          title="Письмо отправлено"
-          description={`Если аккаунт с адресом ${sentTo} существует, мы отправили на него ссылку для нового пароля. Она действует ограниченное время.`}
+          title={tr("forgot-password-form.1")}
+          description={tr("forgot-password-form.2", { sentTo })}
         />
         <Button variant="secondary" fullWidth onClick={() => setSentTo(null)}>
-          Указать другой адрес
+          {tr("forgot-password-form.3")}
         </Button>
         <p className="mt-6 text-center">
           <Link href="/login" className="font-medium text-accent-700 hover:underline">
-            Вернуться ко входу
+            {tr("forgot-password-form.4")}
           </Link>
         </p>
       </div>
@@ -43,7 +44,7 @@ export function ForgotPasswordForm() {
 
   return (
     <>
-      <AuthHeading title="Восстановление пароля" description="Укажите email, и мы пришлём ссылку для создания нового пароля." />
+      <AuthHeading title={tr("forgot-password-form.5")} description={tr("forgot-password-form.6")} />
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <TextField
           name="email"
@@ -57,12 +58,12 @@ export function ForgotPasswordForm() {
         />
         {formError && <Alert tone="error">{formError}</Alert>}
         <Button type="submit" size="lg" fullWidth loading={pending}>
-          Отправить ссылку
+          {tr("forgot-password-form.7")}
         </Button>
       </form>
       <p className="mt-8 text-center">
         <Link href="/login" className="inline-flex items-center gap-1.5 font-medium text-accent-700 hover:underline">
-          <ArrowLeft className="size-4" aria-hidden /> Вернуться ко входу
+          <ArrowLeft className="size-4" aria-hidden /> {tr("forgot-password-form.4")}
         </Link>
       </p>
     </>

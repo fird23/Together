@@ -1,7 +1,8 @@
 import { Lightbulb } from "lucide-react";
-import { KIND_LABEL, type ChangeKind, type Release } from "@/lib/changelog";
+import { kindLabel, localizeRelease, type ChangeKind, type Release } from "@/lib/changelog";
 import { formatDateRu } from "@/utils/days";
 
+import { tr } from "@/lib/i18n/tr";
 const KIND_STYLE: Record<ChangeKind, string> = {
   new: "bg-accent-100 text-accent-700",
   improved: "bg-sand-100 text-ink-soft",
@@ -12,10 +13,10 @@ const KIND_STYLE: Record<ChangeKind, string> = {
 export function ReleaseNotes({ releases }: { releases: Release[] }) {
   return (
     <div className="space-y-7">
-      {releases.map((r) => (
+      {releases.map(localizeRelease).map((r) => (
         <article key={r.version}>
           <div className="flex flex-wrap items-baseline gap-x-3">
-            <h3 className="font-serif text-lg font-semibold">Версия {r.version}</h3>
+            <h3 className="font-serif text-lg font-semibold">{tr("release-notes.1", { version: r.version })}</h3>
             <span className="text-xs text-ink-faint">{formatDateRu(r.date)}</span>
           </div>
           <p className="mt-0.5 font-medium">{r.title}</p>
@@ -23,7 +24,7 @@ export function ReleaseNotes({ releases }: { releases: Release[] }) {
           <ul className="mt-3 space-y-2">
             {r.changes.map((c) => (
               <li key={c.text} className="flex items-start gap-2.5 text-sm leading-relaxed">
-                <span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${KIND_STYLE[c.kind]}`}>{KIND_LABEL[c.kind]}</span>
+                <span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${KIND_STYLE[c.kind]}`}>{kindLabel(c.kind)}</span>
                 <span>{c.text}</span>
               </li>
             ))}

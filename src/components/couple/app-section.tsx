@@ -9,6 +9,7 @@ import { NativeAppSettings } from "@/components/native/native-app-settings";
 import { isNativeApp } from "@/lib/native";
 import { CHANNEL_TELEGRAM_URL, SITE_EMAIL } from "@/lib/site-links";
 
+import { tr } from "@/lib/i18n/tr";
 const subscribeNever = () => () => {};
 
 /**
@@ -30,7 +31,7 @@ export function AppSection() {
     try { await navigator.clipboard.writeText(origin); setCopied(true); window.setTimeout(() => setCopied(false), 2200); } catch { /* ссылка видна рядом, можно выделить */ }
   }
   async function shareSite() {
-    try { await navigator.share({ title: "Together", text: "Together: приватное пространство для двоих", url: origin }); } catch { /* закрыли окно или нет поддержки */ }
+    try { await navigator.share({ title: "Together", text: tr("app-section.1"), url: origin }); } catch { /* закрыли окно или нет поддержки */ }
   }
 
   return (
@@ -38,14 +39,14 @@ export function AppSection() {
       <div role="note" className="flex gap-3 rounded-2xl bg-accent-50 p-4 text-sm leading-relaxed ring-1 ring-accent-200">
         <ShieldAlert className="mt-0.5 size-5 shrink-0 text-accent-700" aria-hidden />
         <div className="space-y-2">
-          <p className="font-semibold">Приложения Together нет в Google Play, App Store и RuStore.</p>
-          <p>Файл для Android скачивается только с этого сайта, на iPhone сайт добавляется на экран «Домой». Если вам предлагают скачать приложение где-то ещё, не устанавливайте его: это может быть подделка.</p>
+          <p className="font-semibold">{tr("app-section.2")}</p>
+          <p>{tr("app-section.3")}</p>
           {(CHANNEL_TELEGRAM_URL || SITE_EMAIL) && (
             <p>
-              Настоящие контакты Together только эти:
-              {CHANNEL_TELEGRAM_URL && <> Telegram-канал <a href={CHANNEL_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">{CHANNEL_TELEGRAM_URL.replace("https://", "")}</a></>}
-              {CHANNEL_TELEGRAM_URL && SITE_EMAIL && " и"}
-              {SITE_EMAIL && <> почта <a href={`mailto:${SITE_EMAIL}`} className="font-semibold underline">{SITE_EMAIL}</a></>}.
+              {tr("app-section.4")}
+              {CHANNEL_TELEGRAM_URL && <> {tr("app-section.5")} <a href={CHANNEL_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">{CHANNEL_TELEGRAM_URL.replace("https://", "")}</a></>}
+              {CHANNEL_TELEGRAM_URL && SITE_EMAIL && tr("app-section.6")}
+              {SITE_EMAIL && <> {tr("app-section.7")} <a href={`mailto:${SITE_EMAIL}`} className="font-semibold underline">{SITE_EMAIL}</a></>}.
             </p>
           )}
         </div>
@@ -56,14 +57,14 @@ export function AppSection() {
 
       {origin && (
         <div className="flex flex-col items-center gap-4 rounded-2xl bg-milk p-4 sm:flex-row sm:items-center">
-          <QrCode value={origin} size={132} label="QR-код сайта Together" zoomable />
+          <QrCode value={origin} size={132} label={tr("app-section.8")} zoomable />
           <div className="text-center sm:text-left">
-            <p className="font-semibold">Поделиться Together</p>
-            <p className="mt-1 text-sm leading-relaxed text-ink-soft">Покажите этот код другу или отправьте ссылку: он откроет сайт, зарегистрируется и сможет создать свою пару или принять приглашение.</p>
+            <p className="font-semibold">{tr("app-section.9")}</p>
+            <p className="mt-1 text-sm leading-relaxed text-ink-soft">{tr("app-section.10")}</p>
             <p className="mt-2 break-all text-xs text-ink-faint">{origin}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
-              <Button variant="secondary" size="sm" onClick={() => void copySite()}>{copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Скопировано" : "Копировать ссылку"}</Button>
-              {typeof navigator !== "undefined" && "share" in navigator && <Button variant="secondary" size="sm" onClick={() => void shareSite()}><Share2 className="size-4" aria-hidden /> Отправить</Button>}
+              <Button variant="secondary" size="sm" onClick={() => void copySite()}>{copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? tr("app-section.11") : tr("app-section.12")}</Button>
+              {typeof navigator !== "undefined" && "share" in navigator && <Button variant="secondary" size="sm" onClick={() => void shareSite()}><Share2 className="size-4" aria-hidden /> {tr("app-section.13")}</Button>}
             </div>
           </div>
         </div>

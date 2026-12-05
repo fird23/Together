@@ -13,7 +13,8 @@ import { loginSchema } from "@/lib/validation";
 import { signIn } from "@/services/auth";
 import { AppError } from "@/lib/errors";
 import { authHref, extractInviteToken } from "@/lib/invite";
-
+
+import { tr } from "@/lib/i18n/tr";
 export function LoginForm({ invite, next }: { invite?: string; next?: string }) {
   const token = extractInviteToken(invite);
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
@@ -31,10 +32,10 @@ export function LoginForm({ invite, next }: { invite?: string; next?: string }) 
 
   return (
     <>
-      <AuthHeading title="С возвращением" description="Войдите, чтобы открыть ваше общее пространство." />
+      <AuthHeading title={tr("login-form.1")} description={tr("login-form.2")} />
       {token && (
-        <Alert tone="info" className="mb-5" title="Вас пригласили в пару">
-          Войдите или создайте аккаунт, и мы покажем приглашение.
+        <Alert tone="info" className="mb-5" title={tr("login-form.4")}>
+          {tr("login-form.3")}
         </Alert>
       )}
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -50,20 +51,20 @@ export function LoginForm({ invite, next }: { invite?: string; next?: string }) 
         />
         <PasswordField
           name="password"
-          label="Пароль"
+          label={tr("login-form.5")}
           autoComplete="current-password"
-          placeholder="Ваш пароль"
+          placeholder={tr("login-form.6")}
           error={errors.password}
           disabled={pending}
         />
         <div className="flex justify-end">
           <Link href="/forgot-password" className="text-sm font-medium text-accent-700 hover:underline">
-            Забыли пароль?
+            {tr("login-form.7")}
           </Link>
         </div>
         {formError && <Alert tone="error">{formError}</Alert>}
         <Button type="submit" size="lg" fullWidth loading={pending}>
-          Войти
+          {tr("login-form.8")}
         </Button>
       </form>
       {unconfirmedEmail && (
@@ -72,9 +73,9 @@ export function LoginForm({ invite, next }: { invite?: string; next?: string }) 
         </div>
       )}
       <p className="mt-8 text-center text-ink-soft">
-        Ещё нет аккаунта?{" "}
+        {tr("login-form.9", { v: " " })}
         <Link href={authHref("/register", invite, next)} className="font-medium text-accent-700 hover:underline">
-          Создать аккаунт
+          {tr("login-form.10")}
         </Link>
       </p>
     </>

@@ -6,10 +6,11 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useLoad } from "@/hooks/use-load";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { buildExport, estimateMediaBytes, type ExportProgress } from "@/services/export";
 import { formatBytes } from "@/utils/format-bytes";
 
+import { tr } from "@/lib/i18n/tr";
 const BIG = 300 * 1024 * 1024; // больше этого на телефоне архив может не собраться
 
 /** «Скачать мои данные»: ZIP с таблицами (Excel) и, по желанию, с фото и видео. */
@@ -49,14 +50,14 @@ export function ExportData() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Together-мои-данные-${new Date().toISOString().slice(0, 10)}.zip`;
+      link.download = tr("export-data.1", { v: new Date().toISOString().slice(0, 10) });
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setInfo(`Готово: ${formatBytes(blob.size)}.${skipped ? ` Не удалось скачать файлов: ${skipped} (список внутри архива).` : ""}`);
+      setInfo(`${tr("export-data.2")} ${formatBytes(blob.size)}.${skipped ? tr("export-data.3", { skipped }) : ""}`);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error && e.message ? e.message : genericError());
     } finally {
       controller.current = null;
       setProgress(null);
@@ -64,27 +65,27 @@ export function ExportData() {
   }
 
   const percent = progress && progress.phase === "media" && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
-  const phaseText = !progress ? "" : progress.phase === "data" ? "Собираем записи…" : progress.phase === "media" ? `Скачиваем фото и видео: ${progress.done} из ${progress.total}` : "Упаковываем архив…";
+  const phaseText = !progress ? "" : progress.phase === "data" ? tr("export-data.4") : progress.phase === "media" ? tr("export-data.5", { done: progress.done, total: progress.total }) : tr("export-data.6");
 
   return (
     <div className="rounded-2xl bg-milk p-4">
-      <p className="font-semibold">Скачать мои данные</p>
-      <p className="mt-1 text-sm text-ink-soft">Архив ZIP: таблицы для Excel (привычки, настроение, дела, календарь, разговоры, желания, благодарности, альбом) и файл «Прочти меня». В архив попадает всё, что вы видите в приложении, в том числе записи партнёра.</p>
+      <p className="font-semibold">{tr("export-data.7")}</p>
+      <p className="mt-1 text-sm text-ink-soft">{tr("export-data.8")}</p>
 
       <label className="mt-3 flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={withMedia} onChange={(e) => setWithMedia(e.target.checked)} disabled={running} />
         <span>
-          Добавить фото и видео
-          {media && media.count > 0 && <span className="text-ink-soft"> (в альбоме {media.count}, около {formatBytes(media.bytes)})</span>}
+          {tr("export-data.9")}
+          {media && media.count > 0 && <span className="text-ink-soft"> {tr("export-data.10", { count: media.count, v: formatBytes(media.bytes) })}</span>}
         </span>
       </label>
-      {big && <Alert tone="info" className="mt-3">Архив получится большим. На телефоне он может не собраться: скачайте без фото или с компьютера.</Alert>}
+      {big && <Alert tone="info" className="mt-3">{tr("export-data.11")}</Alert>}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {running ? (
-          <Button variant="secondary" size="sm" onClick={() => controller.current?.abort()}><X className="size-4" aria-hidden /> Отменить</Button>
+          <Button variant="secondary" size="sm" onClick={() => controller.current?.abort()}><X className="size-4" aria-hidden /> {tr("export-data.12")}</Button>
         ) : (
-          <Button size="sm" onClick={() => void start()}><Download className="size-4" aria-hidden /> Скачать ZIP</Button>
+          <Button size="sm" onClick={() => void start()}><Download className="size-4" aria-hidden /> {tr("export-data.13")}</Button>
         )}
         {running && <span className="text-sm text-ink-soft" role="status">{phaseText}</span>}
       </div>

@@ -26,6 +26,7 @@ import { setOf } from "@/components/habits/habit-helpers";
 import { todayISO } from "@/utils/days";
 
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
 export function HabitsView({ compact = false }: { compact?: boolean }) {
   const { couple, profile, partner } = useWorkspace();
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -54,8 +55,8 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
     if (!silent) setLoading(true);
     setError("");
     const data = await loadHabitData(couple.id);
-    if (data.failed) { setError("Не удалось загрузить привычки."); setLoading(false); return; }
-    if (data.marksFailed) setError("Привычки загружены, но отметки пока недоступны.");
+    if (data.failed) { setError(tr("habits-view.1")); setLoading(false); return; }
+    if (data.marksFailed) setError(tr("habits-view.2"));
     setHabits(data.habits);
     setCheckins(data.checkins);
     setFreezes(data.freezes);
@@ -87,7 +88,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
         ...scheduleColumns(submitted), ...(submitted.kind === "number" ? targetColumns(submitted) : {}),
       });
       if (!saved) {
-        setError(submitted.kind === "number" ? "Не удалось создать привычку с числом. Проверьте, что применена миграция 023_habit_targets_and_moods.sql." : "Не удалось создать привычку.");
+        setError(submitted.kind === "number" ? tr("habits-view.3") : tr("habits-view.4"));
         return;
       }
       // Сбрасываем черновик до обновления списка, чтобы следующее открытие формы было пустым.
@@ -95,7 +96,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
       setShowAdd(false);
       await load();
     } catch {
-      setError("Не удалось создать привычку. Проверьте соединение и попробуйте ещё раз.");
+      setError(tr("habits-view.5"));
     } finally {
       setSaving(false);
     }
@@ -120,11 +121,11 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
     setError("");
     if (isChecked) {
       const removed = await setHabitCheckin(habitId, userId, dayStr, false);
-      if (!removed) setError("Не удалось снять отметку.");
+      if (!removed) setError(tr("habits-view.6"));
       else setCheckins((old) => old.filter((c) => !(c.habit_id === habitId && c.user_id === userId && c.day === dayStr)));
     } else {
       const added = await setHabitCheckin(habitId, userId, dayStr, true);
-      if (!added) setError("Не удалось сохранить отметку.");
+      if (!added) setError(tr("habits-view.7"));
       else {
         celebrateFor(habitId, userId, dayStr);
         setCheckins((old) => [...old, { habit_id: habitId, user_id: userId, day: dayStr }]);
@@ -152,15 +153,15 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
   };
 
   const remove = async (habit: Habit) => {
-    if (!window.confirm(`Удалить привычку «${habit.title}» и её историю?`)) return;
+    if (!window.confirm(tr("habits-view.8", { title: habit.title }))) return;
     const removed = await deleteHabitRow(habit.id);
-    if (!removed) setError("Не удалось удалить привычку."); else await load();
+    if (!removed) setError(tr("habits-view.9")); else await load();
   };
 
   if (!couple || !profile) return null;
   if (!featureOn(couple, "habits")) return null;
 
-  const partnerName = partner?.display_name ?? "Партнёр";
+  const partnerName = partner?.display_name ?? tr("couple-hero.7");
   const shared = habits.filter((h) => h.scope === "shared");
   const mine = habits.filter((h) => h.scope === "personal" && h.owner_id === profile.id);
   const theirs = partner ? habits.filter((h) => h.scope === "personal" && h.owner_id === partner.id) : [];
@@ -178,7 +179,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
   const myMarks = new Set(checkins.filter((c) => c.user_id === profile.id).map((c) => `${c.habit_id}:${c.day}`));
   const progressOn = (iso: string) => dayProgress(habits, profile.id, myMarks, iso);
   const dayStat = progressOn(day);
-  const labelFor = (iso: string) => (iso === today ? "Сегодня" : iso === yesterday ? "Вчера" : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)));
+  const labelFor = (iso: string) => (iso === today ? tr("calendar-toolbar.3") : iso === yesterday ? tr("habits-view.10") : new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)));
   const dayLabel = labelFor(day);
 
   const renderRow = (habit: Habit) => (
@@ -200,46 +201,46 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
   };
 
   const groups = [
-    { key: "shared", label: "Вместе", list: shared },
-    { key: "mine", label: "Мои", list: mine },
-    { key: "theirs", label: `Личные · ${partnerName}`, list: theirs },
+    { key: "shared", label: tr("habit-detail.4"), list: shared },
+    { key: "mine", label: tr("calendar-toolbar.8"), list: mine },
+    { key: "theirs", label: tr("habits-view.11", { partnerName }), list: theirs },
   ].map((g) => ({ ...g, shown: visibleIn(g.list) })).filter((g) => g.list.length > 0);
   const shownTotal = groups.reduce((n, g) => n + g.shown.length, 0);
 
   const dayCard = (
-    <section className="hx-daycard" aria-label="День">
+    <section className="hx-daycard" aria-label={tr("birthday-form.17")}>
       <div className="hx-daycard-top">
         <ProgressRing done={dayStat.done} total={dayStat.total} />
         <div className="hx-hero-text">
           <span>{dayLabel}</span>
-          <strong>{dayStat.total === 0 ? "Привычек на этот день нет" : dayStat.done === dayStat.total ? "Всё сделано 🎉" : `Осталось: ${dayStat.total - dayStat.done}`}</strong>
-          {!isToday && <small className="hx-past">Можно поправить отметки за прошлые дни</small>}
-          {compact && overall.current > 0 && <small className="hx-hero-streak"><Flame size={12} aria-hidden /> {overall.current} дн. подряд</small>}
+          <strong>{dayStat.total === 0 ? tr("habits-view.12") : dayStat.done === dayStat.total ? tr("habits-view.13") : tr("habits-view.14", { v: dayStat.total - dayStat.done })}</strong>
+          {!isToday && <small className="hx-past">{tr("habits-view.15")}</small>}
+          {compact && overall.current > 0 && <small className="hx-hero-streak"><Flame size={12} aria-hidden /> {tr("habits-view.16", { current: overall.current })}</small>}
         </div>
-        <button type="button" className="hx-add" onClick={() => setShowAdd(true)}><Plus size={16} aria-hidden /><span>Новая</span></button>
+        <button type="button" className="hx-add" onClick={() => setShowAdd(true)}><Plus size={16} aria-hidden /><span>{tr("habits-view.17")}</span></button>
       </div>
       {!compact && <HabitWeekStrip today={today} selected={day} onSelect={setSelectedDay} weekOffset={weekOffset} onWeekOffset={(n) => { setWeekOffset(n); if (n === 0) setSelectedDay(today); }} progress={progressOn} />}
     </section>
   );
 
   const listCard = (
-    <section className="hx-list-card" aria-label="Список привычек">
+    <section className="hx-list-card" aria-label={tr("habits-view.18")}>
       {visibleCount > 0 && (
-        <div className="hx-filter" role="radiogroup" aria-label="Какие привычки показывать">
-          <button type="button" role="radio" aria-checked={filter === "today"} className={filter === "today" ? "on" : ""} onClick={() => setFilter("today")}>{isToday ? "На сегодня" : "На этот день"}</button>
-          <button type="button" role="radio" aria-checked={filter === "all"} className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>Все</button>
+        <div className="hx-filter" role="radiogroup" aria-label={tr("habits-view.19")}>
+          <button type="button" role="radio" aria-checked={filter === "today"} className={filter === "today" ? "on" : ""} onClick={() => setFilter("today")}>{isToday ? tr("habits-view.20") : tr("habits-view.21")}</button>
+          <button type="button" role="radio" aria-checked={filter === "all"} className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>{tr("calendar-toolbar.7")}</button>
         </div>
       )}
       {loading ? (
-        <p className="hx-empty">Загружаем ваши привычки…</p>
+        <p className="hx-empty">{tr("habits-view.22")}</p>
       ) : visibleCount === 0 ? (
         <div className="hx-empty">
           <Illustration kind="habits" />
-          <p>Добавьте первую привычку — например, пить воду или гулять вместе после ужина.</p>
-          <button type="button" className="hx-add solid" onClick={() => setShowAdd(true)}><Plus size={16} aria-hidden />Добавить привычку</button>
+          <p>{tr("habits-view.23")}</p>
+          <button type="button" className="hx-add solid" onClick={() => setShowAdd(true)}><Plus size={16} aria-hidden />{tr("habits-view.24")}</button>
         </div>
       ) : shownTotal === 0 ? (
-        <p className="hx-empty">На этот день ничего не запланировано. <button type="button" className="hx-link" onClick={() => setFilter("all")}>Показать все привычки</button></p>
+        <p className="hx-empty">{tr("habits-view.25")} <button type="button" className="hx-link" onClick={() => setFilter("all")}>{tr("habits-view.26")}</button></p>
       ) : (
         groups.filter((g) => g.shown.length > 0).map((g) => {
           const doneIn = g.shown.filter(isDone).length;
@@ -251,17 +252,17 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
           );
         })
       )}
-      {compact && visibleCount > 0 && <Link href="/habits" className="hx-more">Серии и статистика <ChevronRight size={15} aria-hidden /></Link>}
+      {compact && visibleCount > 0 && <Link href="/habits" className="hx-more">{tr("habits-view.27")} <ChevronRight size={15} aria-hidden /></Link>}
     </section>
   );
 
   return (
     <div className={compact ? "habits-embedded" : "hx-page"}>
-      {!compact && <Link href="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-ink-soft hover:text-ink"><ArrowLeft size={16} /> На главную</Link>}
+      {!compact && <Link href="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-ink-soft hover:text-ink"><ArrowLeft size={16} /> {tr("invite-view.10")}</Link>}
       {!compact && (
         <header className="mb-5 sm:mb-6">
-          <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-accent-600"><Sparkles size={14} /> маленькие шаги каждый день</p>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-5xl">Наши привычки</h1>
+          <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-accent-600"><Sparkles size={14} /> {tr("habits-view.28")}</p>
+          <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-5xl">{tr("dashboard-view.10")}</h1>
         </header>
       )}
 
@@ -270,9 +271,9 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
       <div className={compact ? "hx-compact" : "hx-stack"}>
         {!compact && <HabitStreakCard current={overall.current} best={overall.best} meName={profile.display_name} partner={partner && partnerOverall ? { name: partnerName, current: partnerOverall.current } : null} pair={pair} />}
         {!compact && (
-          <div className="hx-seg hx-tabs" role="tablist" aria-label="Раздел привычек">
-            <button role="tab" aria-selected={tab === "today"} className={tab === "today" ? "on" : ""} onClick={() => setTab("today")}>Привычки</button>
-            <button role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>Статистика</button>
+          <div className="hx-seg hx-tabs" role="tablist" aria-label={tr("habits-view.29")}>
+            <button role="tab" aria-selected={tab === "today"} className={tab === "today" ? "on" : ""} onClick={() => setTab("today")}>{tr("feature-settings.1")}</button>
+            <button role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>{tr("admin-overview.9")}</button>
           </div>
         )}
         {(compact || tab === "today") ? (<>{dayCard}{listCard}</>) : (
@@ -280,18 +281,18 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
         )}
       </div>
 
-      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Новая привычка">
+      <Modal open={showAdd} onClose={() => setShowAdd(false)} title={tr("habits-view.30")}>
         <form onSubmit={createHabit} className="space-y-5" noValidate>
-          <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={70} placeholder="Например, гулять вместе 20 минут" aria-label="Название привычки" className="hb-input" autoFocus />
-          <div className="hb-segment" role="radiogroup" aria-label="Тип привычки">
-            <button type="button" role="radio" aria-checked={draft.scope === "shared"} className={draft.scope === "shared" ? "active" : ""} onClick={() => setDraft({ ...draft, scope: "shared" })}>Общая</button>
-            <button type="button" role="radio" aria-checked={draft.scope === "personal"} className={draft.scope === "personal" ? "active" : ""} onClick={() => setDraft({ ...draft, scope: "personal" })}>Личная</button>
+          <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={70} placeholder={tr("habits-view.31")} aria-label={tr("habit-form.38")} className="hb-input" autoFocus />
+          <div className="hb-segment" role="radiogroup" aria-label={tr("habits-view.32")}>
+            <button type="button" role="radio" aria-checked={draft.scope === "shared"} className={draft.scope === "shared" ? "active" : ""} onClick={() => setDraft({ ...draft, scope: "shared" })}>{tr("habits-view.33")}</button>
+            <button type="button" role="radio" aria-checked={draft.scope === "personal"} className={draft.scope === "personal" ? "active" : ""} onClick={() => setDraft({ ...draft, scope: "personal" })}>{tr("habits-view.34")}</button>
           </div>
-          <p className="hb-muted hb-caption">{draft.scope === "shared" ? "Общая привычка: отмечаете вы оба, прогресс виден обоим." : "Личная привычка: отмечаете только вы, партнёр видит ваш прогресс."}</p>
+          <p className="hb-muted hb-caption">{draft.scope === "shared" ? tr("habits-view.35") : tr("habits-view.36")}</p>
           <HabitStyleFields draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} disabled={saving} />
           <div className="flex justify-end gap-3">
-            <button type="button" className="hx-cancel" onClick={() => { setShowAdd(false); setDraft(emptyDraft()); setError(""); }} disabled={saving}>Отмена</button>
-            <button disabled={saving || !draft.title.trim()} className="hb-submit">{saving ? "Добавляем…" : "Добавить"}</button>
+            <button type="button" className="hx-cancel" onClick={() => { setShowAdd(false); setDraft(emptyDraft()); setError(""); }} disabled={saving}>{tr("avatar-picker.8")}</button>
+            <button disabled={saving || !draft.title.trim()} className="hb-submit">{saving ? tr("habits-view.37") : tr("album-preview.4")}</button>
           </div>
         </form>
       </Modal>
@@ -300,7 +301,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
         habit={detail}
         checkins={checkins}
         freezes={freezes}
-        me={{ id: profile.id, name: "Вы" }}
+        me={{ id: profile.id, name: tr("memories-card.7") }}
         partner={partner ? { id: partner.id, name: partnerName } : null}
         onClose={() => setDetail(null)}
         onToggleDay={toggleDayCheck}

@@ -1,13 +1,14 @@
 import { db } from "@/lib/supabase";
 import { AppError, dbError } from "@/lib/errors";
 
+import { tr } from "@/lib/i18n/tr";
 export type InboxItem = { id: string; title: string; body: string; url: string | null; tag: string | null; created_at: string; read_at: string | null };
 
-const HINT = "Список уведомлений не готов: примените миграцию 028_notifications_inbox.sql.";
+const HINT = () => tr("inbox.1");
 
 export async function listInbox(): Promise<InboxItem[]> {
   const { data, error } = await db().from("notifications").select("id,title,body,url,tag,created_at,read_at").order("created_at", { ascending: false }).limit(40);
-  if (error) throw new AppError(HINT);
+  if (error) throw new AppError(HINT());
   return (data ?? []) as InboxItem[];
 }
 

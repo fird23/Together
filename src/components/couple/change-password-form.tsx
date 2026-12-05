@@ -7,7 +7,8 @@ import { Alert } from "@/components/ui/alert";
 import { useValidatedForm } from "@/hooks/use-validated-form";
 import { changePasswordSchema } from "@/lib/validation";
 import { changePassword } from "@/services/auth";
-
+
+import { tr } from "@/lib/i18n/tr";
 export function ChangePasswordForm({ email }: { email: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [saved, setSaved] = useState(false);
@@ -21,20 +22,20 @@ export function ChangePasswordForm({ email }: { email: string }) {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
-      <PasswordField name="currentPassword" label="Текущий пароль" autoComplete="current-password" error={errors.currentPassword} disabled={pending} />
+      <PasswordField name="currentPassword" label={tr("change-password-form.1")} autoComplete="current-password" error={errors.currentPassword} disabled={pending} />
       <PasswordField
         name="newPassword"
-        label="Новый пароль"
+        label={tr("change-password-form.2")}
         autoComplete="new-password"
-        hint="Не меньше 8 символов, буквы и хотя бы одна цифра."
+        hint={tr("change-password-form.3")}
         error={errors.newPassword}
         disabled={pending}
       />
-      <PasswordField name="confirmPassword" label="Повторите новый пароль" autoComplete="new-password" error={errors.confirmPassword} disabled={pending} />
+      <PasswordField name="confirmPassword" label={tr("change-password-form.4")} autoComplete="new-password" error={errors.confirmPassword} disabled={pending} />
       {formError && <Alert tone="error">{formError}</Alert>}
-      {saved && !formError && <Alert tone="success">Пароль изменён.</Alert>}
+      {saved && !formError && <Alert tone="success">{tr("change-password-form.5")}</Alert>}
       <Button type="submit" variant="secondary" loading={pending}>
-        Изменить пароль
+        {tr("change-password-form.6")}
       </Button>
     </form>
   );

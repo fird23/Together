@@ -7,6 +7,7 @@ import { APP_ICONS, applyWebIcon, iconFile, isIconId, savedWebIcon, type AppIcon
 import { TogetherNative, isNativeApp } from "@/lib/native";
 import { cn } from "@/utils/cn";
 
+import { tr } from "@/lib/i18n/tr";
 /** Выбор иконки. В приложении для Android иконка меняется на самом телефоне, на сайте задаёт иконку будущего ярлыка. */
 export function AppIconSettings() {
   const native = isNativeApp();
@@ -25,25 +26,25 @@ export function AppIconSettings() {
     try {
       if (native) {
         await TogetherNative.setAppIcon({ icon: id });
-        setMsg({ ok: true, text: "Иконка сменится через несколько секунд. Ярлык, который вы вынесли на рабочий стол, может пропасть: добавьте приложение на рабочий стол заново." });
+        setMsg({ ok: true, text: tr("app-icon-settings.1") });
       } else {
         applyWebIcon(id);
-        setMsg({ ok: true, text: "Иконка выбрана. Чтобы она появилась на экране «Домой», удалите старый ярлык Together и добавьте его заново." });
+        setMsg({ ok: true, text: tr("app-icon-settings.2") });
       }
       setCurrent(id);
     } catch {
-      setMsg({ ok: false, text: "Не получилось сменить иконку. Обновите приложение до последней версии (нужна пересборка) и повторите." });
+      setMsg({ ok: false, text: tr("app-icon-settings.3") });
     }
     setBusy(false);
   }
 
   return (
     <div>
-      <p className="font-medium">Иконка приложения</p>
+      <p className="font-medium">{tr("app-icon-settings.4")}</p>
       <p className="text-sm text-ink-soft">
         {native
-          ? "Иконка Together на экране вашего телефона."
-          : "На iPhone iOS запоминает иконку в момент добавления на экран «Домой», поэтому сменить её у уже добавленного ярлыка нельзя: выберите иконку здесь, удалите старый ярлык и добавьте Together заново (Поделиться → На экран «Домой»). В Chrome на Android так же. В приложении для Android иконка меняется на лету."}
+          ? tr("app-icon-settings.5")
+          : tr("app-icon-settings.6")}
       </p>
       <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
         {APP_ICONS.map(({ id, label }) => (

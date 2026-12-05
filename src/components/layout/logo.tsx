@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/utils/cn";
-
+
+import { tr } from "@/lib/i18n/tr";
 /** Два пересекающихся круга: «мы» состоит из двоих. Тот же мотив — на главной странице пары. */
 export function LogoMark({ className }: { className?: string }) {
   return (
@@ -21,7 +22,7 @@ export function Logo({ asText = false, href = "/", className }: { asText?: boole
   const classes = cn("inline-flex items-center gap-2.5 text-ink", className);
   if (asText) return <span className={classes}>{content}</span>;
   return (
-    <Link href={href} className={classes} aria-label="Together, на главную">
+    <Link href={href} className={classes} aria-label={tr("logo.1")}>
       {content}
     </Link>
   );

@@ -3,9 +3,10 @@ import { AppError, dbError } from "@/lib/errors";
 import { TODO_STORED_MAX } from "@/utils/todo-title";
 import type { EventColor, Todo } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 /** Проверяет заранее, что дело с комментарием и подпунктами поместится в базу, и объясняет, что сократить. */
 function assertFits(storedTitle: string) {
-  if (storedTitle.trim().length > TODO_STORED_MAX) throw new AppError("Слишком много текста в комментарии и подпунктах. Сократите их или разделите на два дела.");
+  if (storedTitle.trim().length > TODO_STORED_MAX) throw new AppError(tr("todos.1"));
 }
 
 const COLS = "id,couple_id,created_by,title,assignee_id,due_day,done_at,done_by,created_at,color";
@@ -15,7 +16,7 @@ export async function listTodos(coupleId: string): Promise<Todo[]> {
   const ordered = await db().from("todos").select(`${COLS},sort_order`).eq("couple_id", coupleId).order("created_at", { ascending: false }).limit(300);
   if (!ordered.error) return (ordered.data ?? []) as Todo[];
   const { data, error } = await db().from("todos").select(COLS).eq("couple_id", coupleId).order("created_at", { ascending: false }).limit(300);
-  if (error) throw new AppError("Список дел не готов: примените миграцию 014_todos_talk_gratitude.sql.");
+  if (error) throw new AppError(tr("todos.2"));
   return (data ?? []) as Todo[];
 }
 
@@ -50,6 +51,6 @@ export async function updateTodo(id: string, input: { title: string; assigneeId:
 /** Дела со сроком в отрезке [from, to] — для показа в календаре. */
 export async function listTodosInRange(coupleId: string, from: string, to: string): Promise<Todo[]> {
   const { data, error } = await db().from("todos").select(COLS).eq("couple_id", coupleId).gte("due_day", from).lte("due_day", to).order("created_at", { ascending: true });
-  if (error) throw new AppError("Не удалось загрузить дела для календаря.");
+  if (error) throw new AppError(tr("todos.3"));
   return (data ?? []) as Todo[];
 }

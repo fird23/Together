@@ -10,13 +10,14 @@ import { cn } from "@/utils/cn";
 import { ChevronLeft, ChevronRight, BarChart2 } from "lucide-react";
 import type { HabitLike } from "@/components/habits/habit-form";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
 export type DetailHabit = HabitLike & { id: string; owner_id: string | null };
 type Mark = { habit_id: string; user_id: string; day: string };
 type Person = { id: string; name: string };
 
-const dayWord = (n: number) => pluralRu(n, ["день", "дня", "дней"]);
-const weekWord = (n: number) => pluralRu(n, ["неделя", "недели", "недель"]);
-const shortDate = (iso: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(".", "");
+const dayWord = (n: number) => pluralRu(n, [tr("dashboard-view.4"), tr("dashboard-view.5"), tr("dashboard-view.6")]);
+const weekWord = (n: number) => pluralRu(n, [tr("habit-detail.1"), tr("habit-detail.2"), tr("habit-detail.3")]);
+const shortDate = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(".", "");
 
 export function HabitDetail({ habit, checkins, freezes, me, partner, onClose, onToggleDay, onOpenGlobalStats }: {
   habit: DetailHabit | null; 
@@ -51,9 +52,9 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
 
   const views: { key: string; label: string }[] = [];
   const mineVisible = habit.scope === "shared" || habit.owner_id === me.id;
-  if (mineVisible) views.push({ key: "me", label: "Вы" });
+  if (mineVisible) views.push({ key: "me", label: tr("memories-card.7") });
   if (partner && (habit.scope === "shared" || habit.owner_id === partner.id)) views.push({ key: "partner", label: partner.name });
-  if (habit.scope === "shared" && partner) views.push({ key: "pair", label: "Вместе" });
+  if (habit.scope === "shared" && partner) views.push({ key: "pair", label: tr("habit-detail.4") });
   const [view, setView] = useState(views[0]?.key ?? "me");
 
   // Состояние для листания месяцев (храним текущую выбранную дату отображаемого месяца)
@@ -96,7 +97,7 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
   // Генерация дней для календарного месяца
   const year = cursorDate.getFullYear();
   const month = cursorDate.getMonth();
-  const monthName = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" }).format(cursorDate);
+  const monthName = new Intl.DateTimeFormat(currentLocale(), { month: "long", year: "numeric" }).format(cursorDate);
 
   const prevMonth = () => setCursorDate(new Date(year, month - 1, 1));
   const nextMonth = () => setCursorDate(new Date(year, month + 1, 1));
@@ -122,7 +123,7 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
           <span className="hd-icon"><HabitIcon id={habit.icon} size={22} /></span>
           <div>
             <p className="font-medium text-sm">{habit.title}</p>
-            <p className="text-xs text-ink-faint">{habit.scope === "shared" ? "Общая привычка" : habit.owner_id === me.id ? "Ваша личная" : `Личная · ${partner?.name}`}{label ? ` · ${label}` : " · каждый день"}</p>
+            <p className="text-xs text-ink-faint">{habit.scope === "shared" ? tr("habit-detail.5") : habit.owner_id === me.id ? tr("habit-detail.6") : tr("habit-detail.7", { name: partner?.name })}{label ? ` · ${label}` : tr("habit-detail.8")}</p>
           </div>
         </div>
 
@@ -134,7 +135,7 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
               onClick={onOpenGlobalStats}
               className="px-3 py-1.5 text-xs rounded-xl bg-accent-50 text-accent-700 hover:bg-accent-100 font-medium flex items-center gap-1.5 transition-all border border-accent-200"
             >
-              <BarChart2 size={13} /> Общая статистика
+              <BarChart2 size={13} /> {tr("habit-detail.9")}
             </button>
           )}
           {canInteract && (
@@ -144,7 +145,7 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
                 onClick={() => onToggleDay(habit.id, activeUserId, yesterdayIso)}
                 className={cn("px-2.5 py-1 text-xs rounded-lg border transition-all", done.has(yesterdayIso) ? "bg-accent-600 text-white border-accent-600" : "bg-sand-100 hover:bg-sand-200 border-sand-300")}
               >
-                {done.has(yesterdayIso) ? "✓ Вчера" : "+ Вчера"}
+                {done.has(yesterdayIso) ? tr("habit-detail.10") : tr("habit-detail.11")}
               </button>
             </>
           )}
@@ -152,20 +153,20 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
       </div>
 
       {views.length > 1 && (
-        <div className="hb-segment hd-tabs mt-3" role="tablist" aria-label="Чья статистика">
+        <div className="hb-segment hd-tabs mt-3" role="tablist" aria-label={tr("habit-detail.12")}>
           {views.map((v) => <button key={v.key} role="tab" aria-selected={view === v.key} className={view === v.key ? "active" : ""} onClick={() => setView(v.key)}>{v.label}</button>)}
         </div>
       )}
 
       {/* Карточки метрик */}
       <div className="hd-tiles grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
-        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">Серия сейчас</small><strong className="text-xl font-bold">{current}</strong><span className="text-xs text-ink-soft block">{pairStreak !== null || streak.unit === "days" ? dayWord(current) : weekWord(current)} подряд</span></div>
-        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">Рекорд</small><strong className="text-xl font-bold">{pairStreak !== null ? Math.max(current, computeStreak(schedule, done, frozen, today).best) : streak.best}</strong><span className="text-xs text-ink-soft block">за год</span></div>
-        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">За 30 дней</small><strong className="text-xl font-bold">{rate}%</strong><span className="text-xs text-ink-soft block">от плана</span></div>
-        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">Всего отметок</small><strong className="text-xl font-bold">{done.size}</strong><span className="text-xs text-ink-soft block">за год</span></div>
+        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">{tr("habit-detail.13")}</small><strong className="text-xl font-bold">{current}</strong><span className="text-xs text-ink-soft block">{tr("habit-detail.14", { v: pairStreak !== null || streak.unit === "days" ? dayWord(current) : weekWord(current) })}</span></div>
+        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">{tr("habit-detail.15")}</small><strong className="text-xl font-bold">{pairStreak !== null ? Math.max(current, computeStreak(schedule, done, frozen, today).best) : streak.best}</strong><span className="text-xs text-ink-soft block">{tr("habit-detail.16")}</span></div>
+        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">{tr("habit-detail.17")}</small><strong className="text-xl font-bold">{rate}%</strong><span className="text-xs text-ink-soft block">{tr("habit-detail.18")}</span></div>
+        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">{tr("habit-detail.19")}</small><strong className="text-xl font-bold">{done.size}</strong><span className="text-xs text-ink-soft block">{tr("habit-detail.16")}</span></div>
       </div>
 
-      <p className="text-xs text-blue-600 mb-3">❄ Пропущенные дни замораживаются сами, серия сохраняется. Она сгорает, только если целый месяц нет ни одной отметки.</p>
+      <p className="text-xs text-blue-600 mb-3">{tr("habit-detail.20")}</p>
 
       {/* УДОБНЫЙ КАЛЕНДАРЬ МЕСЯЦА С ЛИСТАНИЕМ */}
       <div className="p-4 rounded-2xl bg-paper border border-sand-200 space-y-3">
@@ -196,7 +197,7 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
                 type="button"
                 disabled={!canInteract}
                 onClick={() => canInteract && onToggleDay(habit.id, activeUserId, iso)}
-                title={`${iso}: ${isDone ? "Выполнено" : isFrozen ? "Заморожено автоматически" : "Пропуск"}. Нажмите, чтобы изменить.`}
+                title={`${iso}: ${isDone ? tr("habit-detail.22") : isFrozen ? tr("habit-detail.23") : tr("habit-detail.24")}${tr("habit-detail.21")}`}
                 className={cn(
                   "h-9 rounded-xl flex flex-col items-center justify-center text-xs font-semibold transition-all border relative",
                   isDone ? "bg-accent-600 text-white border-accent-600 shadow-xs" :
@@ -216,10 +217,10 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
 
       <div className="hd-charts grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 pt-4 border-t border-sand-200">
         <div>
-          <h4 className="hd-title text-xs font-semibold mb-2 text-ink-soft">По неделям</h4>
-          <div className="hd-bars flex items-end gap-1.5 h-20" aria-label="Отметки по неделям">
+          <h4 className="hd-title text-xs font-semibold mb-2 text-ink-soft">{tr("habit-detail.25")}</h4>
+          <div className="hd-bars flex items-end gap-1.5 h-20" aria-label={tr("habit-detail.26")}>
             {weeks.map((w) => (
-              <div key={w.start} className="flex-1 flex flex-col items-center h-full justify-end" title={`Неделя с ${shortDate(w.start)}: ${w.count}`}>
+              <div key={w.start} className="flex-1 flex flex-col items-center h-full justify-end" title={tr("habit-detail.27", { v: shortDate(w.start), count: w.count })}>
                 <span style={{ height: `${(w.count / maxWeek) * 100}%` }} className={cn("w-full rounded-t-xs bg-accent-500/80 transition-all", w.count === 0 && "h-0.5 bg-sand-300")} />
                 <em className="text-[10px] text-ink-faint mt-1">{w.count}</em>
               </div>
@@ -228,8 +229,8 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
           <div className="hd-bars-labels flex justify-between mt-1 text-[10px] text-ink-faint">{weeks.map((w) => <span key={w.start}>{shortDate(w.start).split(" ")[0]}</span>)}</div>
         </div>
         <div>
-          <h4 className="hd-title text-xs font-semibold mb-2 text-ink-soft">По дням недели</h4>
-          <div className="hd-bars flex items-end gap-1.5 h-20" aria-label="Отметки по дням недели">
+          <h4 className="hd-title text-xs font-semibold mb-2 text-ink-soft">{tr("habit-detail.28")}</h4>
+          <div className="hd-bars flex items-end gap-1.5 h-20" aria-label={tr("habit-detail.29")}>
             {weekdays.map((n, i) => (
               <div key={WEEKDAY_SHORT[i]} className="flex-1 flex flex-col items-center h-full justify-end" title={`${WEEKDAY_SHORT[i]}: ${n}`}>
                 <span style={{ height: `${(n / maxDay) * 100}%` }} className={cn("w-full rounded-t-xs bg-accent-500/80 transition-all", n === 0 && "h-0.5 bg-sand-300")} />

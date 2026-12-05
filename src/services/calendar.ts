@@ -2,6 +2,7 @@ import { db } from "@/lib/supabase";
 import { AppError, dbError } from "@/lib/errors";
 import type { CalendarEvent, EventColor, EventRepeat } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 export type EventInput = {
   title: string; note: string; color: EventColor; start: string; end: string; repeat: EventRepeat;
   /** Время (HH:MM). Если не задано, событие на весь день. */
@@ -11,7 +12,7 @@ export type EventInput = {
 };
 
 const COLUMNS = "id,couple_id,created_by,title,note,color,start_day,end_day,repeat";
-const MIGRATION_HINT = "Календарь не готов: примените миграцию 010_calendar_events.sql.";
+const MIGRATION_HINT = () => tr("calendar.1");
 
 const hhmm = (t: unknown) => (typeof t === "string" && t.length >= 5 ? t.slice(0, 5) : null);
 
@@ -28,7 +29,7 @@ export async function listEvents(coupleId: string, from: string, to: string): Pr
       .order("created_at");
   let { data, error } = await run(`${COLUMNS},start_time,end_time`);
   if (error) ({ data, error } = await run(COLUMNS)); // миграция 031 ещё не применена: события без времени
-  if (error) throw new AppError(MIGRATION_HINT);
+  if (error) throw new AppError(MIGRATION_HINT());
   return ((data ?? []) as unknown as CalendarEvent[]).map((e) => ({ ...e, start_time: hhmm(e.start_time), end_time: hhmm(e.end_time) }));
 }
 
@@ -48,7 +49,7 @@ export async function createEvent(coupleId: string, userId: string, input: Event
     repeat: input.repeat,
     ...timeColumns(input),
   });
-  if (error) throw error.message?.includes("start_time") ? new AppError("Для событий со временем примените миграцию 031_calendar_event_times.sql.") : dbError(error);
+  if (error) throw error.message?.includes("start_time") ? new AppError(tr("calendar.2")) : dbError(error);
 }
 
 export async function updateEvent(id: string, input: EventInput) {
@@ -57,8 +58,8 @@ export async function updateEvent(id: string, input: EventInput) {
     .update({ title: input.title.trim(), note: input.note.trim() || null, color: input.color, start_day: input.start, end_day: input.end, repeat: input.repeat, ...timeColumns(input) })
     .eq("id", id)
     .select("id");
-  if (error) throw error.message?.includes("start_time") ? new AppError("Для событий со временем примените миграцию 031_calendar_event_times.sql.") : dbError(error);
-  if (!data?.length) throw new AppError("Не удалось сохранить пометку.");
+  if (error) throw error.message?.includes("start_time") ? new AppError(tr("calendar.2")) : dbError(error);
+  if (!data?.length) throw new AppError(tr("calendar.3"));
 }
 
 export async function deleteEvent(id: string) {

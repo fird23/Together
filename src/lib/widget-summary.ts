@@ -12,6 +12,7 @@ import { parseTodoTitle } from "@/utils/todo-title";
 import { featureOn } from "@/utils/features";
 import type { Couple, Profile } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 export type WidgetMood = { emoji: string; label: string };
 export type WidgetSummary = {
   names: string;
@@ -102,7 +103,7 @@ export async function buildWidgetSummary(couple: Couple, me: Profile, partner: P
       if (!rows) return;
       summary.mood = {
         date: today,
-        partnerName: partner?.display_name ?? "Партнёр",
+        partnerName: partner?.display_name ?? tr("couple-hero.7"),
         me: asMood(rows.find((r) => r.user_id === me.id)?.mood),
         partner: partner ? asMood(rows.find((r) => r.user_id === partner.id)?.mood) : null,
       };

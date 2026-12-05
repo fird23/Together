@@ -15,7 +15,8 @@ import { useValidatedForm } from "@/hooks/use-validated-form";
 import { createCoupleSchema } from "@/lib/validation";
 import { createCouple } from "@/services/couple";
 import { todayISO } from "@/utils/days";
-
+
+import { tr } from "@/lib/i18n/tr";
 export function CreateCoupleView() {
   const { couple, refresh } = useWorkspace();
   const router = useRouter();
@@ -40,21 +41,21 @@ export function CreateCoupleView() {
         <span className="grid size-14 place-items-center rounded-full bg-success-soft text-success">
           <PartyPopper className="size-6" aria-hidden />
         </span>
-        <h1 className="mt-5 font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">Пара создана</h1>
+        <h1 className="mt-5 font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{tr("create-couple-view.1")}</h1>
         <p className="mt-3 leading-relaxed text-ink-soft">
-          Осталось отправить приглашение партнёру. Когда он откроет ссылку и примет приглашение, у вас появится общее пространство.
+          {tr("create-couple-view.2")}
         </p>
         <div className="mt-7">
           <InviteLinkCard
             url={inviteUrl}
-            note="Ссылка действует 7 дней и сработает только один раз. Позже вы сможете выпустить новую в своём пространстве."
+            note={tr("create-couple-view.3")}
           />
         </div>
         <Alert tone="info" className="mt-4">
-          Эту ссылку мы показываем один раз и не храним у себя в открытом виде. Скопируйте её сейчас.
+          {tr("create-couple-view.4")}
         </Alert>
         <ButtonLink href="/dashboard" size="lg" fullWidth className="mt-7">
-          Перейти в пространство
+          {tr("create-couple-view.5")}
         </ButtonLink>
       </div>
     );
@@ -63,18 +64,18 @@ export function CreateCoupleView() {
   return (
     <div>
       <Link href="/couple" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Назад
+        <ArrowLeft className="size-4" aria-hidden /> {tr("create-couple-view.6")}
       </Link>
-      <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">Когда началась ваша история?</h1>
+      <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{tr("create-couple-view.7")}</h1>
       <p className="mt-3 leading-relaxed text-ink-soft">
-        По этой дате мы посчитаем, сколько дней вы вместе. Её можно будет изменить позже.
+        {tr("create-couple-view.8")}
       </p>
       <Card padding="lg" className="mt-8">
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <TextField
             name="startDate"
             type="date"
-            label="Дата начала отношений"
+            label={tr("create-couple-view.9")}
             icon={CalendarDays}
             max={todayISO()}
             min="1950-01-01"
@@ -83,7 +84,7 @@ export function CreateCoupleView() {
           />
           {formError && <Alert tone="error">{formError}</Alert>}
           <Button type="submit" size="lg" fullWidth loading={pending}>
-            Создать пару
+            {tr("connect-view.4")}
           </Button>
         </form>
       </Card>

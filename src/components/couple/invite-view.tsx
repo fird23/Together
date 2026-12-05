@@ -11,32 +11,34 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkspace, homePathFor } from "@/components/providers/workspace-provider";
 import { acceptInvitation, previewInvitation } from "@/services/couple";
 import { authHref, extractInviteToken } from "@/lib/invite";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { formatDateRu } from "@/utils/days";
 import type { InvitePreview, InviteState } from "@/types";
-
-const dead: Record<Exclude<InviteState, "valid" | "own" | "in_couple">, { icon: LucideIcon; title: string; text: string }> = {
+
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
+const dead: Record<Exclude<InviteState, "valid" | "own" | "in_couple">, { icon: LucideIcon; title: string; text: string }> = lazyI18n(() => ({
   expired: {
     icon: Clock,
-    title: "Срок приглашения истёк",
-    text: "Ссылка действует 7 дней. Попросите партнёра выпустить новую в своём пространстве Together.",
+    title: tr("invite-view.1"),
+    text: tr("invite-view.2"),
   },
   used: {
     icon: CheckCircle2,
-    title: "Приглашение уже использовано",
-    text: "По этой ссылке уже присоединились. Если это были не вы, попросите партнёра выпустить новую ссылку.",
+    title: tr("invite-view.3"),
+    text: tr("invite-view.4"),
   },
   revoked: {
     icon: XCircle,
-    title: "Приглашение отменено",
-    text: "Партнёр отменил эту ссылку или выпустил вместо неё новую. Попросите прислать актуальную.",
+    title: tr("invite-view.5"),
+    text: tr("invite-view.6"),
   },
   not_found: {
     icon: LinkIcon,
-    title: "Приглашение не найдено",
-    text: "Проверьте, что ссылка скопирована целиком, или попросите партнёра отправить её ещё раз.",
+    title: tr("invite-view.7"),
+    text: tr("invite-view.8"),
   },
-};
+}));
 
 export function InviteView({ token }: { token: string }) {
   const workspace = useWorkspace();
@@ -77,13 +79,13 @@ export function InviteView({ token }: { token: string }) {
       await workspace.refresh();
       router.replace("/dashboard");
     } catch (e) {
-      setError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error ? e.message : genericError());
       setPending(false);
     }
   }
 
   const homeHref = workspace.status === "ready" ? homePathFor(workspace) : "/";
-  const homeLabel = workspace.status === "ready" ? "Перейти в приложение" : "На главную";
+  const homeLabel = workspace.status === "ready" ? tr("invite-view.9") : tr("invite-view.10");
 
   if (!tokenOk) return <DeadEnd state="not_found" href={homeHref} label={homeLabel} />;
 
@@ -92,9 +94,9 @@ export function InviteView({ token }: { token: string }) {
       <EmptyState
         icon={LinkIcon}
         tone="error"
-        title="Не удалось проверить приглашение"
-        description="Похоже, проблема с соединением. Попробуйте ещё раз."
-        action={<Button onClick={() => setAttempt((n) => n + 1)}>Повторить</Button>}
+        title={tr("invite-view.11")}
+        description={tr("invite-view.12")}
+        action={<Button onClick={() => setAttempt((n) => n + 1)}>{tr("invite-view.13")}</Button>}
       />
     );
   }
@@ -116,9 +118,9 @@ export function InviteView({ token }: { token: string }) {
     return (
       <EmptyState
         icon={Link2}
-        title="Это ваше приглашение"
-        description="Отправьте ссылку партнёру. Открыть и принять её нужно с его аккаунта."
-        action={<ButtonLink href="/dashboard">Перейти в пространство</ButtonLink>}
+        title={tr("invite-view.14")}
+        description={tr("invite-view.15")}
+        action={<ButtonLink href="/dashboard">{tr("create-couple-view.5")}</ButtonLink>}
       />
     );
   }
@@ -127,13 +129,13 @@ export function InviteView({ token }: { token: string }) {
     return (
       <EmptyState
         icon={Users}
-        title="Вы уже состоите в паре"
-        description="Чтобы принять это приглашение, сначала расформируйте текущую пару в настройках."
+        title={tr("invite-view.16")}
+        description={tr("invite-view.17")}
         action={
           <>
-            <ButtonLink href="/settings">Открыть настройки</ButtonLink>
+            <ButtonLink href="/settings">{tr("invite-view.18")}</ButtonLink>
             <ButtonLink href="/dashboard" variant="secondary">
-              Назад
+              {tr("create-couple-view.6")}
             </ButtonLink>
           </>
         }
@@ -143,22 +145,22 @@ export function InviteView({ token }: { token: string }) {
 
   if (state !== "valid") return <DeadEnd state={state} href={homeHref} label={homeLabel} />;
 
-  const inviter = preview.inviterName ?? "Ваш партнёр";
+  const inviter = preview.inviterName ?? tr("invite-view.19");
   const signedIn = Boolean(workspace.session);
 
   return (
     <div className="flex flex-col items-center text-center">
       <Avatar name={inviter} size="lg" />
       <h1 className="mt-6 font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-        {inviter} приглашает вас в пару
+        {tr("invite-view.20", { inviter })}
       </h1>
       <p className="mt-3 max-w-sm leading-relaxed text-ink-soft">
-        Примите приглашение, и у вас появится общее пространство: счётчик дней и профиль друг друга.
+        {tr("invite-view.21")}
       </p>
       {preview.startDate && (
         <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-accent-50 px-4 py-2 text-sm ring-1 ring-accent-100">
           <CalendarDays className="size-4 text-accent-600" aria-hidden />
-          Вместе с {formatDateRu(preview.startDate)}
+          {tr("dashboard-view.3", { v: formatDateRu(preview.startDate) })}
         </p>
       )}
 
@@ -167,22 +169,22 @@ export function InviteView({ token }: { token: string }) {
           <>
             {error && <Alert tone="error" className="text-left">{error}</Alert>}
             <Button size="lg" fullWidth onClick={accept} loading={pending}>
-              Принять приглашение
+              {tr("invite-view.22")}
             </Button>
             <p className="pt-1 text-sm text-ink-soft">
-              Вы вошли как {workspace.profile?.display_name ?? workspace.session?.user.email}.{" "}
+              {tr("invite-view.23", { v: workspace.profile?.display_name ?? workspace.session?.user.email, v2: " " })}
               <button type="button" onClick={() => void workspace.signOut()} className="font-medium text-accent-700 hover:underline">
-                Это не вы?
+                {tr("invite-view.24")}
               </button>
             </p>
           </>
         ) : (
           <>
             <ButtonLink href={authHref("/register", token)} size="lg" fullWidth>
-              Создать аккаунт и принять
+              {tr("invite-view.25")}
             </ButtonLink>
             <ButtonLink href={authHref("/login", token)} variant="secondary" size="lg" fullWidth>
-              У меня уже есть аккаунт
+              {tr("invite-view.26")}
             </ButtonLink>
           </>
         )}

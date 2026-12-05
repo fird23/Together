@@ -12,7 +12,9 @@ import { addDays, todayISO } from "@/utils/days";
 import { featureOn } from "@/utils/features";
 import { cn } from "@/utils/cn";
 import { useLoad } from "@/hooks/use-load";
-
+
+import { tr, currentLocale } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 type Stats = {
   habitPct: { me: number; partner: number } | null;
   todos: { me: number; partner: number };
@@ -24,12 +26,12 @@ function Bar({ label, value }: { label: string; value: number }) {
   return <div className="ws-bar"><span>{label}</span><i><b style={{ width: `${value}%` }} /></i><em>{value}%</em></div>;
 }
 function Pair({ me, partnerValue, partnerName }: { me: number; partnerValue: number; partnerName: string }) {
-  return <p className="ws-pair"><span><b>{me}</b> вы</span><span><b>{partnerValue}</b> {partnerName}</span></p>;
+  return <p className="ws-pair"><span><b>{me}</b> {tr("hero-photo-settings.6")}</span><span><b>{partnerValue}</b> {partnerName}</span></p>;
 }
 
-const SIZE_LABEL: Record<TileSize, string> = { compact: "Компактный", normal: "Обычный", wide: "Широкий" };
+const SIZE_LABEL: Record<TileSize, string> = lazyI18n(() => ({ compact: tr("weekly-summary.1"), normal: tr("weekly-summary.2"), wide: tr("weekly-summary.3") }));
 
-const weekday = (iso: string) => new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+const weekday = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { weekday: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 /** Итоги последних 7 дней: привычки, дела, настроение и благодарности у вас обоих. */
 export function WeeklySummary({ editing = false }: { editing?: boolean }) {
@@ -73,29 +75,29 @@ export function WeeklySummary({ editing = false }: { editing?: boolean }) {
   useLoad(load);
 
   if (!couple || !profile) return null;
-  if (!stats) return <p className="text-sm text-ink-soft">Считаем итоги…</p>;
-  const partnerName = partner?.display_name ?? "Партнёр";
+  if (!stats) return <p className="text-sm text-ink-soft">{tr("weekly-summary.4")}</p>;
+  const partnerName = partner?.display_name ?? tr("couple-hero.7");
 
   const tiles: Partial<Record<TileId, { label: string; body: React.ReactNode }>> = {};
   if (featureOn(couple, "habits") && stats.habitPct) {
-    tiles.habits = { label: "Привычки", body: <><h3><Target size={15} /> Привычки</h3><Bar label="Вы" value={stats.habitPct.me} /><Bar label={partnerName} value={stats.habitPct.partner} /></> };
+    tiles.habits = { label: tr("feature-settings.1"), body: <><h3><Target size={15} /> {tr("feature-settings.1")}</h3><Bar label={tr("memories-card.7")} value={stats.habitPct.me} /><Bar label={partnerName} value={stats.habitPct.partner} /></> };
   }
   if (featureOn(couple, "todos")) {
-    tiles.todos = { label: "Сделано дел", body: <><h3><ListChecks size={15} /> Сделано дел</h3><p className="ws-big">{stats.todos.me + stats.todos.partner}</p><Pair me={stats.todos.me} partnerValue={stats.todos.partner} partnerName={partnerName} /></> };
+    tiles.todos = { label: tr("weekly-summary.5"), body: <><h3><ListChecks size={15} /> {tr("weekly-summary.5")}</h3><p className="ws-big">{stats.todos.me + stats.todos.partner}</p><Pair me={stats.todos.me} partnerValue={stats.todos.partner} partnerName={partnerName} /></> };
   }
   if (featureOn(couple, "gratitude")) {
-    tiles.gratitude = { label: "Благодарности", body: <><h3><Heart size={15} /> Благодарности</h3><p className="ws-big">{stats.gratitude.me + stats.gratitude.partner}</p><Pair me={stats.gratitude.me} partnerValue={stats.gratitude.partner} partnerName={partnerName} /></> };
+    tiles.gratitude = { label: tr("dashboard-view.22"), body: <><h3><Heart size={15} /> {tr("dashboard-view.22")}</h3><p className="ws-big">{stats.gratitude.me + stats.gratitude.partner}</p><Pair me={stats.gratitude.me} partnerValue={stats.gratitude.partner} partnerName={partnerName} /></> };
   }
   tiles.moods = {
-    label: "Настроение",
+    label: tr("dashboard-view.8"),
     body: (
       <>
-        <h3><CheckCheck size={15} /> Настроение</h3>
-        {([["Вы", stats.moods.me], [partnerName, stats.moods.partner]] as const).map(([name, map]) => (
+        <h3><CheckCheck size={15} /> {tr("dashboard-view.8")}</h3>
+        {([[tr("memories-card.7"), stats.moods.me], [partnerName, stats.moods.partner]] as const).map(([name, map]) => (
           <div className="ws-mood-row" key={name}>
             <span className="ws-mood-name">{name}</span>
             <span className="ws-mood-days">
-              {days.map((d) => <span key={d} title={`${weekday(d)}: ${map[d] ? "" : "нет отметки"}`}>{map[d] ? <MoodIcon mood={map[d]} size={22} /> : <i />}</span>)}
+              {days.map((d) => <span key={d} title={`${weekday(d)}: ${map[d] ? "" : tr("weekly-summary.6")}`}>{map[d] ? <MoodIcon mood={map[d]} size={22} /> : <i />}</span>)}
             </span>
           </div>
         ))}
@@ -107,11 +109,11 @@ export function WeeklySummary({ editing = false }: { editing?: boolean }) {
 
   return (
     <div className="weekly-summary dashboard-card">
-      <p className="ws-range">Последние 7 дней · {days[0].slice(8)}.{days[0].slice(5, 7)} — {days[6].slice(8)}.{days[6].slice(5, 7)}</p>
+      <p className="ws-range">{tr("weekly-summary.7", { v: days[0].slice(8), v2: days[0].slice(5, 7), v3: days[6].slice(8), v4: days[6].slice(5, 7) })}</p>
       {editing && (
         <div className="ws-edit-bar">
-          <p>Двигайте плитки стрелками и выбирайте размер. Настройка хранится на этом устройстве.</p>
-          <button type="button" onClick={resetWeeklyLayout} disabled={isWeeklyDefault(layout)}><RotateCcw size={14} /> Вернуть как было</button>
+          <p>{tr("weekly-summary.8")}</p>
+          <button type="button" onClick={resetWeeklyLayout} disabled={isWeeklyDefault(layout)}><RotateCcw size={14} /> {tr("bottom-nav-settings.13")}</button>
         </div>
       )}
       <div className="ws-grid">
@@ -122,12 +124,12 @@ export function WeeklySummary({ editing = false }: { editing?: boolean }) {
             <div key={id} className={cn("ws-tile", `ws-${size}`, id === "moods" && "ws-moods", editing && "is-editing")}>
               {tile.body}
               {editing && (
-                <div className="ws-tools" role="group" aria-label={`Плитка «${tile.label}»`}>
+                <div className="ws-tools" role="group" aria-label={tr("weekly-summary.9", { label: tile.label })}>
                   <span className="ws-move">
-                    <button type="button" onClick={() => moveTile(id, -1, visible)} disabled={index === 0} aria-label={`Сдвинуть «${tile.label}» раньше`}><ChevronLeft size={16} /></button>
-                    <button type="button" onClick={() => moveTile(id, 1, visible)} disabled={index === visible.length - 1} aria-label={`Сдвинуть «${tile.label}» позже`}><ChevronRight size={16} /></button>
+                    <button type="button" onClick={() => moveTile(id, -1, visible)} disabled={index === 0} aria-label={tr("weekly-summary.10", { label: tile.label })}><ChevronLeft size={16} /></button>
+                    <button type="button" onClick={() => moveTile(id, 1, visible)} disabled={index === visible.length - 1} aria-label={tr("weekly-summary.11", { label: tile.label })}><ChevronRight size={16} /></button>
                   </span>
-                  <span className="ws-sizes" role="radiogroup" aria-label="Размер плитки">
+                  <span className="ws-sizes" role="radiogroup" aria-label={tr("weekly-summary.12")}>
                     {SIZES.map((sz) => (
                       <button key={sz} type="button" role="radio" aria-checked={size === sz} className={size === sz ? "on" : ""} onClick={() => setTileSize(id, sz)}>{SIZE_LABEL[sz]}</button>
                     ))}

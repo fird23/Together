@@ -8,6 +8,7 @@ import { colorHex } from "@/utils/calendar";
 import { parseTodoTitle } from "@/utils/todo-title";
 import type { EventColor, Todo } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 type Props = {
   todo: Todo;
   today: string;
@@ -35,21 +36,21 @@ export function TodoRow({ todo: t, today, canReorder, expanded: isExpanded, name
         {(grip) => (<>
         <div className="flex items-center gap-3.5">
           {grip}
-          <button type="button" onClick={() => onToggle(t)} aria-pressed={Boolean(t.done_at)} aria-label={t.done_at ? `Вернуть: ${cleanTitle}` : `Готово: ${cleanTitle}`} className={cn("hb-check", t.done_at && "checked")}>
+          <button type="button" onClick={() => onToggle(t)} aria-pressed={Boolean(t.done_at)} aria-label={t.done_at ? tr("todo-row.1", { cleanTitle }) : tr("todo-row.2", { cleanTitle })} className={cn("hb-check", t.done_at && "checked")}>
             {t.done_at && <Check size={14} />}
           </button>
           <div className="min-w-0 flex-1">
             <p className={cn("[overflow-wrap:anywhere] font-medium", t.done_at && "text-ink-faint line-through")}>{cleanTitle}</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span className="rounded-full bg-accent-50 px-2 py-0.5 font-semibold text-accent-700">{nameOf(t.assignee_id)}</span>
-              {t.due_day && <span className={cn("inline-flex items-center gap-1", overdue ? "font-semibold text-danger" : "text-ink-faint")}><CalendarDays className="size-3" aria-hidden />{overdue ? "Просрочено · " : ""}{dueLabel(t.due_day)}</span>}
+              {t.due_day && <span className={cn("inline-flex items-center gap-1", overdue ? "font-semibold text-danger" : "text-ink-faint")}><CalendarDays className="size-3" aria-hidden />{overdue ? tr("todo-row.3") : ""}{dueLabel(t.due_day)}</span>}
               {itemSubtasks.length > 0 && (
                 <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-[11px] font-medium text-ink-soft">
-                  {completedSubtasks}/{itemSubtasks.length} подпунктов
+                  {tr("todo-row.4", { completedSubtasks, length: itemSubtasks.length })}
                 </span>
               )}
-              {itemComment && <span className="inline-flex items-center gap-1 text-ink-faint"><MessageSquare className="size-3" />Комментарий</span>}
-              {t.done_at && t.done_by && <span className="text-ink-faint">Сделал(а): {nameOf(t.done_by)}</span>}
+              {itemComment && <span className="inline-flex items-center gap-1 text-ink-faint"><MessageSquare className="size-3" />{tr("goal-detail.23")}</span>}
+              {t.done_at && t.done_by && <span className="text-ink-faint">{tr("todo-row.5", { v: nameOf(t.done_by) })}</span>}
             </p>
           </div>
           
@@ -60,10 +61,10 @@ export function TodoRow({ todo: t, today, canReorder, expanded: isExpanded, name
           )}
 
           <span className="hb-actions">
-            <button type="button" aria-label={`Изменить ${cleanTitle}`} onClick={() => onEdit(t)}><Pencil size={15} /></button>
-            <button type="button" className="danger" aria-label={`Удалить ${cleanTitle}`} onClick={() => onRemove(t)}><Trash2 size={15} /></button>
+            <button type="button" aria-label={tr("todo-row.6", { cleanTitle })} onClick={() => onEdit(t)}><Pencil size={15} /></button>
+            <button type="button" className="danger" aria-label={tr("todo-row.7", { cleanTitle })} onClick={() => onRemove(t)}><Trash2 size={15} /></button>
           </span>
-          <RowMenu label={cleanTitle} items={[{ label: "Изменить", icon: Pencil, onClick: () => onEdit(t) }, { label: "Удалить", icon: Trash2, danger: true, onClick: () => onRemove(t) }]} />
+          <RowMenu label={cleanTitle} items={[{ label: tr("calendar-context-menu.10"), icon: Pencil, onClick: () => onEdit(t) }, { label: tr("avatar-picker.4"), icon: Trash2, danger: true, onClick: () => onRemove(t) }]} />
         </div>
 
         {hasDetails && isExpanded && (

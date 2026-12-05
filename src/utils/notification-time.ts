@@ -1,3 +1,5 @@
+
+import { tr, currentLocale } from "@/lib/i18n/tr";
 /** Чистая логика пауз и тихих часов уведомлений (то же правило использует функция push-notify). */
 
 /** Попадает ли час в тихие часы. Окно может переходить через полночь (например, с 23 до 8). */
@@ -43,11 +45,11 @@ export function isPaused(pausedUntil: string | null | undefined, now: Date = new
 /** «до 08:00» или «до завтра, 08:00», «до 21 ноября, 08:00» — по местному времени пользователя. */
 export function pauseLabel(pausedUntil: string, now: Date, timeZone: string): string {
   const until = new Date(pausedUntil);
-  const time = new Intl.DateTimeFormat("ru-RU", { timeZone, hour: "2-digit", minute: "2-digit" }).format(until);
+  const time = new Intl.DateTimeFormat(currentLocale(), { timeZone, hour: "2-digit", minute: "2-digit" }).format(until);
   const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
   const today = day(now), target = day(until), tomorrow = day(new Date(now.getTime() + 86_400_000));
-  if (target === today) return `до ${time}`;
-  if (target === tomorrow) return `до завтра, ${time}`;
-  const date = new Intl.DateTimeFormat("ru-RU", { timeZone, day: "numeric", month: "long" }).format(until);
-  return `до ${date}, ${time}`;
+  if (target === today) return tr("notification-time.1", { time });
+  if (target === tomorrow) return tr("notification-time.2", { time });
+  const date = new Intl.DateTimeFormat(currentLocale(), { timeZone, day: "numeric", month: "long" }).format(until);
+  return tr("notification-time.3", { date, time });
 }

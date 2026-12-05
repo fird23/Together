@@ -2177,33 +2177,42 @@ html:has(.calendar-page-full.is-week), html:has(.calendar-page-full.is-week) bod
 @media (max-width:640px) { .calendar-full-toolbar.cal-nav-row h2 { font-size:14px; white-space:nowrap; } }
 
 /* ===== Круг эмоций: секторами, оттенки раскрываются снаружи на дуге того же цвета ===== */
-.mw { position:relative; width:min(100%, 380px); aspect-ratio:1; margin:6px auto 4px; container-type:inline-size; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.mw { position:relative; width:min(100%, 460px); aspect-ratio:1; margin:2px auto 4px; container-type:inline-size; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; transition:width .42s cubic-bezier(.22,1,.36,1); }
+.mw.is-open { width:min(100%, 400px); }
 .mw-svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-.mw-wedge { fill:color-mix(in srgb, var(--mood-hue) 22%, var(--c-paper)); stroke:var(--c-paper); stroke-width:2; stroke-linejoin:round; cursor:pointer; touch-action:none; transition:fill .15s ease, opacity .15s ease, transform .16s cubic-bezier(.2,.9,.3,1.2), filter .15s ease; outline:none; -webkit-tap-highlight-color:transparent; }
+/* Сектора не пересчитывают форму при открытии: вся группа плавно сжимается одним compositor-friendly transform. */
+.mw-base-ring { transform-box:view-box; transform-origin:50% 50%; transition:transform .46s cubic-bezier(.22,1,.36,1); }
+.mw-base-ring.is-compact { transform:scale(.58); }
+.mw-wedge { fill:color-mix(in srgb, var(--mood-hue) 22%, var(--c-paper)); stroke:var(--c-paper); stroke-width:2; stroke-linejoin:round; cursor:pointer; touch-action:none; transition:fill .22s ease, opacity .28s ease, transform .28s cubic-bezier(.22,1,.36,1), stroke .22s ease; outline:none; -webkit-tap-highlight-color:transparent; }
 .mw-base:hover { fill:color-mix(in srgb, var(--mood-hue) 42%, var(--c-paper)); }
 .mw-base.is-selected { stroke:var(--mood-hue); stroke-width:3; }
-.mw-base.is-active { fill:color-mix(in srgb, var(--mood-hue) 78%, var(--c-paper)); filter:drop-shadow(0 6px 8px rgb(0 0 0 / .28)); }
-.mw.is-open .mw-base:not(.is-active) { opacity:.4; }
-.mw-band { fill:color-mix(in srgb, var(--mood-hue) 13%, var(--c-paper)); stroke:color-mix(in srgb, var(--mood-hue) 40%, transparent); stroke-width:1.5; pointer-events:none; animation:mw-fade .2s ease backwards; }
-.mw-sub { fill:color-mix(in srgb, var(--mood-hue) 34%, var(--c-paper)); animation:mw-in .22s cubic-bezier(.2,.9,.3,1.2) backwards; animation-delay:calc(var(--i, 0) * 16ms); }
-.mw-sub:hover, .mw-sub.is-hot { fill:color-mix(in srgb, var(--mood-hue) 80%, var(--c-paper)); filter:drop-shadow(0 6px 8px rgb(0 0 0 / .32)); }
+.mw-base.is-active { fill:color-mix(in srgb, var(--mood-hue) 78%, var(--c-paper)); stroke-width:3; }
+.mw.is-open .mw-base:not(.is-active) { opacity:.38; }
+.mw-band { fill:color-mix(in srgb, var(--mood-hue) 13%, var(--c-paper)); stroke:color-mix(in srgb, var(--mood-hue) 40%, transparent); stroke-width:1.5; pointer-events:none; animation:mw-fade .3s ease both; }
+.mw-sub { fill:color-mix(in srgb, var(--mood-hue) 34%, var(--c-paper)); animation:mw-in .34s cubic-bezier(.22,1,.36,1) both; }
+.mw-placeholder { fill:color-mix(in srgb, var(--c-ink-faint) 13%, var(--c-paper)); stroke:color-mix(in srgb, var(--c-ink-faint) 24%, var(--c-paper)); stroke-width:1.5; pointer-events:none; animation:mw-fade .32s ease both; }
+.mw-sub:hover, .mw-sub.is-hot { fill:color-mix(in srgb, var(--mood-hue) 80%, var(--c-paper)); }
 .mw-sub.is-selected { fill:color-mix(in srgb, var(--mood-hue) 62%, var(--c-paper)); stroke:var(--mood-hue); stroke-width:3; }
 .mw-wedge:focus-visible { stroke:var(--c-accent-600); stroke-width:4; }
-.mw-icon { position:absolute; aspect-ratio:1; transform:translate(-50%,-50%); display:grid; place-items:center; pointer-events:none; transition:opacity .15s ease, left .16s ease, top .16s ease; }
+.mw-base-icons { position:absolute; inset:0; transform:scale(1); transform-origin:50% 50%; transition:transform .46s cubic-bezier(.22,1,.36,1); pointer-events:none; }
+.mw-base-icons.is-compact { transform:scale(.58); }
+.mw-icon { position:absolute; aspect-ratio:1; transform:translate(-50%,-50%); display:grid; place-items:center; pointer-events:none; transition:opacity .24s ease; }
 .mw-icon svg { width:100%; height:100%; }
-.mw-icon-base.is-dim { opacity:.45; }
-.mw-icon-sub { animation:mw-icon-in .22s ease backwards; animation-delay:calc(var(--i, 0) * 16ms); }
-.mw-icon-sub.is-hot { transform:translate(-50%,-50%) scale(1.18); }
-.mw-center { position:absolute; left:50%; top:50%; z-index:2; display:flex; width:30%; aspect-ratio:1; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:0; border:0; border-radius:50%; transform:translate(-50%,-50%); background:var(--c-paper); box-shadow:0 0 0 3px color-mix(in srgb, var(--mood-hue) 55%, transparent), 0 6px 16px -8px rgb(0 0 0 / .4); transition:box-shadow .15s ease; }
+.mw-icon-base.is-dim { opacity:.38; }
+.mw-icon-sub { animation:mw-icon-in .28s ease both; }
+.mw-icon-sub.is-hot { transform:translate(-50%,-50%) scale(1.12); }
+.mw-center { position:absolute; left:50%; top:50%; z-index:2; display:flex; width:30%; aspect-ratio:1; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:0; border:0; border-radius:50%; transform:translate(-50%,-50%); background:var(--c-paper); box-shadow:0 0 0 3px color-mix(in srgb, var(--mood-hue) 55%, transparent), 0 6px 16px -8px rgb(0 0 0 / .4); transition:box-shadow .3s ease, width .42s cubic-bezier(.22,1,.36,1); }
+.mw-center.is-compact { width:22%; }
 .mw-center .mw-face { display:grid; width:46%; height:46%; place-items:center; }
 .mw-center .mw-face svg { width:100%; height:100%; }
 .mw-q { font-size:9cqw; font-weight:700; color:var(--c-ink-faint); }
 .mw-center-label { max-width:88%; font-size:3.4cqw; font-weight:700; line-height:1.1; color:var(--c-ink); text-align:center; }
 .mw-center:focus-visible { outline:2px solid var(--c-accent-600); outline-offset:3px; }
-@keyframes mw-in { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:none; } }
+@keyframes mw-in { from { opacity:0; transform:scale(.88); } to { opacity:1; transform:scale(1); } }
 @keyframes mw-icon-in { from { opacity:0; } to { opacity:1; } }
 @keyframes mw-fade { from { opacity:0; } to { opacity:1; } }
-@media (prefers-reduced-motion: reduce) { .mw-sub, .mw-band, .mw-icon-sub { animation:none; } .mw-wedge, .mw-icon { transition:none; } }
+@media (max-width:480px) { .mw { width:min(100%, 420px); } .mw.is-open { width:min(100%, 360px); } }
+@media (prefers-reduced-motion: reduce) { .mw, .mw-sub, .mw-band, .mw-icon-sub, .mw-base-ring, .mw-base-icons { animation:none; transition:none; } .mw-wedge, .mw-icon, .mw-center { transition:none; } }
 
 /* ===== Свой календарь для срока дела ===== */
 .dp-quick { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }

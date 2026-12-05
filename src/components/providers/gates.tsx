@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/layout/logo";
 import { RestoreAccount } from "@/components/couple/restore-account";
 import { extractInviteToken, safeInternalPath } from "@/lib/invite";
-
-export function FullScreenLoader({ label = "Загружаем ваше пространство" }: { label?: string }) {
+
+import { tr } from "@/lib/i18n/tr";
+export function FullScreenLoader({ label = tr("gates.1") }: { label?: string }) {
   return (
     <div className="grid min-h-dvh place-items-center bg-milk px-6" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-5">
@@ -38,18 +39,18 @@ function LoadError() {
     <div className="grid min-h-dvh place-items-center bg-milk px-6">
       <div className="max-w-sm text-center">
         <Logo asText />
-        <h1 className="mt-8 font-serif text-2xl font-semibold">{offline ? "Нет соединения" : "Не удалось загрузить данные"}</h1>
+        <h1 className="mt-8 font-serif text-2xl font-semibold">{offline ? tr("gates.2") : tr("gates.3")}</h1>
         <p className="mt-2 text-ink-soft">
           {offline
-            ? "Похоже, пропал интернет. Как только он появится, мы загрузим данные сами, или нажмите «Повторить»."
-            : "Сервер не ответил. Попробуйте ещё раз через минуту. Если ошибка повторяется, выйдите и войдите снова."}
+            ? tr("gates.4")
+            : tr("gates.5")}
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Button onClick={() => void refresh()}>
-            <RotateCw className="size-4" aria-hidden /> Повторить
+            <RotateCw className="size-4" aria-hidden /> {tr("invite-view.13")}
           </Button>
           <Button variant="secondary" onClick={() => void signOut()}>
-            Выйти
+            {tr("restore-account.4")}
           </Button>
         </div>
       </div>

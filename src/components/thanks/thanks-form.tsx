@@ -9,8 +9,9 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 import { COMMENT_MAX, THANKS_MAX, THANKS_MIN, THANKS_PRESETS, YOOMONEY_ACTION, YOOMONEY_WALLET, amountReceived, parseAmount, quickpayFields, quickpayUrl, type PayMethod } from "@/lib/thanks";
 import { cn } from "@/utils/cn";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
 const noopSubscribe = () => () => {};
-const rub = (n: number) => `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(Math.round(n))} ₽`;
+const rub = (n: number) => `${new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 0 }).format(Math.round(n))} ₽`;
 
 /**
  * Форма благодарности: сумма (быстрый выбор или любая), способ оплаты и переход на защищённую страницу ЮMoney.
@@ -44,7 +45,7 @@ export function ThanksForm() {
       {fields && Object.entries(fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
 
       <fieldset>
-        <legend className="text-sm font-semibold">Сумма</legend>
+        <legend className="text-sm font-semibold">{tr("thanks-form.1")}</legend>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {THANKS_PRESETS.map((value) => {
             const on = !custom.trim() && preset === value;
@@ -57,10 +58,10 @@ export function ThanksForm() {
           })}
         </div>
         <label className="mt-3 block">
-          <span className="text-sm text-ink-soft">Или любая другая сумма, от {THANKS_MIN} до {new Intl.NumberFormat("ru-RU").format(THANKS_MAX)} ₽</span>
+          <span className="text-sm text-ink-soft">{tr("thanks-form.2", { THANKS_MIN, v: new Intl.NumberFormat(currentLocale()).format(THANKS_MAX) })}</span>
           <div className="relative mt-1.5">
             <input
-              inputMode="numeric" autoComplete="off" placeholder="Например, 250" value={custom}
+              inputMode="numeric" autoComplete="off" placeholder={tr("thanks-form.3")} value={custom}
               onChange={(e) => { setCustom(e.target.value); setTouched(false); }}
               aria-invalid={invalid} aria-describedby={invalid ? "thanks-error" : undefined}
               className="h-12 w-full rounded-control bg-milk px-4 pr-10 text-base ring-1 ring-sand-300 outline-none focus:ring-2 focus:ring-accent-600"
@@ -68,13 +69,13 @@ export function ThanksForm() {
             <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden="true">₽</span>
           </div>
         </label>
-        {invalid && <p id="thanks-error" role="alert" className="mt-2 text-sm text-danger">Введите сумму целыми рублями от {THANKS_MIN} до {new Intl.NumberFormat("ru-RU").format(THANKS_MAX)}.</p>}
+        {invalid && <p id="thanks-error" role="alert" className="mt-2 text-sm text-danger">{tr("thanks-form.4", { THANKS_MIN, v: new Intl.NumberFormat(currentLocale()).format(THANKS_MAX) })}</p>}
       </fieldset>
 
       <fieldset className="mt-6">
-        <legend className="text-sm font-semibold">Чем платить</legend>
+        <legend className="text-sm font-semibold">{tr("thanks-form.5")}</legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {([["AC", "Банковской картой", CreditCard], ["PC", "Кошельком ЮMoney", Wallet]] as const).map(([value, label, Icon]) => (
+          {([["AC", tr("thanks-form.6"), CreditCard], ["PC", tr("thanks-form.7"), Wallet]] as const).map(([value, label, Icon]) => (
             <label key={value} className={cn("flex cursor-pointer items-center gap-3 rounded-control px-4 py-3 ring-1 transition", method === value ? "bg-accent-50 ring-2 ring-accent-600" : "bg-milk ring-sand-300 hover:ring-accent-400")}>
               <input type="radio" aria-label={label} checked={method === value} onChange={() => setMethod(value)} className="sr-only" />
               <Icon className="size-5 text-accent-700" aria-hidden />
@@ -85,26 +86,26 @@ export function ThanksForm() {
       </fieldset>
 
       <label className="mt-6 block">
-        <span className="text-sm font-semibold">Комментарий <span className="font-normal text-ink-faint">(необязательно)</span></span>
+        <span className="text-sm font-semibold">{tr("goal-detail.23")} <span className="font-normal text-ink-faint">{tr("calendar-event-modal.24")}</span></span>
         <input
-          type="text" maxLength={COMMENT_MAX} autoComplete="off" placeholder="Пара тёплых слов автору" value={comment}
+          type="text" maxLength={COMMENT_MAX} autoComplete="off" placeholder={tr("thanks-form.8")} value={comment}
           onChange={(e) => setComment(e.target.value)}
           className="mt-1.5 h-12 w-full rounded-control bg-milk px-4 text-base ring-1 ring-sand-300 outline-none focus:ring-2 focus:ring-accent-600"
         />
         <span className="mt-1 flex justify-between text-xs text-ink-faint">
-          <span>Уходит вместе с переводом как его метка.</span>
+          <span>{tr("thanks-form.9")}</span>
           <span aria-hidden="true">{comment.length}/{COMMENT_MAX}</span>
         </span>
       </label>
 
       <Button type="submit" size="lg" fullWidth className="mt-7">
-        <Heart className="size-5" aria-hidden /> {amount ? `Поблагодарить на ${rub(amount)}` : "Поблагодарить"}
+        <Heart className="size-5" aria-hidden /> {amount ? tr("thanks-form.10", { v: rub(amount) }) : tr("about-app.18")}
       </Button>
-      {amount && <p className="mt-2 text-center text-xs text-ink-faint">ЮMoney удерживает комиссию с получателя: до автора дойдёт около {rub(amountReceived(amount, method))}.</p>}
+      {amount && <p className="mt-2 text-center text-xs text-ink-faint">{tr("thanks-form.11", { v: rub(amountReceived(amount, method)) })}</p>}
 
       <p className="mt-5 flex items-start gap-2 text-sm leading-relaxed text-ink-soft">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-        <span>Дальше вы окажетесь на защищённой странице yoomoney.ru и заплатите там. Данные карты вводятся только на сайте ЮMoney, до нас они не доходят и нигде не сохраняются.</span>
+        <span>{tr("thanks-form.12")}</span>
       </p>
     </form>
   );

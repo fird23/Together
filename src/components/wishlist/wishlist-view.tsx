@@ -13,6 +13,7 @@ import { ViewableImage } from "@/components/ui/viewable-image";
 import { useLoad } from "@/hooks/use-load";
 import { hostOf, normalizeLink } from "@/utils/link";
 
+import { tr } from "@/lib/i18n/tr";
 type Wish = {
   id: string; owner_id: string; title: string; details: string | null;
   link: string | null; media_path: string | null; created_at: string;
@@ -52,7 +53,7 @@ function WishForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
       const blob = await compressImage(file, { maxSide: 1200, maxBytes: 400 * 1024 });
       setPhoto({ blob, preview: URL.createObjectURL(blob) });
       setRemovePhoto(false);
-    } catch (err) { setPhotoError(err instanceof Error ? err.message : "Не удалось добавить фото."); }
+    } catch (err) { setPhotoError(err instanceof Error ? err.message : tr("wishlist-view.1")); }
   }
 
   async function submit(e: FormEvent) {
@@ -65,23 +66,23 @@ function WishForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
 
   return (
     <form className="wishlist-form" onSubmit={submit}>
-      <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="Чего бы мне хотелось?" aria-label="Желание" required />
-      <input value={details} onChange={(e) => setDetails(e.target.value)} maxLength={240} placeholder="Комментарий" aria-label="Комментарий к желанию" />
-      <input value={link} onChange={(e) => setLink(e.target.value)} maxLength={500} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="Ссылка на товар (необязательно)" aria-label="Ссылка на желание" />
+      <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder={tr("wishlist-view.2")} aria-label={tr("wishlist-view.3")} required />
+      <input value={details} onChange={(e) => setDetails(e.target.value)} maxLength={240} placeholder={tr("goal-detail.23")} aria-label={tr("wishlist-view.4")} />
+      <input value={link} onChange={(e) => setLink(e.target.value)} maxLength={500} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder={tr("goal-form.15")} aria-label={tr("wishlist-view.5")} />
       {shownPhoto && (
         <div className="talk-attach">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={shownPhoto} alt="Фото к желанию" />
-          <button type="button" aria-label="Убрать фото" onClick={() => { setPhoto(null); setRemovePhoto(true); }}><X size={14} /></button>
+          <img src={shownPhoto} alt={tr("wishlist-view.6")} />
+          <button type="button" aria-label={tr("support-view.17")} onClick={() => { setPhoto(null); setRemovePhoto(true); }}><X size={14} /></button>
         </div>
       )}
       <div className="wishlist-form-actions">
         <input ref={fileInput} type="file" accept="image/*" hidden onChange={pick} />
-        <button type="button" className="talk-attach-btn" onClick={() => fileInput.current?.click()}><ImagePlus size={15} />{shownPhoto ? "Заменить фото" : "Фото"}</button>
+        <button type="button" className="talk-attach-btn" onClick={() => fileInput.current?.click()}><ImagePlus size={15} />{shownPhoto ? tr("wishlist-view.7") : tr("talk-view.39")}</button>
         <span className="flex-1" />
-        {onCancel && <button type="button" className="wishlist-cancel" onClick={onCancel}>Отмена</button>}
+        {onCancel && <button type="button" className="wishlist-cancel" onClick={onCancel}>{tr("avatar-picker.8")}</button>}
         <button type="submit" className="wishlist-submit" disabled={!title.trim() || busy}>
-          {busy ? <Loader2 size={15} className="animate-spin" /> : initial ? <Check size={15} /> : <Plus size={15} />}{busy ? "Сохраняем…" : submitLabel}
+          {busy ? <Loader2 size={15} className="animate-spin" /> : initial ? <Check size={15} /> : <Plus size={15} />}{busy ? tr("habit-progress-modal.10") : submitLabel}
         </button>
       </div>
       {photoError && <p role="alert" className="text-sm text-danger">{photoError}</p>}
@@ -117,10 +118,10 @@ export function WishlistView() {
   const load = useCallback(async () => {
     if (!couple || !profile) return;
     const wishes = await listWishes(couple.id);
-    if (!wishes) { setError("Не удалось загрузить списки. Примените миграцию 020_mood_angry_wishlist_extras.sql."); return; }
+    if (!wishes) { setError(tr("wishlist-view.8")); return; }
     setItems(wishes as Wish[]);
     const mine = await listMarkedIds(profile.id);
-    if (!mine) { setError("Не удалось загрузить ваши отметки. Примените миграцию 007_private_wishlist_marks.sql."); return; }
+    if (!mine) { setError(tr("wishlist-view.9")); return; }
     setMarks(new Set(mine));
 
     // Необязательные данные: если миграция 021 ещё не применена, список всё равно работает.
@@ -161,7 +162,7 @@ export function WishlistView() {
     if (!couple || !profile || !values.title.trim()) return false;
     let link: string | null;
     try { link = normalizeLink(values.link); }
-    catch { setError("Ссылка выглядит неверно. Пример: https://example.com/товар"); return false; }
+    catch { setError(tr("wishlist-view.10")); return false; }
 
     setSaving(true); setError("");
     let uploaded: string | null = null;
@@ -179,7 +180,7 @@ export function WishlistView() {
       return true;
     } catch (e) {
       if (uploaded) await removeTalkImages([uploaded]).catch(() => {});
-      setError(e instanceof Error && e.message.includes("фото") ? e.message : existing ? "Не удалось сохранить изменения." : "Не удалось добавить желание.");
+      setError(e instanceof Error && e.message.includes(tr("talk-view.28")) ? e.message : existing ? tr("wishlist-view.11") : tr("wishlist-view.12"));
       return false;
     } finally { setSaving(false); }
   }
@@ -189,16 +190,16 @@ export function WishlistView() {
     setBusy(item.id); setError("");
     const marked = marks.has(item.id);
     const done = await setWishMark(item.id, profile.id, !marked);
-    if (!done) setError("Не удалось обновить отметку.");
+    if (!done) setError(tr("wishlist-view.13"));
     else setMarks((old) => { const next = new Set(old); if (marked) next.delete(item.id); else next.add(item.id); return next; });
     setBusy(null);
   }
 
   async function remove(item: Wish) {
-    if (!window.confirm(`Удалить «${item.title}»?`)) return;
+    if (!window.confirm(tr("wishlist-view.14", { title: item.title }))) return;
     setBusy(item.id);
     const removed = await deleteWish(item.id);
-    if (!removed) setError("Не удалось удалить пункт.");
+    if (!removed) setError(tr("wishlist-view.15"));
     else {
       if (item.media_path) await removeTalkImages([item.media_path]).catch(() => {});
       await load();
@@ -212,16 +213,16 @@ export function WishlistView() {
         <div className="flex items-center gap-3">
           <span className="dashboard-icon icon-peach"><Gift size={19} /></span>
           <div>
-            <h2 className="font-serif text-xl font-semibold">Наши вишлисты</h2>
-            <p className="text-sm text-ink-soft">Желания, которыми хочется делиться</p>
+            <h2 className="font-serif text-xl font-semibold">{tr("wishlist-view.16")}</h2>
+            <p className="text-sm text-ink-soft">{tr("wishlist-view.17")}</p>
           </div>
         </div>
-        <span className="wishlist-count"><Sparkles size={13} />{mine.length + theirs.length} желаний</span>
+        <span className="wishlist-count"><Sparkles size={13} />{tr("wishlist-view.18", { v: mine.length + theirs.length })}</span>
       </div>
 
       <div className="wishlist-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "active" : ""} onClick={() => setTab("mine")}>Мой список <span>{mine.length}</span></button>
-        <button role="tab" aria-selected={tab === "partner"} className={tab === "partner" ? "active" : ""} onClick={() => setTab("partner")}>Список партнёра <span>{theirs.length}</span></button>
+        <button role="tab" aria-selected={tab === "mine"} className={tab === "mine" ? "active" : ""} onClick={() => setTab("mine")}>{tr("wishlist-view.19")} <span>{mine.length}</span></button>
+        <button role="tab" aria-selected={tab === "partner"} className={tab === "partner" ? "active" : ""} onClick={() => setTab("partner")}>{tr("wishlist-view.20")} <span>{theirs.length}</span></button>
       </div>
 
       {tab === "partner" && (
@@ -229,18 +230,18 @@ export function WishlistView() {
           <Lock size={14} />
           <span>
             {shareMine
-              ? <><strong>Партнёр видит ваши отметки.</strong> Отключить можно в настройках, в разделе «Приватность».</>
-              : <><strong>Отметки видите только вы.</strong> Партнёр не узнает, какие желания вы отметили, — сюрприз останется сюрпризом.</>}
-            {theirs.length > 0 && <em> Отмечено: {markedCount} из {theirs.length}</em>}
+              ? <><strong>{tr("wishlist-view.22")}</strong> {tr("wishlist-view.21")}</>
+              : <><strong>{tr("wishlist-view.24")}</strong> {tr("wishlist-view.23")}</>}
+            {theirs.length > 0 && <em> {tr("wishlist-view.25", { markedCount, length: theirs.length })}</em>}
           </span>
         </p>
       )}
 
-      {tab === "mine" && <WishForm submitLabel="Добавить" busy={saving && editing === null} onSubmit={(v) => save(v)} />}
+      {tab === "mine" && <WishForm submitLabel={tr("album-preview.4")} busy={saving && editing === null} onSubmit={(v) => save(v)} />}
 
       {foldable.length > 1 && (
         <div className="wishlist-fold-all">
-          <button type="button" onClick={toggleAll}>{allCollapsed ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}{allCollapsed ? "Развернуть все" : "Свернуть все"}</button>
+          <button type="button" onClick={toggleAll}>{allCollapsed ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}{allCollapsed ? tr("wishlist-view.26") : tr("wishlist-view.27")}</button>
         </div>
       )}
 
@@ -248,13 +249,13 @@ export function WishlistView() {
         {visible.length === 0 ? (
           <div className="wishlist-empty">
             <Illustration kind="wishlist" />
-            <p>{tab === "mine" ? "Ваш список пока пуст. Добавьте первое желание." : "У партнёра пока нет желаний в списке."}</p>
+            <p>{tab === "mine" ? tr("wishlist-view.28") : tr("wishlist-view.29")}</p>
           </div>
         ) : visible.map((item) => {
           if (tab === "mine" && editing === item.id) {
             return (
               <article className="wishlist-item is-editing" key={item.id}>
-                <WishForm initial={item} submitLabel="Сохранить" busy={saving} onSubmit={(v) => save(v, item)} onCancel={() => setEditing(null)} />
+                <WishForm initial={item} submitLabel={tr("calendar-event-modal.26")} busy={saving} onSubmit={(v) => save(v, item)} onCancel={() => setEditing(null)} />
               </article>
             );
           }
@@ -262,12 +263,12 @@ export function WishlistView() {
           const photoUrl = item.media_path ? urls[item.media_path] : undefined;
           const foldableItem = hasMore(item);
           const isCollapsed = foldableItem && collapsed.has(item.id);
-          const summary = [item.details && "комментарий", item.link && "ссылка", item.media_path && "фото"].filter(Boolean).join(" · ");
+          const summary = [item.details && tr("wishlist-view.30"), item.link && tr("wishlist-view.31"), item.media_path && tr("talk-view.28")].filter(Boolean).join(" · ");
           return (
             <article className={`wishlist-item ${marked ? "is-completed" : ""}`} key={item.id}>
               {tab === "partner" ? (
                 <button type="button" className={`wishlist-check ${marked ? "checked" : ""}`} onClick={() => void toggle(item)} disabled={busy === item.id}
-                  aria-pressed={marked} aria-label={marked ? "Снять личную отметку" : "Поставить личную отметку"}>
+                  aria-pressed={marked} aria-label={marked ? tr("wishlist-view.32") : tr("wishlist-view.33")}>
                   {busy === item.id ? <Loader2 size={15} className="animate-spin" /> : marked ? <Check size={15} /> : null}
                 </button>
               ) : (
@@ -283,20 +284,20 @@ export function WishlistView() {
                   </a>
                 )}
                 {!isCollapsed && photoUrl && (
-                  <ViewableImage className="wishlist-photo" src={photoUrl} alt={`Фото: ${item.title}`} />
+                  <ViewableImage className="wishlist-photo" src={photoUrl} alt={tr("wishlist-view.34", { title: item.title })} />
                 )}
-                {!isCollapsed && marked && <em><Lock size={10} /> {shareMine ? "Партнёр видит вашу отметку" : "Отметка только для вас"}</em>}
-                {!isCollapsed && tab === "mine" && partnerMarks.has(item.id) && <em><Check size={10} /> {partner?.display_name ?? "Партнёр"} отметил(а) это желание</em>}
+                {!isCollapsed && marked && <em><Lock size={10} /> {shareMine ? tr("wishlist-view.35") : tr("wishlist-view.36")}</em>}
+                {!isCollapsed && tab === "mine" && partnerMarks.has(item.id) && <em><Check size={10} /> {partner?.display_name ?? tr("couple-hero.7")} {tr("wishlist-view.37")}</em>}
               </div>
               {foldableItem && (
-                <button type="button" className="wishlist-toggle" onClick={() => toggleItem(item.id)} aria-expanded={!isCollapsed} aria-label={isCollapsed ? `Развернуть «${item.title}»` : `Свернуть «${item.title}»`}>
+                <button type="button" className="wishlist-toggle" onClick={() => toggleItem(item.id)} aria-expanded={!isCollapsed} aria-label={isCollapsed ? tr("dashboard-section.6", { title: item.title }) : tr("dashboard-section.7", { title: item.title })}>
                   <ChevronDown size={16} />
                 </button>
               )}
               {tab === "mine" && (
                 <div className="wishlist-actions">
-                  <button type="button" onClick={() => setEditing(item.id)} disabled={busy === item.id} aria-label={`Изменить ${item.title}`}><Pencil size={15} /></button>
-                  <button type="button" className="wishlist-delete" onClick={() => void remove(item)} disabled={busy === item.id} aria-label={`Удалить ${item.title}`}><Trash2 size={15} /></button>
+                  <button type="button" onClick={() => setEditing(item.id)} disabled={busy === item.id} aria-label={tr("calendar-selected-panel.12", { title: item.title })}><Pencil size={15} /></button>
+                  <button type="button" className="wishlist-delete" onClick={() => void remove(item)} disabled={busy === item.id} aria-label={tr("calendar-selected-panel.13", { title: item.title })}><Trash2 size={15} /></button>
                 </div>
               )}
             </article>

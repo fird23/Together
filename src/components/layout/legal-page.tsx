@@ -1,7 +1,8 @@
 import { HomeLink } from "@/components/layout/home-link";
 import { Logo } from "@/components/layout/logo";
-import { LEGAL_UPDATED } from "@/lib/legal";
+import { legalUpdated } from "@/lib/legal";
 
+import { tr } from "@/lib/i18n/tr";
 /** Каркас юридических страниц: открыты без входа, читаются на телефоне и компьютере. */
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -12,7 +13,7 @@ export function LegalPage({ title, children }: { title: string; children: React.
       </header>
       <main className="mx-auto max-w-3xl px-5 pb-20 pt-6">
         <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-sm text-ink-faint">Действует с {LEGAL_UPDATED}</p>
+        <p className="mt-2 text-sm text-ink-faint">{tr("legal-page.1", { LEGAL_UPDATED: legalUpdated() })}</p>
         <div className="legal-text mt-8 space-y-8 leading-relaxed">{children}</div>
       </main>
     </div>

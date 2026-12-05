@@ -7,6 +7,7 @@ import { isNativeApp } from "@/lib/native";
 import { Skeleton } from "@/components/ui/skeleton";
 import { homePathFor, useWorkspace } from "@/components/providers/workspace-provider";
 
+import { tr } from "@/lib/i18n/tr";
 /** Кнопки на главной: для вошедших «Открыть», для остальных «Создать аккаунт» и «Войти». */
 export function LandingActions() {
   const workspace = useWorkspace();
@@ -24,7 +25,7 @@ export function LandingActions() {
   if (workspace.status === "ready") {
     return (
       <ButtonLink href={homePathFor(workspace)} size="lg">
-        {workspace.couple ? "Открыть пространство" : "Продолжить настройку"}
+        {workspace.couple ? tr("landing-actions.1") : tr("landing-actions.2")}
       </ButtonLink>
     );
   }
@@ -32,10 +33,10 @@ export function LandingActions() {
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
       <ButtonLink href="/register" size="lg">
-        Создать аккаунт
+        {tr("login-form.10")}
       </ButtonLink>
       <ButtonLink href="/login" variant="secondary" size="lg">
-        Войти
+        {tr("login-form.8")}
       </ButtonLink>
     </div>
   );

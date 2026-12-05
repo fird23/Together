@@ -1,4 +1,6 @@
-export const GENERIC_ERROR = "Что-то пошло не так. Попробуйте ещё раз.";
+
+import { tr } from "@/lib/i18n/tr";
+export const genericError = () => tr("errors.1");
 
 export type AppErrorCode = "email_not_confirmed" | "unknown";
 
@@ -20,27 +22,27 @@ export function authError(error: LikeError): AppError {
   const code = error?.code ?? "";
 
   if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
-    return new AppError("Email ещё не подтверждён. Откройте письмо от нас и перейдите по ссылке.", "email_not_confirmed");
+    return new AppError(tr("errors.2"), "email_not_confirmed");
   }
   if (code === "invalid_credentials" || message.includes("invalid login credentials")) {
-    return new AppError("Неверный email или пароль.");
+    return new AppError(tr("errors.3"));
   }
   if (code === "user_already_exists" || message.includes("already registered")) {
-    return new AppError("Аккаунт с таким email уже есть. Попробуйте войти.");
+    return new AppError(tr("errors.4"));
   }
   if (code === "same_password" || message.includes("different from the old password")) {
-    return new AppError("Новый пароль должен отличаться от текущего.");
+    return new AppError(tr("errors.5"));
   }
   if (code === "weak_password" || message.includes("password should be")) {
-    return new AppError("Пароль слишком простой. Используйте не меньше 8 символов, буквы и цифры.");
+    return new AppError(tr("errors.6"));
   }
   if (code.includes("rate_limit") || message.includes("rate limit") || error?.status === 429) {
-    return new AppError("Слишком много попыток. Подождите минуту и повторите.");
+    return new AppError(tr("errors.7"));
   }
   if (message.includes("failed to fetch") || message.includes("network")) {
-    return new AppError("Нет соединения с сервером. Проверьте интернет и повторите.");
+    return new AppError(tr("errors.8"));
   }
-  return new AppError(GENERIC_ERROR);
+  return new AppError(genericError());
 }
 
 /**
@@ -51,11 +53,11 @@ export function dbError(error: LikeError): AppError {
   const message = error?.message ?? "";
   if (/[А-Яа-яЁё]/.test(message)) return new AppError(message);
   if (message.toLowerCase().includes("failed to fetch")) {
-    return new AppError("Нет соединения с сервером. Проверьте интернет и повторите.");
+    return new AppError(tr("errors.8"));
   }
   // Лимит названия дела в базе: комментарий и подпункты хранятся внутри названия (миграция 038 расширяет лимит)
   if (message.includes("todos_title_check")) {
-    return new AppError("Дело с комментарием и подпунктами не поместилось. Обновите базу миграцией 038_todos_title_limit.sql или сократите текст.");
+    return new AppError(tr("errors.9"));
   }
-  return new AppError(GENERIC_ERROR);
+  return new AppError(genericError());
 }

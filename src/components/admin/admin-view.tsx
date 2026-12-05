@@ -9,36 +9,38 @@ import { TicketAttachments } from "@/components/support/ticket-attachments";
 import { AdminOverviewPanels } from "@/components/admin/admin-overview";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { getAdminStats, isAdmin, listAllTickets, listAudit, updateTicket } from "@/services/admin";
 import type { AdminStats, AdminTicket, AuditEntry, TicketKind, TicketStatus } from "@/types";
 import { cn } from "@/utils/cn";
 import { useLoad } from "@/hooks/use-load";
 
-const KINDS: Record<TicketKind, { label: string; icon: LucideIcon }> = {
-  idea: { label: "Предложение", icon: Lightbulb },
-  bug: { label: "Ошибка", icon: Bug },
-  question: { label: "Вопрос", icon: HelpCircle },
-  other: { label: "Другое", icon: MessageCircle },
-};
+import { tr, currentLocale } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
+const KINDS: Record<TicketKind, { label: string; icon: LucideIcon }> = lazyI18n(() => ({
+  idea: { label: tr("admin-view.1"), icon: Lightbulb },
+  bug: { label: tr("admin-view.2"), icon: Bug },
+  question: { label: tr("admin-view.3"), icon: HelpCircle },
+  other: { label: tr("notification-settings.22"), icon: MessageCircle },
+}));
 
-const STATUS: Record<TicketStatus, { label: string; cls: string }> = {
-  new: { label: "Новое", cls: "bg-sand-100 text-ink-soft" },
-  in_progress: { label: "В работе", cls: "bg-accent-100 text-accent-700" },
-  done: { label: "Решено", cls: "bg-success-soft text-success" },
-  declined: { label: "Закрыто", cls: "bg-sand-100 text-ink-faint" },
-};
+const STATUS: Record<TicketStatus, { label: string; cls: string }> = lazyI18n(() => ({
+  new: { label: tr("admin-view.4"), cls: "bg-sand-100 text-ink-soft" },
+  in_progress: { label: tr("admin-view.5"), cls: "bg-accent-100 text-accent-700" },
+  done: { label: tr("admin-view.6"), cls: "bg-success-soft text-success" },
+  declined: { label: tr("admin-view.7"), cls: "bg-sand-100 text-ink-faint" },
+}));
 
-const FILTERS: { id: TicketStatus | "all"; label: string }[] = [
-  { id: "new", label: "Новые" },
-  { id: "in_progress", label: "В работе" },
-  { id: "done", label: "Решённые" },
-  { id: "declined", label: "Закрытые" },
-  { id: "all", label: "Все" },
-];
+const FILTERS: { id: TicketStatus | "all"; label: string }[] = lazyI18n(() => ([
+  { id: "new", label: tr("admin-view.8") },
+  { id: "in_progress", label: tr("admin-view.5") },
+  { id: "done", label: tr("admin-view.9") },
+  { id: "declined", label: tr("admin-view.10") },
+  { id: "all", label: tr("calendar-toolbar.7") },
+]));
 
 const fmt = (iso: string) =>
-  new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 export function AdminView() {
   const router = useRouter();
@@ -54,7 +56,7 @@ export function AdminView() {
     return () => { alive = false; };
   }, [router]);
 
-  if (allowed !== true) return <p className="text-sm text-ink-soft">Проверяем доступ…</p>;
+  if (allowed !== true) return <p className="text-sm text-ink-soft">{tr("admin-view.11")}</p>;
   return <AdminContent />;
 }
 
@@ -70,11 +72,11 @@ function AdminContent() {
 
   const loadStats = useCallback(async () => {
     try { setStats(await getAdminStats()); setStatsError(""); }
-    catch (e) { setStatsError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    catch (e) { setStatsError(e instanceof Error ? e.message : genericError()); }
   }, []);
   const loadTickets = useCallback(async () => {
     try { setTickets(await listAllTickets(filter)); setTicketsError(""); }
-    catch (e) { setTickets([]); setTicketsError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    catch (e) { setTickets([]); setTicketsError(e instanceof Error ? e.message : genericError()); }
   }, [filter]);
   const loadAudit = useCallback(async () => {
     try { setAudit(await listAudit()); } catch { setAudit([]); }
@@ -88,27 +90,27 @@ function AdminContent() {
 
   const cards: { label: string; value: number | string; hint?: string }[] = stats
     ? [
-        { label: "Пользователи", value: stats.users, hint: `новых за 7 дней: ${stats.new_users_7d}` },
-        { label: "Пары", value: stats.couples, hint: `вдвоём: ${stats.couples_complete}` },
-        { label: "Активны за 7 дней", value: stats.active_7d },
-        { label: "Активны за 30 дней", value: stats.active_30d },
-        { label: "Уведомления: Android", value: stats.android_devices, hint: "пользователей с устройством" },
-        { label: "Уведомления: браузер", value: stats.web_push_users, hint: "пользователей с подпиской" },
+        { label: tr("admin-overview.24"), value: stats.users, hint: tr("admin-view.12", { new_users_7d: stats.new_users_7d }) },
+        { label: tr("admin-overview.28"), value: stats.couples, hint: tr("admin-view.13", { couples_complete: stats.couples_complete }) },
+        { label: tr("admin-view.14"), value: stats.active_7d },
+        { label: tr("admin-view.15"), value: stats.active_30d },
+        { label: tr("admin-view.16"), value: stats.android_devices, hint: tr("admin-view.17") },
+        { label: tr("admin-view.18"), value: stats.web_push_users, hint: tr("admin-view.19") },
       ]
     : [];
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title="Админ-панель" description="Только агрегаты и обращения. Личное содержимое пар здесь недоступно." />
+      <PageHeader title={tr("admin-view.20")} description={tr("admin-view.21")} />
 
       <AdminOverviewPanels onMissing={() => setOverviewMissing(true)} />
 
       {overviewMissing && <section aria-labelledby="admin-stats" className="mb-8">
-        <h2 id="admin-stats" className="mb-3 font-serif text-xl font-semibold">Сводка</h2>
+        <h2 id="admin-stats" className="mb-3 font-serif text-xl font-semibold">{tr("admin-overview.23")}</h2>
         {statsError ? (
           <Alert tone="error">{statsError}</Alert>
         ) : !stats ? (
-          <p className="text-sm text-ink-soft">Загружаем…</p>
+          <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {cards.map((c) => (
@@ -122,16 +124,16 @@ function AdminContent() {
         )}
         {stats && (
           <p className="mt-3 text-sm text-ink-soft">
-            Обращения: новых {stats.tickets.new ?? 0}, в работе {stats.tickets.in_progress ?? 0}, решено {stats.tickets.done ?? 0}, закрыто {stats.tickets.declined ?? 0}.
+            {tr("admin-view.22", { v: stats.tickets.new ?? 0, v2: stats.tickets.in_progress ?? 0, v3: stats.tickets.done ?? 0, v4: stats.tickets.declined ?? 0 })}
           </p>
         )}
-        <p className="mt-1 text-xs text-ink-faint">Активность считается с момента применения миграции: раньше данных о заходах не было.</p>
+        <p className="mt-1 text-xs text-ink-faint">{tr("admin-view.23")}</p>
       </section>}
 
       <section aria-labelledby="admin-tickets" className="mb-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="admin-tickets" className="font-serif text-xl font-semibold">Обращения</h2>
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Фильтр по статусу">
+          <h2 id="admin-tickets" className="font-serif text-xl font-semibold">{tr("admin-view.24")}</h2>
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={tr("admin-view.25")}>
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -151,11 +153,11 @@ function AdminContent() {
         </div>
 
         {tickets === null ? (
-          <p className="text-sm text-ink-soft">Загружаем…</p>
+          <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
         ) : ticketsError ? (
           <Alert tone="error">{ticketsError}</Alert>
         ) : tickets.length === 0 ? (
-          <div className="rounded-card border border-dashed border-sand-300 px-5 py-8 text-center text-sm text-ink-faint">Здесь пусто.</div>
+          <div className="rounded-card border border-dashed border-sand-300 px-5 py-8 text-center text-sm text-ink-faint">{tr("admin-view.26")}</div>
         ) : (
           <ul className="space-y-3">
             {tickets.map((t) => <TicketItem key={t.id} ticket={t} onChanged={refreshAll} />)}
@@ -164,18 +166,18 @@ function AdminContent() {
       </section>
 
       <section aria-labelledby="admin-audit">
-        <h2 id="admin-audit" className="mb-3 font-serif text-xl font-semibold">Журнал действий</h2>
+        <h2 id="admin-audit" className="mb-3 font-serif text-xl font-semibold">{tr("admin-view.27")}</h2>
         {audit.length === 0 ? (
-          <p className="text-sm text-ink-faint">Пока нет записей.</p>
+          <p className="text-sm text-ink-faint">{tr("admin-view.28")}</p>
         ) : (
           <Card padding="sm">
             <ul className="divide-y divide-sand-200 text-sm">
               {audit.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span className="text-ink-soft">
-                    {a.action === "ticket_update" ? "Обращение" : a.action}
+                    {a.action === "ticket_update" ? tr("admin-view.29") : a.action}
                     {a.details && typeof a.details.status_to === "string" && ` → ${STATUS[a.details.status_to as TicketStatus]?.label ?? a.details.status_to}`}
-                    {a.details?.reply_changed === true && ", ответ"}
+                    {a.details?.reply_changed === true && tr("admin-view.30")}
                   </span>
                   <span className="text-xs text-ink-faint">{fmt(a.created_at)}</span>
                 </li>
@@ -201,7 +203,7 @@ function TicketItem({ ticket: t, onChanged }: { ticket: AdminTicket; onChanged: 
   async function run(key: string, patch: { status?: TicketStatus; admin_reply?: string | null }) {
     setPending(key); setError("");
     try { await updateTicket(t.id, patch); onChanged(); }
-    catch (e) { setError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    catch (e) { setError(e instanceof Error ? e.message : genericError()); }
     finally { setPending(null); }
   }
 
@@ -222,7 +224,7 @@ function TicketItem({ ticket: t, onChanged }: { ticket: AdminTicket; onChanged: 
       {t.meta && (
         <div className="mt-2">
           <button type="button" onClick={() => setShowMeta((v) => !v)} className="text-xs font-medium text-accent-700 hover:underline">
-            {showMeta ? "Скрыть сведения об устройстве" : "Сведения об устройстве"}
+            {showMeta ? tr("admin-view.31") : tr("admin-view.32")}
           </button>
           {showMeta && (
             <dl className="mt-1.5 space-y-0.5 text-xs text-ink-soft">
@@ -235,7 +237,7 @@ function TicketItem({ ticket: t, onChanged }: { ticket: AdminTicket; onChanged: 
       )}
 
       <div className="mt-3">
-        <label htmlFor={`reply-${t.id}`} className="mb-1 block text-xs font-medium text-ink-faint">Ответ автору</label>
+        <label htmlFor={`reply-${t.id}`} className="mb-1 block text-xs font-medium text-ink-faint">{tr("admin-view.33")}</label>
         <textarea
           id={`reply-${t.id}`}
           value={reply}
@@ -243,7 +245,7 @@ function TicketItem({ ticket: t, onChanged }: { ticket: AdminTicket; onChanged: 
           maxLength={4000}
           rows={3}
           disabled={pending !== null}
-          placeholder="Напишите ответ: автор получит уведомление"
+          placeholder={tr("admin-view.34")}
           className="cal-textarea"
         />
       </div>
@@ -257,11 +259,11 @@ function TicketItem({ ticket: t, onChanged }: { ticket: AdminTicket; onChanged: 
           loading={pending === "reply"}
           onClick={() => void run("reply", { admin_reply: trimmed, ...(t.status === "new" ? { status: "in_progress" as const } : {}) })}
         >
-          <Send className="size-4" aria-hidden /> Ответить
+          <Send className="size-4" aria-hidden /> {tr("admin-view.35")}
         </Button>
-        {t.status !== "in_progress" && <Button size="sm" variant="secondary" loading={pending === "in_progress"} onClick={() => void run("in_progress", { status: "in_progress" })}>В работу</Button>}
-        {t.status !== "done" && <Button size="sm" variant="secondary" loading={pending === "done"} onClick={() => void run("done", { status: "done" })}>Решено</Button>}
-        {t.status !== "declined" && <Button size="sm" variant="ghost" loading={pending === "declined"} onClick={() => void run("declined", { status: "declined" })}>Закрыть</Button>}
+        {t.status !== "in_progress" && <Button size="sm" variant="secondary" loading={pending === "in_progress"} onClick={() => void run("in_progress", { status: "in_progress" })}>{tr("admin-view.36")}</Button>}
+        {t.status !== "done" && <Button size="sm" variant="secondary" loading={pending === "done"} onClick={() => void run("done", { status: "done" })}>{tr("admin-view.6")}</Button>}
+        {t.status !== "declined" && <Button size="sm" variant="ghost" loading={pending === "declined"} onClick={() => void run("declined", { status: "declined" })}>{tr("about-app.20")}</Button>}
       </div>
     </li>
   );

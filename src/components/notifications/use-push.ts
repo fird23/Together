@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { isNativeApp } from "@/lib/native";
 import { disableNativePush, enableNativePush, nativePushAvailable, storedToken } from "@/lib/native-push";
 import { VAPID_PUBLIC_KEY, currentSubscription, needsInstallOnIos, pushSupported, showLocalTest, subscribePush, unsubscribePush, webPermission } from "@/lib/push";
 import { defaultPrefs, removeSubscription, savePrefs, saveSubscription, sendTestPush, getPrefs } from "@/services/notifications";
 import { useLoad } from "@/hooks/use-load";
 
+import { tr } from "@/lib/i18n/tr";
 export type PushStatus = "loading" | "on" | "off" | "denied" | "ios-install" | "unsupported" | "unconfigured" | "native-unavailable";
 
 const CHANGED = "together:push-changed";
@@ -37,13 +38,13 @@ async function detect(): Promise<PushStatus> {
 /** Тексты для каждого состояния: одни и те же в кнопке шапки, на главной и в настройках. */
 export function statusCopy(status: PushStatus, native: boolean): { title: string; text: string } {
   switch (status) {
-    case "on": return { title: "Включены на этом устройстве", text: "У каждого устройства своя подписка: на телефоне и компьютере включайте отдельно." };
-    case "off": return { title: "На этом устройстве выключены", text: "Включите, чтобы получать напоминания о привычках, особых днях и настроении партнёра." };
+    case "on": return { title: tr("use-push.1"), text: tr("use-push.2") };
+    case "off": return { title: tr("use-push.3"), text: tr("use-push.4") };
     case "denied": return native
-      ? { title: "Уведомления запрещены", text: "Разрешите их для Together: Настройки телефона → Приложения → Together → Уведомления. Потом вернитесь и нажмите «Включить»." }
-      : { title: "Уведомления запрещены в браузере", text: "Нажмите на значок замка слева от адреса сайта, в пункте «Уведомления» выберите «Разрешить» и обновите страницу." };
-    case "ios-install": return { title: "Нужна установка на экран «Домой»", text: "На iPhone и iPad уведомления работают только у приложения на экране «Домой»: в Safari нажмите «Поделиться» → «На экран “Домой”», откройте Together оттуда и включите уведомления." };
-    case "unsupported": return { title: "Браузер не поддерживает уведомления", text: "Откройте Together в актуальной версии Chrome, Edge, Firefox или Safari." };
+      ? { title: tr("use-push.5"), text: tr("use-push.6") }
+      : { title: tr("use-push.7"), text: tr("use-push.8") };
+    case "ios-install": return { title: tr("use-push.9"), text: tr("use-push.10") };
+    case "unsupported": return { title: tr("use-push.11"), text: tr("use-push.12") };
     // Служебные состояния (не хватает ключей или Firebase) пользователю не показываем: подсказки для настройки есть в SETUP.md.
     case "unconfigured":
     case "native-unavailable": return { title: "", text: "" };
@@ -73,7 +74,7 @@ export function usePush() {
 
   async function run(task: () => Promise<void>) {
     setBusy(true); setError(""); setInfo("");
-    try { await task(); } catch (e) { setError(e instanceof Error ? e.message : GENERIC_ERROR); }
+    try { await task(); } catch (e) { setError(e instanceof Error ? e.message : genericError()); }
     setBusy(false);
     window.dispatchEvent(new Event(CHANGED));
   }
@@ -84,7 +85,7 @@ export function usePush() {
     else await saveSubscription(profile.id, await subscribePush());
     // Часовой пояс нужен серверу, чтобы присылать напоминания вовремя. Остальные настройки не трогаем.
     try { await savePrefs(profile.id, { ...(await getPrefs(profile.id)), timezone: defaultPrefs().timezone }); } catch { /* настройки применятся позже */ }
-    setInfo("Готово: уведомления включены на этом устройстве.");
+    setInfo(tr("use-push.13"));
   });
 
   const disable = () => run(async () => {
@@ -96,10 +97,10 @@ export function usePush() {
     const result = await sendTestPush();
     if (!result.configured) {
       if (!native && pushSupported() && Notification.permission === "granted") await showLocalTest();
-      throw new Error("Сервер уведомлений не настроен: напоминания и пуши от партнёра приходить не будут. Выполните supabase/setup_notifications.sql (см. SETUP.md).");
+      throw new Error(tr("use-push.14"));
     }
-    if (result.android + result.web === 0) throw new Error("У вас нет подключённых устройств. Включите уведомления на этом устройстве и повторите.");
-    setInfo("Тест отправлен. Уведомление придёт на подключённые устройства в течение нескольких секунд. Если его нет, проверьте SETUP.md, раздел 3–4.");
+    if (result.android + result.web === 0) throw new Error(tr("use-push.15"));
+    setInfo(tr("use-push.16"));
   });
 
   return { status, busy, error, info, native, enable, disable, test, clearMessages: () => { setError(""); setInfo(""); } };

@@ -7,24 +7,26 @@ import { Button } from "@/components/ui/button";
 import { Illustration } from "@/components/ui/illustrations";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 
-const features: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Smile, title: "Настроение", text: "Отмечайте, как вы сегодня, и подписывайте это парой слов." },
-  { icon: Target, title: "Привычки", text: "Общие и личные, с сериями и прогрессом за день." },
-  { icon: CalendarDays, title: "Календарь", text: "Месяц и неделя с событиями по часам. Видно, кто что запланировал." },
-  { icon: PiggyBank, title: "Копилка", text: "Общие и личные цели, взносы и прогресс." },
-  { icon: Gift, title: "Вишлисты", text: "Ваши желания и личные отметки на желаниях партнёра, их он не увидит." },
-  { icon: Images, title: "Альбом и разговоры", text: "Общие фото и видео, а ещё спокойные разговоры, когда нужно что-то обсудить." },
-];
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
+const features: { icon: LucideIcon; title: string; text: string }[] = lazyI18n(() => ([
+  { icon: Smile, title: tr("dashboard-view.8"), text: tr("welcome-tour.1") },
+  { icon: Target, title: tr("feature-settings.1"), text: tr("welcome-tour.2") },
+  { icon: CalendarDays, title: tr("calendar-preview.1"), text: tr("welcome-tour.3") },
+  { icon: PiggyBank, title: tr("dashboard-view.31"), text: tr("welcome-tour.4") },
+  { icon: Gift, title: tr("dashboard-view.13"), text: tr("welcome-tour.5") },
+  { icon: Images, title: tr("welcome-tour.6"), text: tr("welcome-tour.7") },
+]));
 
-const tips: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: LayoutGrid, title: "Главная под себя", text: "Кнопка «Настроить блоки» на главной: переставляйте, сворачивайте и скрывайте блоки." },
-  { icon: CalendarDays, title: "Календарь на телефоне", text: "Подержите событие в неделе, и оно «поднимется»: перенесите его на другой день или время." },
-  { icon: Palette, title: "Темы и украшения", text: "Девять тем и украшения к ним в настройках, в разделе «Оформление»." },
-  { icon: Bell, title: "Профиль и уведомления", text: "Аватарка справа вверху открывает профиль, настройки и поддержку, а колокольчик показывает напоминания." },
-  { icon: Smartphone, title: "Как приложение", text: "Добавьте сайт на экран «Домой» или скачайте приложение для Android: в нём есть виджеты." },
-];
+const tips: { icon: LucideIcon; title: string; text: string }[] = lazyI18n(() => ([
+  { icon: LayoutGrid, title: tr("welcome-tour.8"), text: tr("welcome-tour.9") },
+  { icon: CalendarDays, title: tr("welcome-tour.10"), text: tr("welcome-tour.11") },
+  { icon: Palette, title: tr("welcome-tour.12"), text: tr("welcome-tour.13") },
+  { icon: Bell, title: tr("welcome-tour.14"), text: tr("welcome-tour.15") },
+  { icon: Smartphone, title: tr("welcome-tour.16"), text: tr("welcome-tour.17") },
+]));
 
-const STEPS = ["Добро пожаловать в Together", "Что здесь есть", "Полезно знать"] as const;
+const STEPS = lazyI18n(() => ([tr("welcome-tour.18"), tr("welcome-tour.19"), tr("welcome-tour.20")] as const));
 
 /** Ключ в localStorage: пройдено ли приветствие на этом устройстве. Нужен и разделу «О приложении», чтобы показать его снова. */
 export const tourKeyFor = (profileId: string) => `together-tour-v1-${profileId}`;
@@ -53,7 +55,7 @@ export function WelcomeTour() {
         {step === 0 && (
           <div className="flex flex-col items-center text-center">
             <Illustration kind="welcome" className="h-28 w-36" />
-            <p className="mt-3 leading-relaxed text-ink-soft">Это ваше общее пространство для двоих: считайте дни вместе, планируйте, поддерживайте друг друга маленькими шагами. Покажем главное за полминуты.</p>
+            <p className="mt-3 leading-relaxed text-ink-soft">{tr("welcome-tour.21")}</p>
           </div>
         )}
         {step === 1 && (
@@ -79,8 +81,8 @@ export function WelcomeTour() {
 
         <div className="tour-dots" aria-hidden="true">{STEPS.map((_, i) => <i key={i} className={i === step ? "on" : ""} />)}</div>
         <div className="mt-6 flex items-center justify-between gap-3">
-          {step === 0 ? <Button variant="ghost" onClick={finish}>Пропустить</Button> : <Button variant="ghost" onClick={() => setStep(step - 1)}>Назад</Button>}
-          {step < STEPS.length - 1 ? <Button onClick={() => setStep(step + 1)}>Далее</Button> : <Button onClick={finish}>Начать</Button>}
+          {step === 0 ? <Button variant="ghost" onClick={finish}>{tr("welcome-tour.22")}</Button> : <Button variant="ghost" onClick={() => setStep(step - 1)}>{tr("create-couple-view.6")}</Button>}
+          {step < STEPS.length - 1 ? <Button onClick={() => setStep(step + 1)}>{tr("welcome-tour.23")}</Button> : <Button onClick={finish}>{tr("welcome-tour.24")}</Button>}
         </div>
       </div>
     </Modal>

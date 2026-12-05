@@ -2,6 +2,8 @@
  * Каталог настроений. Три группы; в каждой есть вариант по умолчанию (его ставит обычное нажатие)
  * и список для точного выбора (зажать кнопку). Значения id хранятся в базе (mood_entries.mood).
  */
+import { currentLang } from "@/lib/i18n/tr";
+
 export type MoodGroup = "positive" | "neutral" | "negative";
 
 export type MoodDef = { id: string; label: string; group: MoodGroup; hue: string; emoji: string };
@@ -81,3 +83,34 @@ export const MOOD_WHEEL: WheelCategory[] = [
 ];
 /** Категория, к которой относится эмоция круга (для старых отметок может не найтись). */
 export const wheelCategoryOf = (moodId?: string | null) => (moodId ? MOOD_WHEEL.find((c) => c.moods.includes(moodId)) : undefined);
+
+/**
+ * Английские названия. Русские подписи выше остаются как есть (их сверяет скрипт sync-moods),
+ * а при английском интерфейсе label отдаёт перевод.
+ */
+const MOOD_EN: Record<string, string> = {
+  good: "Good", great: "Great", love: "In love", happy: "Happy", joyful: "Joyful", excited: "Thrilled", inspired: "Inspired",
+  grateful: "Grateful", proud: "Proud", playful: "Playful", energetic: "Energetic", cozy: "Cozy", tender: "Tender", confident: "Confident",
+  calm: "Calm", tired: "Drained", miss: "Missing you", thoughtful: "Thoughtful", bored: "Bored", sleepy: "Sleepy", curious: "Curious",
+  surprised: "Surprised", confused: "Confused", nostalgic: "Nostalgic", indifferent: "Indifferent", focused: "Focused",
+  sad: "Sad", stressed: "Anxious", angry: "Angry", annoyed: "Annoyed", lonely: "Lonely", hurt: "Hurt", disappointed: "Disappointed",
+  exhausted: "Worn out", overwhelmed: "Overwhelmed", afraid: "Afraid", ashamed: "Ashamed", jealous: "Jealous", guilty: "Guilty", sick: "Unwell",
+};
+const GROUP_EN: Record<string, { label: string; short: string }> = {
+  positive: { label: "Positive", short: "Good" },
+  neutral: { label: "Neutral", short: "Steady" },
+  negative: { label: "Negative", short: "Rough" },
+};
+const WHEEL_EN: Record<string, string> = { joy: "Joy", love: "Love", calm: "Calm", interest: "Interest", tired: "Fatigue", sad: "Sadness", anger: "Anger", fear: "Anxiety" };
+
+function localizeLabel<T extends { id: string; label: string }>(item: T, en: string | undefined) {
+  const ru = item.label;
+  Object.defineProperty(item, "label", { enumerable: true, configurable: true, get: () => (currentLang() === "en" && en ? en : ru) });
+}
+for (const m of MOODS) localizeLabel(m, MOOD_EN[m.id]);
+for (const g of MOOD_GROUPS) {
+  localizeLabel(g, GROUP_EN[g.id]?.label);
+  const ruShort = g.short;
+  Object.defineProperty(g, "short", { enumerable: true, configurable: true, get: () => (currentLang() === "en" ? GROUP_EN[g.id]?.short ?? ruShort : ruShort) });
+}
+for (const w of MOOD_WHEEL) localizeLabel(w, WHEEL_EN[w.id]);

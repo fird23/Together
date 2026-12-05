@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { QuickActions } from "@/components/layout/quick-actions";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useNavConfig } from "@/hooks/use-nav-config";
+import { useI18n } from "@/hooks/use-i18n";
 import { DESKTOP_NAV_IDS, NAV_DEFS, type NavDef } from "@/lib/nav-items";
 import { featureOn } from "@/utils/features";
 import { cn } from "@/utils/cn";
@@ -19,10 +20,12 @@ function useNavItems(ids: readonly (keyof typeof NAV_DEFS)[]): NavDef[] {
 export function DesktopNav() {
   const pathname = usePathname();
   const items = useNavItems(DESKTOP_NAV_IDS);
+  const { t } = useI18n();
   return (
-    <nav aria-label="Основная навигация" className="hidden items-center gap-1 md:flex">
-      {items.map(({ href, label, icon: Icon }) => {
+    <nav aria-label={t("nav.aria")} className="hidden items-center gap-1 md:flex">
+      {items.map(({ href, labelKey, icon: Icon }) => {
         const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+        const label = t(labelKey);
         return (
           <Link
             key={href}
@@ -47,6 +50,7 @@ export function DesktopNav() {
 export function MobileNav() {
   const pathname = usePathname();
   const config = useNavConfig();
+  const { t } = useI18n();
   const visible = useNavItems(config.items);
   const [quick, setQuick] = useState(false);
   // Состав и порядок задаются в настройках («Нижняя панель»). С «+» он стоит по центру, остальные делятся по сторонам.
@@ -54,8 +58,9 @@ export function MobileNav() {
   const left = visible.slice(0, split);
   const right = visible.slice(split);
 
-  const renderItem = ({ href, label, icon: Icon }: NavDef) => {
+  const renderItem = ({ href, labelKey, icon: Icon }: NavDef) => {
     const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+    const label = t(labelKey);
     return (
       <li key={href} className="min-w-0 flex-1">
         <Link
@@ -75,7 +80,7 @@ export function MobileNav() {
   return (
     <>
       <nav
-        aria-label="Основная навигация"
+        aria-label={t("nav.aria")}
         className="kb-hide fixed inset-x-0 bottom-0 z-30 border-t border-sand-200 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         <ul className="flex items-end">
@@ -84,7 +89,7 @@ export function MobileNav() {
             <button
               type="button"
               onClick={() => setQuick(true)}
-              aria-label="Быстрые действия"
+              aria-label={t("nav.quickActions")}
               aria-haspopup="dialog"
               className="-mt-5 mb-2 grid size-14 place-items-center rounded-full bg-accent-600 text-on-accent shadow-lift ring-4 ring-paper transition-transform active:scale-95"
             >

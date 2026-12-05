@@ -3,7 +3,8 @@ import { dbError } from "@/lib/errors";
 import { clearUrlCache } from "@/lib/signed-urls";
 import { generateInviteToken, sha256Hex } from "@/lib/invite";
 import type { InvitePreview, InviteState } from "@/types";
-
+
+import { tr } from "@/lib/i18n/tr";
 /** Создаёт пару и первое приглашение. Возвращает токен — он показывается только сейчас. */
 export async function createCouple(startDate: string): Promise<string> {
   const token = generateInviteToken();
@@ -60,7 +61,7 @@ export async function updateStartDate(coupleId: string, startDate: string) {
     .eq("id", coupleId)
     .select("id");
   if (error) throw dbError(error);
-  if (!data?.length) throw dbError({ message: "Не удалось сохранить дату." });
+  if (!data?.length) throw dbError({ message: tr("couple.1") });
 }
 
 export async function dissolveCouple() {

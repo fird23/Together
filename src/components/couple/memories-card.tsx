@@ -12,6 +12,8 @@ import { addMonths, todayISO } from "@/utils/days";
 import type { CalendarEvent } from "@/types";
 import { useLoad } from "@/hooks/use-load";
 
+import { tr, currentLocale } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 type Memory = {
   date: string;
   label: string;
@@ -20,11 +22,11 @@ type Memory = {
   events: CalendarEvent[];
 };
 
-const PERIODS: { months: number; label: string }[] = [
-  { months: 1, label: "Месяц назад" }, { months: 3, label: "3 месяца назад" }, { months: 6, label: "Полгода назад" },
-  { months: 12, label: "Год назад" }, { months: 24, label: "2 года назад" }, { months: 36, label: "3 года назад" },
-];
-const longDate = (iso: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+const PERIODS: { months: number; label: string }[] = lazyI18n(() => ([
+  { months: 1, label: tr("memories-card.1") }, { months: 3, label: tr("memories-card.2") }, { months: 6, label: tr("memories-card.3") },
+  { months: 12, label: tr("memories-card.4") }, { months: 24, label: tr("memories-card.5") }, { months: 36, label: tr("memories-card.6") },
+]));
+const longDate = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 /** «В этот день»: что у вас было в этот же день месяц, полгода, год назад: настроение, благодарности и события. */
 export function MemoriesCard() {
@@ -44,7 +46,7 @@ export function MemoriesCard() {
     const result: Memory[] = [];
     for (const { date, label } of dates) {
       const mood = (uid?: string) => moodRows.find((m) => m.day === date && m.user_id === uid)?.mood;
-      const gratitude = gratRows.filter((g) => g.day === date).map((g) => ({ who: g.user_id === profile.id ? "Вы" : partner?.display_name ?? "Партнёр", text: g.text }));
+      const gratitude = gratRows.filter((g) => g.day === date).map((g) => ({ who: g.user_id === profile.id ? tr("memories-card.7") : partner?.display_name ?? tr("couple-hero.7"), text: g.text }));
       const dayEvents = eventsOnDay(events, date);
       const moods = { me: mood(profile.id), partner: mood(partner?.id) };
       if (moods.me || moods.partner || gratitude.length || dayEvents.length) result.push({ date, label, moods, gratitude, events: dayEvents });
@@ -54,16 +56,16 @@ export function MemoriesCard() {
   useLoad(load);
 
   if (!couple || !profile) return null;
-  const partnerName = partner?.display_name ?? "Партнёр";
+  const partnerName = partner?.display_name ?? tr("couple-hero.7");
 
   return (
     <section className="dashboard-card memories-card">
       {items === null ? (
-        <p className="text-sm text-ink-soft">Вспоминаем…</p>
+        <p className="text-sm text-ink-soft">{tr("memories-card.8")}</p>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center text-center text-sm text-ink-faint">
           <Illustration kind="gratitude" />
-          <p className="max-w-sm">Пока нечего вспоминать. Через месяц здесь появятся ваши записи за этот же день: настроение, благодарности и события.</p>
+          <p className="max-w-sm">{tr("memories-card.9")}</p>
         </div>
       ) : (
         <ul className="memories-list">
@@ -72,7 +74,7 @@ export function MemoriesCard() {
               <p className="memories-when"><strong>{m.label}</strong><span>{longDate(m.date)}</span></p>
               {(m.moods.me || m.moods.partner) && (
                 <div className="memories-moods">
-                  {m.moods.me && <span><MoodIcon mood={m.moods.me} size={26} />Вы</span>}
+                  {m.moods.me && <span><MoodIcon mood={m.moods.me} size={26} />{tr("memories-card.7")}</span>}
                   {m.moods.partner && <span><MoodIcon mood={m.moods.partner} size={26} />{partnerName}</span>}
                 </div>
               )}

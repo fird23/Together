@@ -8,13 +8,14 @@ import { heroBlurPx } from "@/services/hero-photo";
 import { DAYS_FORMS, daysTogether, describeBreakdown, formatDateRu, pluralRu } from "@/utils/days";
 import type { Couple, Profile } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 const CONFETTI = ["#E9A93B", "#D9708E", "#6C8FD6", "#6FAE6B", "#9A82C9"];
 
 /** Круглая дата: каждые 100 дней и каждая годовщина. */
 function milestoneLabel(days: number): string | null {
   if (days <= 0) return null;
-  if (days % 365 === 0) { const y = days / 365; return `${y} ${pluralRu(y, ["год", "года", "лет"])} вместе`; }
-  if (days % 100 === 0) return `${days} ${pluralRu(days, DAYS_FORMS)} вместе`;
+  if (days % 365 === 0) { const y = days / 365; return `${y} ${pluralRu(y, [tr("couple-hero.2"), tr("couple-hero.3"), tr("couple-hero.4")])} ${tr("couple-hero.1")}`; }
+  if (days % 100 === 0) return tr("couple-hero.5", { days, v: pluralRu(days, DAYS_FORMS) });
   return null;
 }
 
@@ -37,11 +38,11 @@ export function CoupleHero({ me, partner, couple }: { me: Profile; partner: Prof
         </div>
       )}
       <div className="relative flex flex-col items-center px-4 py-4 text-center sm:px-5 sm:py-5">
-        {milestone && <p className="hero-celebrate">🎉 Сегодня {milestone}!</p>}
-        <PartnersPair me={me} partner={partner} partnerName="Партнёр" />
-        <p className="mt-2 font-serif text-sm text-ink sm:text-base">Мы вместе уже</p>
+        {milestone && <p className="hero-celebrate">{tr("couple-hero.6", { milestone })}</p>}
+        <PartnersPair me={me} partner={partner} partnerName={tr("couple-hero.7")} />
+        <p className="mt-2 font-serif text-sm text-ink sm:text-base">{tr("couple-hero.8")}</p>
         <div className="dashboard-day-counter"><DayCounter days={days} /></div>
-        <p className="mt-2 text-sm font-medium">С {formatDateRu(couple.start_date)}</p>
+        <p className="mt-2 text-sm font-medium">{tr("couple-hero.9", { v: formatDateRu(couple.start_date) })}</p>
         <p className="mt-0.5 text-xs text-ink">{describeBreakdown(couple.start_date)}</p>
       </div>
     </section>

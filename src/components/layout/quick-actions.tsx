@@ -6,22 +6,23 @@ import { Modal } from "@/components/ui/modal";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { featureOn } from "@/utils/features";
 
+import { tr } from "@/lib/i18n/tr";
 type Action = { href: string; label: string; text: string; icon: LucideIcon; show: boolean };
 
 /** Быстрые действия по кнопке «+» в нижней навигации телефона. */
 export function QuickActions({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { couple } = useWorkspace();
   const actions: Action[] = [
-    { href: "/dashboard#mood", label: "Отметить настроение", text: "Как вы сегодня", icon: Smile, show: true },
-    { href: "/calendar#new", label: "Новая пометка", text: "На один или несколько дней", icon: CalendarPlus, show: true },
-    { href: "/todos#new", label: "Новое дело", text: "Добавить в общий список", icon: ListPlus, show: featureOn(couple, "todos") },
-    { href: "/talk#new", label: "Написать партнёру", text: "Сказать, спросить, предложить", icon: MessageSquarePlus, show: featureOn(couple, "talk") },
-    { href: "/dashboard#block-gratitude", label: "Благодарность дня", text: "За что вы благодарны сегодня", icon: HeartHandshake, show: featureOn(couple, "gratitude") },
-    { href: "/album", label: "Добавить фото", text: "В общий альбом", icon: ImagePlus, show: featureOn(couple, "album") },
-    { href: "/habits", label: "Мои привычки", text: "Отметить выполненные", icon: Target, show: featureOn(couple, "habits") },
+    { href: "/dashboard#mood", label: tr("quick-actions.1"), text: tr("quick-actions.2"), icon: Smile, show: true },
+    { href: "/calendar#new", label: tr("calendar-context-menu.3"), text: tr("quick-actions.3"), icon: CalendarPlus, show: true },
+    { href: "/todos#new", label: tr("quick-actions.4"), text: tr("quick-actions.5"), icon: ListPlus, show: featureOn(couple, "todos") },
+    { href: "/talk#new", label: tr("quick-actions.6"), text: tr("quick-actions.7"), icon: MessageSquarePlus, show: featureOn(couple, "talk") },
+    { href: "/dashboard#block-gratitude", label: tr("quick-actions.8"), text: tr("quick-actions.9"), icon: HeartHandshake, show: featureOn(couple, "gratitude") },
+    { href: "/album", label: tr("avatar-picker.3"), text: tr("quick-actions.10"), icon: ImagePlus, show: featureOn(couple, "album") },
+    { href: "/habits", label: tr("quick-actions.11"), text: tr("quick-actions.12"), icon: Target, show: featureOn(couple, "habits") },
   ];
   return (
-    <Modal open={open} onClose={onClose} title="Быстрые действия">
+    <Modal open={open} onClose={onClose} title={tr("quick-actions.13")}>
       <ul className="-mx-1 space-y-1">
         {actions.filter((a) => a.show).map(({ href, label, text, icon: Icon }) => (
           <li key={href}>

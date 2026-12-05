@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
-
+
+import { tr } from "@/lib/i18n/tr";
 /** Диалог на нативном <dialog>: фокус, Esc и затемнение работают без лишнего кода. */
 export function Modal({
   open,
@@ -54,7 +55,7 @@ export function Modal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Закрыть"
+              aria-label={tr("about-app.20")}
               className="-mr-2 -mt-2 grid size-9 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-sand-100 hover:text-ink"
             >
               <X className="size-5" aria-hidden />

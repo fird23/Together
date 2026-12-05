@@ -4,10 +4,31 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { MoodIcon } from "@/components/mood/mood-icons";
 import { MOOD_WHEEL, moodOf, wheelCategoryOf } from "@/lib/moods";
-import { RING, VIEW, baseAngle, baseRange, centroid, pop, sectorPath, subRange, subWidth } from "@/utils/mood-wheel";
+import { VIEW, baseAngle, baseRange, centroid, pop, sectorPath } from "@/utils/mood-wheel";
 
+import { tr } from "@/lib/i18n/tr";
 const hue = (value: string) => ({ "--mood-hue": value }) as CSSProperties;
 const at = (c: { x: number; y: number }, size: number): CSSProperties => ({ left: `${c.x}%`, top: `${c.y}%`, width: `${size}%` });
+
+/**
+ * Внешнее кольцо всегда поделено на 12 равных ячеек.
+ * Оттенки активной эмоции занимают N подряд идущих ячеек (по центру её сектора),
+ * остальные 12 − N остаются нейтральными. Поэтому у любой категории
+ * на кольце ровно 12 ячеек, а ширина ячейки не зависит от числа эмоций.
+ */
+const SUB_CELLS = 12;
+const SUB_STEP = 360 / SUB_CELLS;
+const SUB_GAP = 1;
+const SUB_ICON = SUB_STEP * 0.34;
+
+/** Начало группы из count ячеек, отцентрованной на угле angle. */
+const subStart = (angle: number, count: number) => angle - (count * SUB_STEP) / 2;
+
+/** k-я ячейка группы: [a1, a2] с равномерным зазором. */
+function subCell(angle: number, k: number, count: number): [number, number] {
+  const a = subStart(angle, count) + k * SUB_STEP;
+  return [a + SUB_GAP, a + SUB_STEP - SUB_GAP];
+}
 
 /**
  * Круг эмоций. Внутреннее кольцо: восемь базовых эмоций. Наведите или нажмите на одну, и сектор выступает вперёд,
@@ -102,37 +123,56 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
   }
 
   const activeAngle = active ? baseAngle(activeIndex, n) : 0;
+  // Геометрия базового кольца остаётся постоянной: при раскрытии анимируем
+  // всю группу целиком через transform, чтобы SVG-сектора не перескакивали.
+  const baseRing = { baseIn: 76, baseOut: 190 };
+  const subRing = { subIn: 118, subOut: 196 };
   return (
     <div ref={root} className={`mw ${open ? "is-open" : ""}`} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={() => { drag.current = null; }} onMouseLeave={() => setPreview(null)}>
-      <svg viewBox={`0 0 ${VIEW} ${VIEW}`} className="mw-svg" role="group" aria-label="Выбор эмоции">
+      <svg viewBox={`0 0 ${VIEW} ${VIEW}`} className="mw-svg" role="group" aria-label={tr("mood-wheel.1")}>
         {/* Подложка оттенков того же цвета, что и выбранная эмоция */}
-        {active && <path className="mw-band" d={sectorPath(subRange(activeAngle, 0, active.moods.length)[0] - 3, subRange(activeAngle, active.moods.length - 1, active.moods.length)[1] + 3, RING.baseOut + 1, RING.subOut + 3)} style={hue(active.hue)} />}
+        {active && <path className="mw-band" d={sectorPath(subCell(activeAngle, 0, active.moods.length)[0] - 3, subCell(activeAngle, active.moods.length - 1, active.moods.length)[1] + 3, baseRing.baseOut + 1, subRing.subOut + 3)} style={hue(active.hue)} />}
 
-        {MOOD_WHEEL.map((cat, i) => {
-          const [a1, a2] = baseRange(i, n);
-          const isActive = open === cat.id;
-          const shift = isActive ? pop(baseAngle(i, n), 7) : { x: 0, y: 0 };
-          return (
-            <path
-              key={cat.id} className={`mw-wedge mw-base ${isActive ? "is-active" : ""} ${selectedCat?.id === cat.id ? "is-selected" : ""}`}
-              d={sectorPath(a1, a2, RING.baseIn, RING.baseOut)} data-cat={cat.id} style={{ ...hue(cat.hue), transform: `translate(${shift.x}px, ${shift.y}px)` }}
-              tabIndex={0} role="button" aria-label={`${cat.label}${selectedCat?.id === cat.id ? " (выбрано)" : ""}. Открыть оттенки`} aria-expanded={isActive}
-              onPointerEnter={(e) => { if (e.pointerType === "mouse") { setOpen(cat.id); setPreview(null); } }}
-              onClick={() => { if (!drag.current) setOpen(cat.id); }}
-              onKeyDown={(e) => keyOnWedge(e, cat.id)}
-            />
-          );
-        })}
+        <g className={`mw-base-ring ${open ? "is-compact" : ""}`}>
+          {MOOD_WHEEL.map((cat, i) => {
+            const [a1, a2] = baseRange(i, n);
+            const isActive = open === cat.id;
+            const shift = isActive ? pop(baseAngle(i, n), 7) : { x: 0, y: 0 };
+            return (
+              <path
+                key={cat.id} className={`mw-wedge mw-base ${isActive ? "is-active" : ""} ${selectedCat?.id === cat.id ? "is-selected" : ""}`}
+                d={sectorPath(a1, a2, baseRing.baseIn, baseRing.baseOut)} data-cat={cat.id} style={{ ...hue(cat.hue), transform: `translate(${shift.x}px, ${shift.y}px)` }}
+                tabIndex={0} role="button" aria-label={`${cat.label}${selectedCat?.id === cat.id ? tr("mood-wheel.3") : ""}${tr("mood-wheel.2")}`} aria-expanded={isActive}
+                onPointerEnter={(e) => { if (e.pointerType === "mouse") { setOpen(cat.id); setPreview(null); } }}
+                onClick={() => { if (!drag.current) setOpen(cat.id); }}
+                onKeyDown={(e) => keyOnWedge(e, cat.id)}
+              />
+            );
+          })}
+        </g>
+
+        {active && (() => {
+          // Внешнее кольцо всегда из 12 ячеек: оттенки занимают первые N,
+          // свободный остаток дуги добиваем нейтральными ячейками того же размера.
+          const count = active.moods.length;
+          const freeStart = subStart(activeAngle, count) + count * SUB_STEP;
+          const placeholderCount = Math.max(0, SUB_CELLS - count);
+          return Array.from({ length: placeholderCount }, (_, i) => {
+            const a1 = freeStart + i * SUB_STEP + SUB_GAP;
+            const a2 = freeStart + (i + 1) * SUB_STEP - SUB_GAP;
+            return <path key={`empty-${i}`} className="mw-placeholder" d={sectorPath(a1, a2, subRing.subIn, subRing.subOut)} />;
+          });
+        })()}
 
         {active && active.moods.map((id, k) => {
-          const [a1, a2] = subRange(activeAngle, k, active.moods.length);
+          const [a1, a2] = subCell(activeAngle, k, active.moods.length);
           const m = moodOf(id)!;
           const mid = (a1 + a2) / 2;
           const shift = preview === id ? pop(mid, 6) : { x: 0, y: 0 };
           return (
             <path
               key={id} className={`mw-wedge mw-sub ${selected === id ? "is-selected" : ""} ${preview === id ? "is-hot" : ""}`}
-              d={sectorPath(a1, a2, RING.subIn, RING.subOut)} data-mood={id} style={{ ...hue(active.hue), transform: `translate(${shift.x}px, ${shift.y}px)`, ["--i" as string]: k }}
+              d={sectorPath(a1, a2, subRing.subIn, subRing.subOut)} data-mood={id} style={{ ...hue(active.hue), transform: `translate(${shift.x}px, ${shift.y}px)`, ["--i" as string]: k }}
               tabIndex={0} role="button" aria-label={m.label} aria-pressed={selected === id}
               onPointerEnter={(e) => { if (e.pointerType === "mouse") setPreview(id); }}
               onFocus={() => setPreview(id)} onBlur={() => setPreview(null)}
@@ -143,30 +183,32 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
       </svg>
 
       {/* Значки лежат поверх секторов и не перехватывают нажатия */}
-      {MOOD_WHEEL.map((cat, i) => {
-        const [a1, a2] = baseRange(i, n);
-        const shift = open === cat.id ? pop(baseAngle(i, n), 7) : { x: 0, y: 0 };
-        const c = centroid(a1, a2, RING.baseIn, RING.baseOut);
-        return (
-          <span key={cat.id} className={`mw-icon mw-icon-base ${open && open !== cat.id ? "is-dim" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, 11), }} aria-hidden="true">
-            <MoodIcon mood={cat.face} size={40} />
-          </span>
-        );
-      })}
+      <div className={`mw-base-icons ${open ? "is-compact" : ""}`} aria-hidden="true">
+        {MOOD_WHEEL.map((cat, i) => {
+          const [a1, a2] = baseRange(i, n);
+          const shift = open === cat.id ? pop(baseAngle(i, n), 7) : { x: 0, y: 0 };
+          const c = centroid(a1, a2, baseRing.baseIn, baseRing.baseOut);
+          return (
+            <span key={cat.id} className={`mw-icon mw-icon-base ${open && open !== cat.id ? "is-dim" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, open ? 12.5 : 11) }}>
+              <MoodIcon mood={cat.face} size={44} />
+            </span>
+          );
+        })}
+      </div>
       {active && active.moods.map((id, k) => {
-        const [a1, a2] = subRange(activeAngle, k, active.moods.length);
-        const c = centroid(a1, a2, RING.subIn, RING.subOut);
+        const [a1, a2] = subCell(activeAngle, k, active.moods.length);
+        const c = centroid(a1, a2, subRing.subIn, subRing.subOut);
         const shift = preview === id ? pop((a1 + a2) / 2, 6) : { x: 0, y: 0 };
         return (
-          <span key={id} className={`mw-icon mw-icon-sub ${preview === id ? "is-hot" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, Math.min(10.5, subWidth(active.moods.length) * 0.34)), ["--i" as string]: k } as CSSProperties} aria-hidden="true">
-            <MoodIcon mood={id} size={36} />
+          <span key={id} className={`mw-icon mw-icon-sub ${preview === id ? "is-hot" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, SUB_ICON), ["--i" as string]: k } as CSSProperties} aria-hidden="true">
+            <MoodIcon mood={id} size={34} />
           </span>
         );
       })}
 
-      <button type="button" className="mw-center" style={{ ...hue(centerHue ?? "#8D97A6") }} aria-label={open ? "Закрыть оттенки" : "Выбранная эмоция"} onClick={() => { setOpen(null); setPreview(null); }}>
+      <button type="button" className={`mw-center ${open ? "is-compact" : ""}`} style={{ ...hue(centerHue ?? "#8D97A6") }} aria-label={open ? tr("mood-wheel.4") : tr("mood-wheel.5")} onClick={() => { setOpen(null); setPreview(null); }}>
         {shownMood ? <span className="mw-face"><MoodIcon mood={shownMood.id} size={44} /></span> : <span className="mw-q" aria-hidden="true">?</span>}
-        <span className="mw-center-label">{shownLabel ?? "Как вы сегодня?"}</span>
+        <span className="mw-center-label">{shownLabel ?? tr("mood-selector.4")}</span>
       </button>
     </div>
   );

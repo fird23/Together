@@ -12,19 +12,20 @@ import { createCoupleSchema } from "@/lib/validation";
 import { updateStartDate } from "@/services/couple";
 import { todayISO } from "@/utils/days";
 import type { Couple } from "@/types";
-
+
+import { tr } from "@/lib/i18n/tr";
 export function EditStartDate({ couple }: { couple: Couple }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-        Изменить
+        {tr("calendar-context-menu.10")}
       </Button>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title="Дата начала отношений"
-        description="Счётчик дней пересчитается сразу, и партнёр увидит новую дату."
+        title={tr("create-couple-view.9")}
+        description={tr("edit-start-date.1")}
       >
         <EditForm couple={couple} onDone={() => setOpen(false)} />
       </Modal>
@@ -46,7 +47,7 @@ function EditForm({ couple, onDone }: { couple: Couple; onDone: () => void }) {
       <TextField
         name="startDate"
         type="date"
-        label="Дата"
+        label={tr("edit-start-date.2")}
         icon={CalendarDays}
         defaultValue={couple.start_date}
         max={todayISO()}
@@ -57,10 +58,10 @@ function EditForm({ couple, onDone }: { couple: Couple; onDone: () => void }) {
       {formError && <Alert tone="error">{formError}</Alert>}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onDone} disabled={pending}>
-          Отмена
+          {tr("avatar-picker.8")}
         </Button>
         <Button type="submit" loading={pending}>
-          Сохранить
+          {tr("calendar-event-modal.26")}
         </Button>
       </div>
     </form>

@@ -1,10 +1,11 @@
 import { Check, Plus } from "lucide-react";
 
+import { tr } from "@/lib/i18n/tr";
 export function ProgressRing({ done, total }: { done: number; total: number }) {
   const r = 27, circ = 2 * Math.PI * r;
   const frac = total ? done / total : 0;
   return (
-    <div className={`hb-ring ${total > 0 && done === total ? "is-complete" : ""}`} role="img" aria-label={`Выполнено ${done} из ${total}`}>
+    <div className={`hb-ring ${total > 0 && done === total ? "is-complete" : ""}`} role="img" aria-label={tr("habit-rings.1", { done, total })}>
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <circle cx="32" cy="32" r={r} className="hb-ring-bg" />
         <circle cx="32" cy="32" r={r} className="hb-ring-fg" strokeDasharray={circ} strokeDashoffset={circ * (1 - frac)} transform="rotate(-90 32 32)" />

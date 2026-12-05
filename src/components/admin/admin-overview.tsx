@@ -5,23 +5,25 @@ import { Card } from "@/components/ui/card";
 import { getAdminErrors, getAdminOverview } from "@/services/admin";
 import type { AdminOverview, DayCount, ErrorGroup } from "@/types";
 
-const USAGE_LABELS: Record<string, string> = {
-  habit_checkins: "Отметки привычек", todos_done: "Выполнено дел", moods: "Настроения", gratitude: "Благодарности", talk_threads: "Новые разговоры",
-  talk_replies: "Ответы в разговорах", calendar_events: "События календаря", wishes: "Желания в вишлистах", album_items: "Фото и видео в альбоме",
-};
-const FEATURE_LABELS: Record<string, string> = {
-  habits: "Привычки", wishlist: "Вишлисты", todos: "Дела", talk: "Разговоры", gratitude: "Благодарности", weekly: "Итоги недели", memories: "Воспоминания", album: "Фотоальбом", stats: "Статистика",
-};
-const PLATFORM_LABELS: Record<string, string> = {
-  "android-app": "Приложение Android", "android-web": "Браузер на Android", "android-pwa": "Сайт на экране «Домой» (Android)", "ios-web": "Браузер на iPhone", "ios-pwa": "Сайт на экране «Домой» (iPhone)", desktop: "Компьютер", "нет данных": "Нет данных",
-};
-const BUCKET_LABELS: Record<string, string> = {
-  "album-media": "Альбом", "talk-media": "Разговоры", "couple-photos": "Фото карточки", "wishlist-media": "Вишлисты", "support-media": "Поддержка", avatars: "Аватары",
-};
+import { tr, currentLocale } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
+const USAGE_LABELS: Record<string, string> = lazyI18n(() => ({
+  habit_checkins: tr("admin-overview.1"), todos_done: tr("admin-overview.2"), moods: tr("admin-overview.3"), gratitude: tr("dashboard-view.22"), talk_threads: tr("admin-overview.4"),
+  talk_replies: tr("admin-overview.5"), calendar_events: tr("notification-settings.4"), wishes: tr("admin-overview.6"), album_items: tr("admin-overview.7"),
+}));
+const FEATURE_LABELS: Record<string, string> = lazyI18n(() => ({
+  habits: tr("feature-settings.1"), wishlist: tr("dashboard-view.13"), todos: tr("admin-overview.8"), talk: tr("dashboard-view.19"), gratitude: tr("dashboard-view.22"), weekly: tr("dashboard-view.34"), memories: tr("dashboard-view.28"), album: tr("dashboard-view.25"), stats: tr("admin-overview.9"),
+}));
+const PLATFORM_LABELS: Record<string, string> = lazyI18n(() => ({
+  "android-app": tr("admin-overview.10"), "android-web": tr("admin-overview.11"), "android-pwa": tr("admin-overview.12"), "ios-web": tr("admin-overview.13"), "ios-pwa": tr("admin-overview.14"), desktop: tr("admin-overview.15"), "нет данных": tr("admin-overview.16"),
+}));
+const BUCKET_LABELS: Record<string, string> = lazyI18n(() => ({
+  "album-media": tr("admin-overview.17"), "talk-media": tr("dashboard-view.19"), "couple-photos": tr("admin-overview.18"), "wishlist-media": tr("dashboard-view.13"), "support-media": tr("admin-overview.19"), avatars: tr("admin-overview.20"),
+}));
 const FREE_QUOTA = 1024 * 1024 * 1024; // бесплатный тариф Supabase: 1 ГБ хранилища
 
-const mb = (b: number) => (b / 1024 / 1024).toLocaleString("ru-RU", { maximumFractionDigits: 1 });
-const when = (iso: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const mb = (b: number) => (b / 1024 / 1024).toLocaleString(currentLocale(), { maximumFractionDigits: 1 });
+const when = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const dayShort = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
 
 function Tile({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
@@ -73,8 +75,8 @@ export function AdminOverviewPanels({ onMissing }: { onMissing: () => void }) {
     return () => { alive = false; };
   }, [onMissing]);
 
-  if (loading) return <p className="mb-8 text-sm text-ink-soft">Загружаем отчёт…</p>;
-  if (!data) return <p className="mb-8 rounded-xl bg-sand-100 px-4 py-3 text-sm text-ink-soft">Расширенный отчёт появится после применения миграции 035_admin_overview.sql.</p>;
+  if (loading) return <p className="mb-8 text-sm text-ink-soft">{tr("admin-overview.21")}</p>;
+  if (!data) return <p className="mb-8 rounded-xl bg-sand-100 px-4 py-3 text-sm text-ink-soft">{tr("admin-overview.22")}</p>;
 
   const { users, couples, usage_7d: usage, push, support } = data;
   const totalBytes = Object.values(data.storage).reduce((s, b) => s + b.bytes, 0);
@@ -84,109 +86,109 @@ export function AdminOverviewPanels({ onMissing }: { onMissing: () => void }) {
   return (
     <div className="mb-8 space-y-8">
       <section aria-labelledby="ov-main">
-        <h2 id="ov-main" className="mb-3 font-serif text-xl font-semibold">Сводка</h2>
+        <h2 id="ov-main" className="mb-3 font-serif text-xl font-semibold">{tr("admin-overview.23")}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Tile label="Пользователи" value={users.total} hint={`новых: ${users.new_7d} за 7 дней, ${users.new_30d} за 30`} />
-          <Tile label="Активны сегодня" value={users.active_today} hint={`за 7 дней: ${users.active_7d}, за 30: ${users.active_30d}`} />
-          <Tile label="Пары" value={couples.total} hint={`вдвоём: ${couples.complete}, ждут партнёра: ${couples.single}`} />
-          <Tile label="Активные пары" value={couples.active_7d} hint={`за 30 дней: ${couples.active_30d}`} />
+          <Tile label={tr("admin-overview.24")} value={users.total} hint={tr("admin-overview.25", { new_7d: users.new_7d, new_30d: users.new_30d })} />
+          <Tile label={tr("admin-overview.26")} value={users.active_today} hint={tr("admin-overview.27", { active_7d: users.active_7d, active_30d: users.active_30d })} />
+          <Tile label={tr("admin-overview.28")} value={couples.total} hint={tr("admin-overview.29", { complete: couples.complete, single: couples.single })} />
+          <Tile label={tr("admin-overview.30")} value={couples.active_7d} hint={tr("admin-overview.31", { active_30d: couples.active_30d })} />
         </div>
-        {users.never_seen > 0 && <p className="mt-2 text-xs text-ink-faint">Заходов не зафиксировано у {users.never_seen} чел.: счётчики активности считаются с момента применения миграций 025/035.</p>}
+        {users.never_seen > 0 && <p className="mt-2 text-xs text-ink-faint">{tr("admin-overview.32", { never_seen: users.never_seen })}</p>}
       </section>
 
       <section aria-labelledby="ov-activity" className="grid gap-4 lg:grid-cols-2">
         <Card padding="md">
-          <h2 id="ov-activity" className="mb-3 text-sm font-semibold">Заходы по дням (14 дней)</h2>
-          <Bars data={data.dau} label="Число пользователей, заходивших в приложение по дням" />
+          <h2 id="ov-activity" className="mb-3 text-sm font-semibold">{tr("admin-overview.33")}</h2>
+          <Bars data={data.dau} label={tr("admin-overview.34")} />
         </Card>
         <Card padding="md">
-          <h2 className="mb-3 text-sm font-semibold">Новые пользователи (14 дней)</h2>
-          <Bars data={data.signups} label="Число регистраций по дням" />
+          <h2 className="mb-3 text-sm font-semibold">{tr("admin-overview.35")}</h2>
+          <Bars data={data.signups} label={tr("admin-overview.36")} />
         </Card>
       </section>
 
       <section aria-labelledby="ov-usage">
-        <h2 id="ov-usage" className="mb-3 font-serif text-xl font-semibold">Что делают за 7 дней</h2>
+        <h2 id="ov-usage" className="mb-3 font-serif text-xl font-semibold">{tr("admin-overview.37")}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {Object.keys(USAGE_LABELS).map((k) => <Tile key={k} label={USAGE_LABELS[k]} value={usage[k] ?? 0} />)}
         </div>
         {featuresOff.length > 0 && (
           <p className="mt-3 text-sm text-ink-soft">
-            Пары отключили функции: {featuresOff.map(([k, n]) => `${FEATURE_LABELS[k] ?? k} (${n})`).join(", ")}.
+            {tr("admin-overview.38", { v: featuresOff.map(([k, n]) => `${FEATURE_LABELS[k] ?? k} (${n})`).join(", ") })}
           </p>
         )}
       </section>
 
       <section aria-labelledby="ov-where" className="grid gap-4 lg:grid-cols-2">
         <Card padding="md">
-          <h2 id="ov-where" className="mb-1 text-sm font-semibold">Платформы (за 30 дней)</h2>
+          <h2 id="ov-where" className="mb-1 text-sm font-semibold">{tr("admin-overview.39")}</h2>
           <ul className="divide-y divide-sand-200">
             {Object.entries(data.platforms).sort((a, b) => b[1] - a[1]).map(([k, n]) => <Row key={k} left={PLATFORM_LABELS[k] ?? k} right={n} />)}
-            {Object.keys(data.platforms).length === 0 && <li className="py-2 text-sm text-ink-faint">Пока нет данных.</li>}
+            {Object.keys(data.platforms).length === 0 && <li className="py-2 text-sm text-ink-faint">{tr("admin-overview.40")}</li>}
           </ul>
         </Card>
         <Card padding="md">
-          <h2 className="mb-1 text-sm font-semibold">Версии сайта у пользователей</h2>
+          <h2 className="mb-1 text-sm font-semibold">{tr("admin-overview.41")}</h2>
           <ul className="divide-y divide-sand-200">
             {data.builds.map((b) => <Row key={b.build} left={<code className="text-xs">{b.build}</code>} right={b.users} />)}
-            {data.builds.length === 0 && <li className="py-2 text-sm text-ink-faint">Пока нет данных.</li>}
+            {data.builds.length === 0 && <li className="py-2 text-sm text-ink-faint">{tr("admin-overview.40")}</li>}
           </ul>
-          <p className="mt-2 text-xs text-ink-faint">Хеш коммита с Vercel. Если у кого-то старая версия, обновления не дошли до устройства.</p>
+          <p className="mt-2 text-xs text-ink-faint">{tr("admin-overview.42")}</p>
         </Card>
       </section>
 
       <section aria-labelledby="ov-storage" className="grid gap-4 lg:grid-cols-2">
         <Card padding="md">
-          <h2 id="ov-storage" className="mb-1 text-sm font-semibold">Хранилище</h2>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-sand-200" role="progressbar" aria-valuenow={Math.round(quotaShare)} aria-valuemin={0} aria-valuemax={100} aria-label="Занято из 1 ГБ">
+          <h2 id="ov-storage" className="mb-1 text-sm font-semibold">{tr("admin-overview.43")}</h2>
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-sand-200" role="progressbar" aria-valuenow={Math.round(quotaShare)} aria-valuemin={0} aria-valuemax={100} aria-label={tr("admin-overview.44")}>
             <div className={`h-full rounded-full ${quotaShare > 80 ? "bg-danger" : "bg-accent-600"}`} style={{ width: `${quotaShare}%` }} />
           </div>
-          <p className="mt-1.5 text-xs text-ink-soft">{mb(totalBytes)} МБ из 1024 МБ (бесплатный тариф Supabase){quotaShare > 80 ? ". Место заканчивается: удалите лишнее или перейдите на платный тариф." : "."}</p>
+          <p className="mt-1.5 text-xs text-ink-soft">{tr("admin-overview.45", { v: mb(totalBytes) })}{quotaShare > 80 ? tr("admin-overview.46") : "."}</p>
           <ul className="mt-2 divide-y divide-sand-200">
-            {Object.entries(data.storage).sort((a, b) => b[1].bytes - a[1].bytes).map(([bucket, v]) => <Row key={bucket} left={`${BUCKET_LABELS[bucket] ?? bucket}, файлов: ${v.files}`} right={`${mb(v.bytes)} МБ`} />)}
+            {Object.entries(data.storage).sort((a, b) => b[1].bytes - a[1].bytes).map(([bucket, v]) => <Row key={bucket} left={tr("admin-overview.47", { v: BUCKET_LABELS[bucket] ?? bucket, files: v.files })} right={tr("admin-overview.48", { v: mb(v.bytes) })} />)}
           </ul>
         </Card>
         <Card padding="md">
-          <h2 className="mb-1 text-sm font-semibold">Уведомления и альбом</h2>
+          <h2 className="mb-1 text-sm font-semibold">{tr("admin-overview.49")}</h2>
           <ul className="divide-y divide-sand-200">
-            <Row left="Пользователей с Android-устройством" right={push.android_devices} />
-            <Row left="Пользователей с подпиской в браузере" right={push.web_users} />
-            <Row left="Сохранили настройки уведомлений" right={push.prefs_users} />
-            <Row left="Уведомлений в списках (всего / не прочитано)" right={`${push.inbox_total} / ${push.inbox_unread}`} />
-            <Row left="Альбом: фото / видео" right={`${data.album.photos} / ${data.album.videos}`} />
+            <Row left={tr("admin-overview.50")} right={push.android_devices} />
+            <Row left={tr("admin-overview.51")} right={push.web_users} />
+            <Row left={tr("admin-overview.52")} right={push.prefs_users} />
+            <Row left={tr("admin-overview.53")} right={`${push.inbox_total} / ${push.inbox_unread}`} />
+            <Row left={tr("admin-overview.54")} right={`${data.album.photos} / ${data.album.videos}`} />
           </ul>
         </Card>
       </section>
 
       <section aria-labelledby="ov-support" className="grid gap-4 lg:grid-cols-2">
         <Card padding="md">
-          <h2 id="ov-support" className="mb-1 text-sm font-semibold">Поддержка</h2>
+          <h2 id="ov-support" className="mb-1 text-sm font-semibold">{tr("admin-overview.19")}</h2>
           <ul className="divide-y divide-sand-200">
-            <Row left="Открытых обращений" right={support.open} />
-            <Row left="Среднее время до ответа" right={support.avg_reply_hours === null ? "нет данных" : `${support.avg_reply_hours} ч`} />
-            <Row left="Самое старое открытое" right={support.oldest_open_days === null ? "нет" : `${support.oldest_open_days} дн.`} />
+            <Row left={tr("admin-overview.55")} right={support.open} />
+            <Row left={tr("admin-overview.56")} right={support.avg_reply_hours === null ? tr("admin-overview.57") : tr("admin-overview.58", { avg_reply_hours: support.avg_reply_hours })} />
+            <Row left={tr("admin-overview.59")} right={support.oldest_open_days === null ? tr("admin-overview.60") : tr("admin-overview.61", { oldest_open_days: support.oldest_open_days })} />
           </ul>
         </Card>
         <Card padding="md">
-          <h2 className="mb-1 text-sm font-semibold">Ошибки приложения</h2>
+          <h2 className="mb-1 text-sm font-semibold">{tr("admin-overview.62")}</h2>
           <ul className="divide-y divide-sand-200">
-            <Row left="За сутки" right={data.errors.last_24h} />
-            <Row left="За 7 дней" right={data.errors.last_7d} />
+            <Row left={tr("admin-overview.63")} right={data.errors.last_24h} />
+            <Row left={tr("admin-overview.64")} right={data.errors.last_7d} />
           </ul>
         </Card>
       </section>
 
       <section aria-labelledby="ov-errors">
-        <h2 id="ov-errors" className="mb-3 font-serif text-xl font-semibold">Повторяющиеся ошибки</h2>
+        <h2 id="ov-errors" className="mb-3 font-serif text-xl font-semibold">{tr("admin-overview.65")}</h2>
         {errors.length === 0 ? (
-          <p className="text-sm text-ink-faint">За неделю ошибок не было.</p>
+          <p className="text-sm text-ink-faint">{tr("admin-overview.66")}</p>
         ) : (
           <ul className="space-y-2">
             {errors.map((e) => (
               <li key={e.message} className="rounded-xl bg-paper p-3 ring-1 ring-sand-200">
                 <details>
                   <summary className="cursor-pointer text-sm font-medium [overflow-wrap:anywhere]">{e.message}</summary>
-                  <p className="mt-1.5 text-xs text-ink-soft">Раз: {e.n}, пользователей: {e.users}, последний: {when(e.last_at)}{e.path ? `, страница ${e.path}` : ""}{e.build ? `, версия ${e.build}` : ""}</p>
+                  <p className="mt-1.5 text-xs text-ink-soft">{tr("admin-overview.67", { n: e.n, users: e.users, v: when(e.last_at) })}{e.path ? tr("admin-overview.68", { path: e.path }) : ""}{e.build ? tr("admin-overview.69", { build: e.build }) : ""}</p>
                   {e.stack && <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-sand-100 p-2 text-[11px] leading-snug">{e.stack}</pre>}
                 </details>
               </li>

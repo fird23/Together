@@ -1,3 +1,5 @@
+
+import { tr } from "@/lib/i18n/tr";
 /**
  * Аватары. В базе (profiles.avatar_url) хранится только ПУТЬ вида "<id>/<имя>.jpg",
  * а адрес картинки собирается здесь. Так в профиль нельзя подсунуть чужую ссылку.
@@ -32,17 +34,17 @@ export class AvatarError extends Error {
  */
 export async function prepareAvatar(file: File): Promise<Blob> {
   if (!ALLOWED_TYPES.includes(file.type)) {
-    throw new AvatarError("Выберите фото в формате JPG, PNG или WebP.");
+    throw new AvatarError(tr("avatar.1"));
   }
   if (file.size > MAX_INPUT_BYTES) {
-    throw new AvatarError("Файл слишком большой. Выберите фото до 15 МБ.");
+    throw new AvatarError(tr("avatar.2"));
   }
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    throw new AvatarError("Не удалось открыть изображение. Попробуйте другое фото.");
+    throw new AvatarError(tr("avatar.3"));
   }
 
   const side = Math.min(bitmap.width, bitmap.height);
@@ -53,7 +55,7 @@ export async function prepareAvatar(file: File): Promise<Blob> {
   const context = canvas.getContext("2d");
   if (!context) {
     bitmap.close();
-    throw new AvatarError("Не удалось обработать изображение.");
+    throw new AvatarError(tr("avatar.4"));
   }
   context.fillStyle = "#ffffff"; // у PNG с прозрачностью фон станет белым, а не чёрным
   context.fillRect(0, 0, size, size);
@@ -62,6 +64,6 @@ export async function prepareAvatar(file: File): Promise<Blob> {
   bitmap.close();
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
-  if (!blob) throw new AvatarError("Не удалось обработать изображение.");
+  if (!blob) throw new AvatarError(tr("avatar.4"));
   return blob;
 }

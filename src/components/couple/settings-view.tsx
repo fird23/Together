@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bell, ChevronRight, Eye, HeartHandshake, Info, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Eye, HeartHandshake, Info, Languages, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
@@ -20,7 +20,9 @@ import { PrivacySettings } from "@/components/couple/privacy-settings";
 import { FeatureSettings } from "@/components/couple/feature-settings";
 import { EditStartDate } from "@/components/couple/edit-start-date";
 import { AboutApp } from "@/components/couple/about-app";
-import { formatDateRu, todayISO } from "@/utils/days";
+import { LanguageSettings } from "@/components/couple/language-settings";
+import { useI18n } from "@/hooks/use-i18n";
+import { formatDate, todayISO } from "@/utils/days";
 import { cn } from "@/utils/cn";
 
 function Section({
@@ -71,12 +73,13 @@ function ActionRow({ title, text, children }: { title: string; text: string; chi
 
 /** Разделы настроек: сначала список, внутри раздела его настройки. Старые адреса (#security, #features и т. д.) ведут в нужный раздел. */
 const CATEGORIES = [
-  { id: "appearance", label: "Оформление", text: "Тема, украшения, узоры, нижняя панель", icon: Palette, ids: ["appearance", "mood", "bottomnav"] },
-  { id: "notifications", label: "Уведомления", text: "О чём напоминать и в какие часы", icon: Bell, ids: ["notifications"] },
-  { id: "couple", label: "Пара и приватность", text: "Ваша пара, функции, что видит партнёр", icon: HeartHandshake, ids: ["couple", "features", "privacy"] },
-  { id: "account", label: "Аккаунт и безопасность", text: "Профиль, пароль, данные, удаление", icon: UserRound, ids: ["account", "security", "danger"] },
-  { id: "app", label: "Приложение", text: "Android-приложение, виджеты, поделиться", icon: Smartphone, ids: ["app"] },
-  { id: "about", label: "О Together", text: "Версия, что нового, документы", icon: Info, ids: ["about"] },
+  { id: "appearance", labelKey: "settings.cat.appearance", textKey: "settings.cat.appearance.text", icon: Palette, ids: ["appearance", "mood", "bottomnav"] },
+  { id: "language", labelKey: "settings.cat.language", textKey: "settings.cat.language.text", icon: Languages, ids: ["language"] },
+  { id: "notifications", labelKey: "settings.cat.notifications", textKey: "settings.cat.notifications.text", icon: Bell, ids: ["notifications"] },
+  { id: "couple", labelKey: "settings.cat.couple", textKey: "settings.cat.couple.text", icon: HeartHandshake, ids: ["couple", "features", "privacy"] },
+  { id: "account", labelKey: "settings.cat.account", textKey: "settings.cat.account.text", icon: UserRound, ids: ["account", "security", "danger"] },
+  { id: "app", labelKey: "settings.cat.app", textKey: "settings.cat.app.text", icon: Smartphone, ids: ["app"] },
+  { id: "about", labelKey: "settings.cat.about", textKey: "settings.cat.about.text", icon: Info, ids: ["about"] },
 ] as const;
 type CategoryId = (typeof CATEGORIES)[number]["id"];
 const catOf = (hash: string): CategoryId | null => CATEGORIES.find((c) => (c.ids as readonly string[]).includes(hash))?.id ?? null;
@@ -103,6 +106,7 @@ const readDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
 
 export function SettingsView() {
   const { profile, partner, couple, session, memberCount } = useWorkspace();
+  const { t, lang } = useI18n();
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const desktop = useSyncExternalStore(subscribeDesktop, readDesktop, () => false);
 
@@ -115,21 +119,21 @@ export function SettingsView() {
 
   return (
     <div>
-      <PageHeader title="Настройки" description={shown && !desktop ? category?.label : "Выберите раздел."} />
+      <PageHeader title={t("settings.title")} description={category && !desktop ? t(category.labelKey) : t("settings.pick")} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
         {/* Список разделов: на телефоне крупные карточки, на компьютере боковое меню */}
-        <nav aria-label="Разделы настроек" className={cn("lg:sticky lg:top-24 lg:block", shown && !desktop && "hidden")}>
+        <nav aria-label={t("settings.navAria")} className={cn("lg:sticky lg:top-24 lg:block", shown && !desktop && "hidden")}>
           <ul className="space-y-2 lg:space-y-1">
-            {CATEGORIES.map(({ id, label, text, icon: Icon }) => (
+            {CATEGORIES.map(({ id, labelKey, textKey, icon: Icon }) => (
               <li key={id}>
                 <button type="button" onClick={() => openCategory(id)} aria-current={shown === id ? "page" : undefined}
                   className={cn("group flex w-full items-center gap-3.5 rounded-2xl p-4 text-left ring-1 transition-colors lg:gap-3 lg:rounded-xl lg:px-3 lg:py-2.5 lg:ring-0",
                     shown === id ? "bg-paper ring-accent-300 lg:bg-accent-100" : "bg-paper ring-sand-200 hover:bg-sand-100 lg:bg-transparent")}>
                   <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-100 text-accent-700 lg:size-auto lg:bg-transparent"><Icon className="size-5 lg:size-[18px]" aria-hidden /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold lg:text-sm lg:font-medium">{label}</span>
-                    <span className="mt-0.5 block text-sm text-ink-soft lg:hidden">{text}</span>
+                    <span className="block font-semibold lg:text-sm lg:font-medium">{t(labelKey)}</span>
+                    <span className="mt-0.5 block text-sm text-ink-soft lg:hidden">{t(textKey)}</span>
                   </span>
                   <ChevronRight className="size-5 shrink-0 text-ink-faint lg:hidden" aria-hidden />
                 </button>
@@ -137,69 +141,75 @@ export function SettingsView() {
             ))}
           </ul>
           <Link href="/support" className="mt-4 flex items-center gap-3 rounded-xl bg-accent-50 px-3 py-3 text-sm font-medium text-accent-700 ring-1 ring-accent-100 hover:bg-accent-100">
-            <LifeBuoy className="size-[18px]" aria-hidden /> Нужна помощь?
+            <LifeBuoy className="size-[18px]" aria-hidden /> {t("settings.help")}
           </Link>
         </nav>
 
         {shown && (
           <div className="max-w-3xl space-y-5">
             <button type="button" onClick={() => openCategory(null)} className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline lg:hidden">
-              <ArrowLeft className="size-4" aria-hidden /> Все настройки
+              <ArrowLeft className="size-4" aria-hidden /> {t("settings.back")}
             </button>
 
             {shown === "appearance" && (
               <>
-                <Section id="appearance" icon={Palette} title="Оформление" description="Режим, цветовая тема и украшения.">
+                <Section id="appearance" icon={Palette} title={t("settings.cat.appearance")} description={t("settings.appearance.desc")}>
                   <AppearanceSettings />
                   {/* Иконка нужна только на телефоне */}
                   <div className="mt-6 border-t border-sand-200 pt-6 md:hidden"><AppIconSettings /></div>
                 </Section>
                 {/* Нижняя панель есть только на телефоне, поэтому на компьютере этой настройки нет */}
                 <div className="md:hidden">
-                  <Section id="bottomnav" icon={PanelBottom} title="Нижняя панель" description="Какие разделы и в каком порядке показывать внизу на телефоне.">
+                  <Section id="bottomnav" icon={PanelBottom} title={t("settings.bottomnav")} description={t("settings.bottomnav.desc")}>
                     <BottomNavSettings />
                   </Section>
                 </div>
               </>
             )}
 
+            {shown === "language" && (
+              <Section id="language" icon={Languages} title={t("language.title")} description={t("language.desc")}>
+                <LanguageSettings />
+              </Section>
+            )}
+
             {shown === "notifications" && (
-              <Section id="notifications" icon={Bell} title="Уведомления" description="О чём напоминать и куда присылать. Настройки только ваши.">
+              <Section id="notifications" icon={Bell} title={t("settings.cat.notifications")} description={t("settings.notifications.desc")}>
                 <NotificationSettings />
               </Section>
             )}
 
             {shown === "couple" && (
               <>
-                <Section id="couple" icon={HeartHandshake} title="Ваша пара">
+                <Section id="couple" icon={HeartHandshake} title={t("settings.couple")}>
                   {couple ? (
                     <dl>
-                      <Row label="Участники">
+                      <Row label={t("settings.couple.members")}>
                         <Avatar name={profile.display_name} src={profile.avatar_url} size="sm" />
                         {partner && <Avatar name={partner.display_name} src={partner.avatar_url} size="sm" />}
-                        <span>{profile.display_name}{partner ? ` и ${partner.display_name}` : ""}</span>
+                        <span>{profile.display_name}{partner ? `${t("settings.couple.and")}${partner.display_name}` : ""}</span>
                       </Row>
-                      <Row label="Начало отношений">
-                        {formatDateRu(couple.start_date)}
+                      <Row label={t("settings.couple.start")}>
+                        {formatDate(couple.start_date, lang)}
                         <EditStartDate couple={couple} />
                       </Row>
-                      <Row label="Пара создана">{formatDateRu(todayISO(new Date(couple.created_at)))}</Row>
-                      <Row label="Статус">{memberCount >= 2 ? "Оба участника подключены" : "Ждём партнёра"}</Row>
+                      <Row label={t("settings.couple.created")}>{formatDate(todayISO(new Date(couple.created_at)), lang)}</Row>
+                      <Row label={t("settings.couple.status")}>{memberCount >= 2 ? t("settings.couple.both") : t("settings.couple.waiting")}</Row>
                     </dl>
                   ) : (
                     <div>
-                      <p className="leading-relaxed text-ink-soft">Вы пока не в паре.</p>
-                      <ButtonLink href="/couple" variant="secondary" size="sm" className="mt-4">Подключиться к паре</ButtonLink>
+                      <p className="leading-relaxed text-ink-soft">{t("settings.couple.none")}</p>
+                      <ButtonLink href="/couple" variant="secondary" size="sm" className="mt-4">{t("settings.couple.join")}</ButtonLink>
                     </div>
                   )}
                 </Section>
                 {couple && (
-                  <Section id="features" icon={LayoutGrid} title="Функции" description="Что показывать на главной у вас двоих.">
+                  <Section id="features" icon={LayoutGrid} title={t("settings.features")} description={t("settings.features.desc")}>
                     <FeatureSettings />
                   </Section>
                 )}
                 {couple && (
-                  <Section id="privacy" icon={Eye} title="Приватность" description="Что видит партнёр. Настройки только ваши.">
+                  <Section id="privacy" icon={Eye} title={t("settings.privacy")} description={t("settings.privacy.desc")}>
                     <PrivacySettings />
                   </Section>
                 )}
@@ -208,35 +218,35 @@ export function SettingsView() {
 
             {shown === "account" && (
               <>
-                <Section id="account" icon={UserRound} title="Аккаунт" description="Так вас видит партнёр.">
+                <Section id="account" icon={UserRound} title={t("settings.account")} description={t("settings.account.desc")}>
                   <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-milk p-4">
                     <Avatar name={profile.display_name} src={profile.avatar_url} size="md" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{profile.display_name}</p>
                       <p className="truncate text-sm text-ink-soft">{email}</p>
                     </div>
-                    <ButtonLink href="/profile" variant="secondary" size="sm">Изменить</ButtonLink>
+                    <ButtonLink href="/profile" variant="secondary" size="sm">{t("settings.account.edit")}</ButtonLink>
                   </div>
                   <dl>
-                    <Row label="Email">{email}</Row>
-                    <Row label="Имя">{profile.display_name}</Row>
+                    <Row label={t("settings.account.email")}>{email}</Row>
+                    <Row label={t("settings.account.name")}>{profile.display_name}</Row>
                   </dl>
                   <div className="mt-5">
                     <ExportData />
                   </div>
                 </Section>
 
-                <Section id="security" icon={KeyRound} title="Безопасность" description="Смена пароля: сначала подтвердите текущий.">
+                <Section id="security" icon={KeyRound} title={t("settings.security")} description={t("settings.security.desc")}>
                   <ChangePasswordForm email={email} />
                 </Section>
 
-                <Section id="danger" icon={ShieldAlert} tone="danger" title="Опасная зона" description="Эти действия нельзя отменить, поэтому мы попросим подтверждение.">
+                <Section id="danger" icon={ShieldAlert} tone="danger" title={t("settings.danger")} description={t("settings.danger.desc")}>
                   {couple && (
-                    <ActionRow title="Расформировать пару" text="Пара будет удалена у вас обоих. Аккаунты останутся, и можно создать новую пару.">
+                    <ActionRow title={t("settings.dissolve.title")} text={t("settings.dissolve.text")}>
                       <DissolveCouple />
                     </ActionRow>
                   )}
-                  <ActionRow title="Удалить профиль" text="Профиль замораживается, а через 100 дней аккаунт и ваши личные данные удаляются навсегда. В течение этих 100 дней его можно восстановить, просто войдя снова. Партнёр сохранит общее пространство.">
+                  <ActionRow title={t("settings.delete.title")} text={t("settings.delete.text")}>
                     <DeleteAccount />
                   </ActionRow>
                 </Section>
@@ -244,13 +254,13 @@ export function SettingsView() {
             )}
 
             {shown === "app" && (
-              <Section id="app" icon={Smartphone} title="Приложение" description="Где взять приложение, виджеты и как поделиться сайтом.">
+              <Section id="app" icon={Smartphone} title={t("settings.cat.app")} description={t("settings.app.desc")}>
                 <AppSection />
               </Section>
             )}
 
             {shown === "about" && (
-              <Section id="about" icon={Info} title="О Together" description="Версия, что изменилось в обновлениях и подсказки.">
+              <Section id="about" icon={Info} title={t("settings.cat.about")} description={t("settings.about.desc")}>
                 <AboutApp />
               </Section>
             )}

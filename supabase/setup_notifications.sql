@@ -59,3 +59,12 @@ create trigger push_checkin after insert on public.habit_checkins
 
 -- 5. Расписание: раз в час (напоминания о привычках, особые дни, события календаря)
 select cron.schedule('push-hourly', '0 * * * *', $$ select public.notify_push('{"type":"cron"}'::jsonb) $$);
+
+-- Точные напоминания календаря проверяются каждую минуту отдельно,
+-- чтобы обычные часовые уведомления не дублировались.
+do $$
+begin
+  if not exists (select 1 from cron.job where jobname = 'push-calendar-reminders') then
+    perform cron.schedule('push-calendar-reminders', '* * * * *', $cron$ select public.notify_push('{"type":"calendar_reminders"}'::jsonb) $cron$);
+  end if;
+end $$;

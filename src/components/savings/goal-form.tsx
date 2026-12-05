@@ -9,7 +9,7 @@ import { ColorPicker } from "@/components/ui/color-picker";
 import { Switch } from "@/components/ui/switch";
 import { PlainImage } from "@/components/ui/plain-image";
 import { TextField } from "@/components/ui/field";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { cn } from "@/utils/cn";
 import { previewProduct } from "@/services/price";
 import { normalizeLink } from "@/utils/link";
@@ -17,6 +17,7 @@ import { formatRub, parseRub } from "@/utils/savings";
 import type { Goal, GoalFields, GoalScope } from "@/services/savings";
 import type { EventColor } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 type Props = {
   /** null — окно закрыто, пустая цель — создание. */
   open: boolean;
@@ -31,7 +32,7 @@ const MAX_PRICE = 100_000_000;
 /** Создание и правка цели: название, общая или личная, ссылка на товар, цена, срок и план пополнения. */
 export function GoalFormDialog({ open, goal, hasPartner, onClose, onSubmit }: Props) {
   return (
-    <Modal open={open} onClose={onClose} title={goal ? "Изменить цель" : "Новая цель"} description="Копите на что-то общее или личное: на путешествие, технику, подарок.">
+    <Modal open={open} onClose={onClose} title={goal ? tr("goal-form.1") : tr("goal-form.2")} description={tr("goal-form.3")}>
       {open && <GoalForm key={goal?.id ?? "new"} goal={goal} hasPartner={hasPartner} onClose={onClose} onSubmit={onSubmit} />}
     </Modal>
   );
@@ -57,8 +58,8 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
   async function fetchFromLink() {
     setError(""); setFound(null);
     let href: string | null = null;
-    try { href = normalizeLink(link); } catch { return setError("Ссылка выглядит неверно. Начните с https://"); }
-    if (!href) return setError("Сначала вставьте ссылку на товар.");
+    try { href = normalizeLink(link); } catch { return setError(tr("goal-form.4")); }
+    if (!href) return setError(tr("goal-form.5"));
     setChecking(true);
     try {
       const info = await previewProduct(href);
@@ -68,13 +69,13 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
       if (info.price !== null) {
         setPrice(String(info.price).replace(".", ","));
         setTracked(true);
-        setFound({ ok: true, text: `Нашли цену: ${formatRub(info.price)}. Берём обычную цену магазина без карт и бонусов. Название и фото подтянули.` });
+        setFound({ ok: true, text: tr("goal-form.6", { v: formatRub(info.price) }) });
       } else {
         setTracked(false);
-        setFound({ ok: false, text: info.problem === "not-rubles" ? "На странице цена не в рублях. Укажите цену вручную." : "Цену на этой странице определить не удалось (магазин не отдаёт её автоматически). Укажите цену вручную, название и фото подтянули." });
+        setFound({ ok: false, text: info.problem === "not-rubles" ? tr("goal-form.7") : tr("goal-form.8") });
       }
     } catch (e) {
-      setFound({ ok: false, text: e instanceof Error && e.message ? e.message : GENERIC_ERROR });
+      setFound({ ok: false, text: e instanceof Error && e.message ? e.message : genericError() });
     } finally {
       setChecking(false);
     }
@@ -84,13 +85,13 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
     event.preventDefault();
     setError("");
     const name = title.trim();
-    if (!name) return setError("Назовите цель.");
+    if (!name) return setError(tr("goal-form.9"));
     const cost = parseRub(price);
-    if (cost === null || cost <= 0 || cost > MAX_PRICE) return setError("Укажите цену цифрами, например 11 500.");
+    if (cost === null || cost <= 0 || cost > MAX_PRICE) return setError(tr("goal-form.10"));
     let href: string | null = null;
-    try { href = normalizeLink(link); } catch { return setError("Ссылка выглядит неверно. Начните с https://"); }
+    try { href = normalizeLink(link); } catch { return setError(tr("goal-form.4")); }
     const plan = planAmount.trim() ? parseRub(planAmount) : null;
-    if (planAmount.trim() && (plan === null || plan <= 0)) return setError("План пополнения: укажите сумму цифрами.");
+    if (planAmount.trim() && (plan === null || plan <= 0)) return setError(tr("goal-form.11"));
     setBusy(true);
     try {
       await onSubmit({
@@ -100,7 +101,7 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
       });
       onClose();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error && e.message ? e.message : genericError());
     }
     setBusy(false);
   }
@@ -114,52 +115,52 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <TextField label="Название" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Например, отпуск в Карелии" autoFocus />
+      <TextField label={tr("calendar-event-modal.10")} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={tr("goal-form.12")} autoFocus />
 
       {hasPartner && (
         <div>
-          <p className="mb-1.5 text-sm font-medium">Чья цель</p>
-          <div className="flex gap-2" role="radiogroup" aria-label="Чья цель">{seg("shared", "Общая")}{seg("personal", "Личная")}</div>
-          {scope === "personal" && <p className="mt-2 text-sm text-ink-soft">Личную цель партнёр увидит, только если включить это в «Настройки → Приватность».</p>}
+          <p className="mb-1.5 text-sm font-medium">{tr("goal-form.13")}</p>
+          <div className="flex gap-2" role="radiogroup" aria-label={tr("goal-form.13")}>{seg("shared", tr("habits-view.33"))}{seg("personal", tr("habits-view.34"))}</div>
+          {scope === "personal" && <p className="mt-2 text-sm text-ink-soft">{tr("goal-form.14")}</p>}
         </div>
       )}
 
-      <TextField label="Ссылка на товар (необязательно)" value={link} onChange={(e) => { setLink(e.target.value); setFound(null); }} inputMode="url" placeholder="https://" />
+      <TextField label={tr("goal-form.15")} value={link} onChange={(e) => { setLink(e.target.value); setFound(null); }} inputMode="url" placeholder="https://" />
       {link.trim() && (
         <div className="-mt-1 rounded-2xl bg-milk p-3">
           <div className="flex flex-wrap items-center gap-3">
             {image && <PlainImage src={image} className="size-12 shrink-0 rounded-lg object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
-            <Button type="button" variant="secondary" size="sm" onClick={() => void fetchFromLink()} loading={checking}>Подтянуть название, фото и цену</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void fetchFromLink()} loading={checking}>{tr("goal-form.16")}</Button>
           </div>
           {found && <p className={cn("mt-2 text-sm", found.ok ? "text-ink" : "text-ink-soft")}>{found.text}</p>}
           <label className="mt-3 flex items-center justify-between gap-4 text-sm">
-            <span>Обновлять цену автоматически<span className="block text-ink-soft">Раз в сутки проверяем цену по ссылке. Если она изменилась, сумма цели обновится, а вы получите уведомление.</span></span>
-            <Switch checked={tracked} onChange={setTracked} label="Обновлять цену автоматически" disabled={!found?.ok && !goal?.link} />
+            <span>{tr("goal-form.17")}<span className="block text-ink-soft">{tr("goal-form.18")}</span></span>
+            <Switch checked={tracked} onChange={setTracked} label={tr("goal-form.17")} disabled={!found?.ok && !goal?.link} />
           </label>
         </div>
       )}
-      <TextField label="Цена, ₽" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="11 500" disabled={tracked}
-        hint={tracked ? "Цена берётся со страницы магазина. Чтобы ввести вручную, выключите автообновление." : "Сколько нужно накопить. Цену можно поменять в любой момент."} />
-      <TextField label="Накопить к дате (необязательно)" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+      <TextField label={tr("goal-form.19")} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="11 500" disabled={tracked}
+        hint={tracked ? tr("goal-form.20") : tr("goal-form.21")} />
+      <TextField label={tr("goal-form.22")} type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
 
       <div>
-        <p className="mb-1.5 text-sm font-medium">План пополнения (необязательно)</p>
+        <p className="mb-1.5 text-sm font-medium">{tr("goal-form.23")}</p>
         <div className="flex gap-2">
-          <input aria-label="Сумма плана" value={planAmount} onChange={(e) => setPlanAmount(e.target.value)} inputMode="decimal" placeholder="1 000"
+          <input aria-label={tr("goal-form.24")} value={planAmount} onChange={(e) => setPlanAmount(e.target.value)} inputMode="decimal" placeholder="1 000"
             className="h-12 min-w-0 flex-1 rounded-control bg-paper px-3.5 text-[15px] ring-1 ring-sand-300 outline-none focus:ring-2 focus:ring-accent-600" />
-          <select aria-label="Период плана" value={planPeriod} onChange={(e) => setPlanPeriod(e.target.value as "week" | "month")} className="h-12 rounded-control bg-paper px-3 text-[15px] ring-1 ring-sand-300">
-            <option value="week">₽ в неделю</option>
-            <option value="month">₽ в месяц</option>
+          <select aria-label={tr("goal-form.25")} value={planPeriod} onChange={(e) => setPlanPeriod(e.target.value as "week" | "month")} className="h-12 rounded-control bg-paper px-3 text-[15px] ring-1 ring-sand-300">
+            <option value="week">{tr("goal-form.26")}</option>
+            <option value="month">{tr("goal-form.27")}</option>
           </select>
         </div>
       </div>
 
-      <div><p className="mb-1.5 text-sm font-medium">Цвет</p><ColorPicker value={color} onChange={setColor} /></div>
+      <div><p className="mb-1.5 text-sm font-medium">{tr("calendar-context-menu.17")}</p><ColorPicker value={color} onChange={setColor} /></div>
 
       {error && <Alert tone="error">{error}</Alert>}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Отмена</Button>
-        <Button type="submit" loading={busy}>{goal ? "Сохранить" : "Создать цель"}</Button>
+        <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{tr("avatar-picker.8")}</Button>
+        <Button type="submit" loading={busy}>{goal ? tr("calendar-event-modal.26") : tr("goal-form.28")}</Button>
       </div>
     </form>
   );

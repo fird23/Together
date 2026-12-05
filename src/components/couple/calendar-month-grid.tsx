@@ -7,6 +7,7 @@ import type { EventAuthor } from "@/utils/calendar";
 import { WEEKDAYS, evStyle, longDate, rangeLabel } from "@/utils/calendar-format";
 import type { CalendarEvent, Todo } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 const MAX_CHIPS = 3;
 
 type Props = {
@@ -81,23 +82,23 @@ export function CalendarMonthGrid({
             <span className="cal-chips">
               {dayEvents.slice(0, MAX_CHIPS).map((ev) => (
                 <div key={`${ev.id}:${ev.start_day}`} role="button" tabIndex={0} draggable className="cal-chip" style={evStyle(colorHex(ev.color))}
-                  title={`${ev.title}${ev.start_day !== ev.end_day ? ` (${rangeLabel(ev.start_day, ev.end_day)})` : ""}${ev.repeat && ev.repeat !== "none" ? " · повторяется" : ""}. Перетащите на другой день, чтобы перенести`}
+                  title={`${ev.title}${ev.start_day !== ev.end_day ? ` (${rangeLabel(ev.start_day, ev.end_day)})` : ""}${ev.repeat && ev.repeat !== "none" ? tr("calendar-month-grid.2") : ""}${tr("calendar-month-grid.1")}`}
                   onDragStart={(e) => onChipDragStart(e, ev, iso)}
                   onDragEnd={onChipDragEnd}
                   onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onEdit(ev); }} onContextMenu={(e) => onChipContext(e, ev)} onPointerEnter={() => onChipHover(ev)} onPointerLeave={() => onChipHover(null)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEdit(ev); } }}>
-                  {(() => { const a = authorOf(ev); return a ? <i className={`cal-by${a.mine ? " is-mine" : ""}`} title={`Создал(а): ${a.name}`} aria-hidden="true">{a.initial}</i> : null; })()}{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.start_time ? `${ev.start_time} ` : ""}{ev.title}
+                  {(() => { const a = authorOf(ev); return a ? <i className={`cal-by${a.mine ? " is-mine" : ""}`} title={tr("calendar-month-grid.3", { name: a.name })} aria-hidden="true">{a.initial}</i> : null; })()}{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.start_time ? `${ev.start_time} ` : ""}{ev.title}
                 </div>
               ))}
               {dayTodos.slice(0, room).map((t) => (
                 <div key={t.id} role="button" tabIndex={0} className={`cal-chip cal-chip-todo ${t.done_at ? "is-done" : ""}`} style={evStyle(colorHex(t.color ?? "gray"))}
-                  title={`Дело: ${cleanTodoTitle(t.title)}${t.done_at ? " (сделано)" : ""}`}
+                  title={`${tr("calendar-month-grid.4")} ${cleanTodoTitle(t.title)}${t.done_at ? tr("calendar-month-grid.5") : ""}`}
                   onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onOpenTodos(); }}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onOpenTodos(); } }}>
                   {t.done_at ? "✓ " : "☐ "}{cleanTodoTitle(t.title)}
                 </div>
               ))}
-              {extra > 0 && <span className="cal-more">+{extra} ещё</span>}
+              {extra > 0 && <span className="cal-more">+{tr("calendar-month-grid.6", { extra })}</span>}
             </span>
             {dayEvents.length + dayTodos.length > 0 && (
               <span className="cal-dots" aria-hidden="true">

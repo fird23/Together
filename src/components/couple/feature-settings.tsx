@@ -5,21 +5,23 @@ import { BarChart3, History, Gift, Heart, Images, ListChecks, MessagesSquare, Pi
 import { Alert } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { GENERIC_ERROR } from "@/lib/errors";
+import { genericError } from "@/lib/errors";
 import { updateFeatures } from "@/services/features";
 import { featureOn, type FeatureKey } from "@/utils/features";
-
-const optional: { key: FeatureKey; title: string; text: string; icon: LucideIcon }[] = [
-  { key: "habits", title: "Привычки", text: "Общие и личные привычки, серии и прогресс.", icon: Target },
-  { key: "wishlist", title: "Вишлисты", text: "Списки желаний с личными отметками.", icon: Gift },
-  { key: "todos", title: "Список дел", text: "Общие и личные дела со сроками.", icon: ListChecks },
-  { key: "talk", title: "Разговоры", text: "Обидки, слова, вопросы и предложения друг другу, и ответ на них.", icon: MessagesSquare },
-  { key: "gratitude", title: "Благодарности", text: "Одна строка в день и банка благодарности.", icon: Heart },
-  { key: "album", title: "Фотоальбом", text: "Общие фотографии пары, подписи и просмотр на весь экран.", icon: Images },
-  { key: "memories", title: "Воспоминания", text: "Что было в этот день месяц, полгода и год назад.", icon: History },
-  { key: "savings", title: "Копилка", text: "Общие и личные цели накопления, взносы и прогноз.", icon: PiggyBank },
-  { key: "weekly", title: "Итоги недели", text: "Сводка по привычкам, делам, настроению и благодарностям.", icon: BarChart3 },
-];
+
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
+const optional: { key: FeatureKey; title: string; text: string; icon: LucideIcon }[] = lazyI18n(() => ([
+  { key: "habits", title: tr("feature-settings.1"), text: tr("feature-settings.2"), icon: Target },
+  { key: "wishlist", title: tr("dashboard-view.13"), text: tr("feature-settings.3"), icon: Gift },
+  { key: "todos", title: tr("dashboard-view.16"), text: tr("feature-settings.4"), icon: ListChecks },
+  { key: "talk", title: tr("dashboard-view.19"), text: tr("feature-settings.5"), icon: MessagesSquare },
+  { key: "gratitude", title: tr("dashboard-view.22"), text: tr("feature-settings.6"), icon: Heart },
+  { key: "album", title: tr("dashboard-view.25"), text: tr("feature-settings.7"), icon: Images },
+  { key: "memories", title: tr("dashboard-view.28"), text: tr("feature-settings.8"), icon: History },
+  { key: "savings", title: tr("dashboard-view.31"), text: tr("feature-settings.9"), icon: PiggyBank },
+  { key: "weekly", title: tr("dashboard-view.34"), text: tr("feature-settings.10"), icon: BarChart3 },
+]));
 /** Включение блоков для всей пары. Настройка общая: блок исчезает у обоих, данные при этом сохраняются. */
 export function FeatureSettings() {
   const { couple, refresh } = useWorkspace();
@@ -34,7 +36,7 @@ export function FeatureSettings() {
       await updateFeatures(couple.id, { ...(couple.features ?? {}), [key]: next });
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : GENERIC_ERROR);
+      setError(e instanceof Error ? e.message : genericError());
     }
     setBusy(null);
   }
@@ -50,7 +52,7 @@ export function FeatureSettings() {
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-sm leading-relaxed text-ink-soft">Настройка общая для вас обоих: отключённый блок исчезнет у партнёра тоже. Данные не удаляются, при повторном включении всё вернётся.</p>
+      <p className="mt-4 text-sm leading-relaxed text-ink-soft">{tr("feature-settings.11")}</p>
       {error && <Alert tone="error" className="mt-3">{error}</Alert>}
     </div>
   );

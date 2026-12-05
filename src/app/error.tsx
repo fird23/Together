@@ -4,7 +4,8 @@ import { TriangleAlert } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button, ButtonLink } from "@/components/ui/button";
-
+
+import { tr } from "@/lib/i18n/tr";
 export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <div className="grid min-h-dvh place-items-center bg-milk px-5">
@@ -13,13 +14,13 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
         <EmptyState
           icon={TriangleAlert}
           tone="error"
-          title="Что-то пошло не так"
-          description="Мы не смогли показать эту страницу. Попробуйте ещё раз."
+          title={tr("error.1")}
+          description={tr("error.2")}
           action={
             <>
-              <Button onClick={reset}>Попробовать снова</Button>
+              <Button onClick={reset}>{tr("error.3")}</Button>
               <ButtonLink href="/" variant="secondary">
-                На главную
+                {tr("invite-view.10")}
               </ButtonLink>
             </>
           }

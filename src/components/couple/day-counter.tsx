@@ -2,8 +2,9 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { DAYS_FORMS, pluralRu } from "@/utils/days";
-
-const format = (n: number) => new Intl.NumberFormat("ru-RU").format(n);
+
+import { tr, currentLocale } from "@/lib/i18n/tr";
+const format = (n: number) => new Intl.NumberFormat(currentLocale()).format(n);
 
 /**
  * Крупный счётчик. При открытии страницы число «набегает» от нуля — единственная
@@ -37,7 +38,7 @@ export function DayCounter({ days }: { days: number }) {
   return (
     <p className="mt-1">
       <span className="sr-only">
-        Мы вместе уже {format(days)} {word}
+        {tr("day-counter.1", { v: format(days), word })}
       </span>
       <span aria-hidden className="flex items-baseline justify-center gap-3 sm:gap-4">
         <span

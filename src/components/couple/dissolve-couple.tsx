@@ -8,8 +8,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TextField } from "@/components/ui/field";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { dissolveCouple } from "@/services/couple";
-
-const CONFIRM_WORD = "расформировать";
+
+import { tr } from "@/lib/i18n/tr";
+const CONFIRM_WORD = () => tr("dissolve-couple.1");
 
 /** Опасная зона: расформирование пары. Требует ввести слово, чтобы нельзя было нажать случайно. */
 export function DissolveCouple() {
@@ -32,19 +33,19 @@ export function DissolveCouple() {
   return (
     <>
       <Button variant="danger" onClick={() => setOpen(true)}>
-        <HeartCrack className="size-4" aria-hidden /> Расформировать пару
+        <HeartCrack className="size-4" aria-hidden /> {tr("dissolve-couple.2")}
       </Button>
       <ConfirmDialog
         open={open}
         onClose={close}
         onConfirm={confirm}
-        confirmDisabled={typed.trim().toLowerCase() !== CONFIRM_WORD}
-        title="Расформировать пару?"
-        description="Общее пространство закроется для вас обоих, а дата начала отношений и приглашения удалятся. Вернуть это нельзя. Аккаунты останутся, и вы сможете создать новую пару."
-        confirmLabel="Расформировать"
+        confirmDisabled={typed.trim().toLowerCase() !== CONFIRM_WORD()}
+        title={tr("dissolve-couple.3")}
+        description={tr("dissolve-couple.4")}
+        confirmLabel={tr("dissolve-couple.5")}
       >
         <TextField
-          label={`Чтобы подтвердить, введите «${CONFIRM_WORD}»`}
+          label={tr("delete-account.10", { CONFIRM_WORD: CONFIRM_WORD() })}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           autoComplete="off"

@@ -2,7 +2,8 @@ import { db } from "@/lib/supabase";
 import { AppError, authError } from "@/lib/errors";
 import { clearUrlCache } from "@/lib/signed-urls";
 import { LEGAL_VERSION } from "@/lib/legal";
-
+
+import { tr } from "@/lib/i18n/tr";
 export async function signIn(email: string, password: string) {
   const { error } = await db().auth.signInWithPassword({ email, password });
   if (error) throw authError(error);
@@ -20,7 +21,7 @@ export async function signUp(input: { name: string; email: string; password: str
   if (error) throw authError(error);
   // Supabase отвечает «успехом» без identities, если такой email уже зарегистрирован.
   if (data.user && data.user.identities?.length === 0) {
-    throw new AppError("Аккаунт с таким email уже есть. Попробуйте войти.");
+    throw new AppError(tr("errors.4"));
   }
   return { signedIn: Boolean(data.session) };
 }
@@ -45,7 +46,7 @@ export async function changePassword(email: string, currentPassword: string, new
   const { error: verifyError } = await db().auth.signInWithPassword({ email, password: currentPassword });
   if (verifyError) {
     const translated = authError(verifyError);
-    throw new AppError(translated.message === "Неверный email или пароль." ? "Текущий пароль указан неверно." : translated.message);
+    throw new AppError(translated.message === tr("errors.3") ? tr("auth.1") : translated.message);
   }
   await setNewPassword(newPassword);
 }

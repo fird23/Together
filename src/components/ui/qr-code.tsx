@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 
+import { tr } from "@/lib/i18n/tr";
 /** Картинка QR-кода. Рисуется на самом устройстве (библиотека qrcode), адрес никуда не отправляется. */
 function QrImage({ value, size, label }: { value: string; size: number; label: string }) {
   const [src, setSrc] = useState<string | null>(null);
@@ -36,14 +37,14 @@ export function QrCode({ value, size = 184, label, zoomable = false }: { value: 
   const big = typeof window === "undefined" ? 280 : Math.min(300, Math.max(200, window.innerWidth - 96));
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={`${label}: показать крупно`} className="group relative rounded-2xl transition hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600">
+      <button type="button" onClick={() => setOpen(true)} aria-label={tr("qr-code.1", { label })} className="group relative rounded-2xl transition hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600">
         <QrImage value={value} size={size} label={label} />
-        <span className="pointer-events-none absolute inset-x-1.5 bottom-1.5 rounded-b-xl bg-ink/70 py-0.5 text-center text-[11px] font-medium text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">Нажмите, чтобы увеличить</span>
+        <span className="pointer-events-none absolute inset-x-1.5 bottom-1.5 rounded-b-xl bg-ink/70 py-0.5 text-center text-[11px] font-medium text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">{tr("qr-code.2")}</span>
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={label} size="md">
         <div className="flex flex-col items-center gap-4 pb-2">
           <QrImage value={value} size={big} label={label} />
-          <p className="text-center text-sm text-ink-soft">Наведите камеру телефона на код. Яркость экрана лучше сделать побольше.</p>
+          <p className="text-center text-sm text-ink-soft">{tr("qr-code.3")}</p>
           <p className="break-all text-center text-xs text-ink-faint">{value}</p>
         </div>
       </Modal>

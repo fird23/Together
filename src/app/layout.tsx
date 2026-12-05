@@ -9,6 +9,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { themeInitScript } from "@/lib/theme-script";
 import { WorkspaceProvider } from "@/components/providers/workspace-provider";
+import { LangRoot } from "@/components/providers/lang-root";
 
 export const metadata: Metadata = {
   title: { default: "Together — пространство для двоих", template: "%s — Together" },
@@ -32,14 +33,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
-        <ThemeDecor />
-        <NativeBridge />
-        <KeyboardAware />
-        <ErrorReporter />
-        <AppIconApplier />
-        <ServiceWorkerRegister />
-        <WorkspaceProvider>{children}</WorkspaceProvider>
-        <ConsentNotice />
+        <WorkspaceProvider>
+          <LangRoot>
+            <ThemeDecor />
+            <NativeBridge />
+            <KeyboardAware />
+            <ErrorReporter />
+            <AppIconApplier />
+            <ServiceWorkerRegister />
+            {children}
+            <ConsentNotice />
+          </LangRoot>
+        </WorkspaceProvider>
       </body>
     </html>
   );

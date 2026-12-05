@@ -1,10 +1,12 @@
 import { addDays, pluralRu } from "@/utils/days";
 
+import { tr } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 /** Расписание привычки: каждый день, выбранные дни недели (1 = пн … 7 = вс) или N раз в неделю. */
 export type Schedule = { week_days?: number[] | null; per_week?: number | null };
 export type ScheduleKind = "daily" | "days" | "count";
 
-export const WEEKDAY_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+export const WEEKDAY_SHORT = lazyI18n(() => ([tr("calendar-preview.5"), tr("calendar-preview.6"), tr("calendar-preview.7"), tr("calendar-preview.8"), tr("calendar-preview.9"), tr("calendar-preview.10"), tr("calendar-preview.11")]));
 
 export const isoWeekday = (iso: string) => ((new Date(`${iso}T12:00:00`).getDay() + 6) % 7) + 1;
 export const weekStart = (iso: string) => addDays(iso, -(isoWeekday(iso) - 1));
@@ -34,11 +36,11 @@ export const isScheduled = (s: Schedule, iso: string) => scheduleKind(s) !== "da
 /** Короткая подпись расписания для строки привычки; для «каждый день» подписи нет. */
 export function scheduleLabel(s: Schedule): string | null {
   const kind = scheduleKind(s);
-  if (kind === "count") return `${s.per_week} ${pluralRu(s.per_week ?? 0, ["раз", "раза", "раз"])} в неделю`;
+  if (kind === "count") return `${s.per_week} ${pluralRu(s.per_week ?? 0, [tr("plural.time"), tr("habit-stats.2"), tr("plural.time")])} ${tr("habit-stats.1")}`;
   if (kind === "days") {
     const days = [...(s.week_days ?? [])].sort((a, b) => a - b);
-    if (days.join() === "1,2,3,4,5") return "По будням";
-    if (days.join() === "6,7") return "По выходным";
+    if (days.join() === "1,2,3,4,5") return tr("habit-stats.3");
+    if (days.join() === "6,7") return tr("habit-stats.4");
     return days.map((d) => WEEKDAY_SHORT[d - 1]).join(", ");
   }
   return null;

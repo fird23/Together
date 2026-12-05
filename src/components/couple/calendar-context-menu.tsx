@@ -9,6 +9,7 @@ import { DAY_FORMS, evStyle, longDate, rangeLabel } from "@/utils/calendar-forma
 import type { CopyTarget } from "@/utils/calendar-copy";
 import type { CalendarEvent, EventColor } from "@/types";
 
+import { tr } from "@/lib/i18n/tr";
 export type MenuState = {
   x: number;
   y: number;
@@ -48,20 +49,20 @@ type Props = {
 export function CalendarContextMenu(p: Props) {
   const { menu, menuRef, selStart, selEnd, selCount, inSelection, newStart, newEnd, clipboard } = p;
   const target = menu.target;
-  const pasteLabel = clipboard ? `Вставить «${clipboard.title.length > 22 ? `${clipboard.title.slice(0, 21)}…` : clipboard.title}»` : "";
+  const pasteLabel = clipboard ? tr("calendar-context-menu.1", { v: clipboard.title.length > 22 ? `${clipboard.title.slice(0, 21)}…` : clipboard.title }) : "";
 
   return createPortal(
     <div ref={menuRef} role="menu" className="cal-menu" style={{ left: menu.x, top: menu.y }} onContextMenu={(e) => e.preventDefault()}>
       {target.kind === "day" && (
         <>
           <p className="cal-menu-title">{inSelection && selCount > 1 ? `${rangeLabel(selStart, selEnd)} · ${selCount} ${pluralRu(selCount, DAY_FORMS)}` : longDate(target.iso)}</p>
-          <button role="menuitem" onClick={() => p.onNew(newStart, newEnd)}><Plus size={15} />{inSelection && selCount > 1 ? "Пометка на выбранные дни" : "Новая пометка"}</button>
+          <button role="menuitem" onClick={() => p.onNew(newStart, newEnd)}><Plus size={15} />{inSelection && selCount > 1 ? tr("calendar-context-menu.2") : tr("calendar-context-menu.3")}</button>
           {clipboard && <button role="menuitem" onClick={() => p.onPaste(target.iso, null)}><ClipboardPaste size={15} />{pasteLabel}</button>}
-          <button role="menuitem" onClick={() => p.onPickRange(target.iso)}><CalendarDays size={15} />Выбрать период из нескольких дней</button>
-          <button role="menuitem" onClick={() => p.onPickWeek(target.iso)}><CalendarDays size={15} />Выбрать всю неделю</button>
-          <button role="menuitem" onClick={p.onToday}><ChevronRight size={15} />Перейти к сегодня</button>
+          <button role="menuitem" onClick={() => p.onPickRange(target.iso)}><CalendarDays size={15} />{tr("calendar-context-menu.4")}</button>
+          <button role="menuitem" onClick={() => p.onPickWeek(target.iso)}><CalendarDays size={15} />{tr("calendar-context-menu.5")}</button>
+          <button role="menuitem" onClick={p.onToday}><ChevronRight size={15} />{tr("calendar-context-menu.6")}</button>
           {inSelection && p.selectedEventCount > 0 && (
-            <button role="menuitem" className="danger" onClick={p.onRemoveSelected}><Trash2 size={15} />Удалить пометки за выбранные дни ({p.selectedEventCount})</button>
+            <button role="menuitem" className="danger" onClick={p.onRemoveSelected}><Trash2 size={15} />{tr("calendar-context-menu.7", { selectedEventCount: p.selectedEventCount })}</button>
           )}
         </>
       )}
@@ -69,31 +70,31 @@ export function CalendarContextMenu(p: Props) {
       {target.kind === "slot" && (
         <>
           <p className="cal-menu-title">{longDate(target.iso)} · {minToTime(target.minute)}</p>
-          <button role="menuitem" onClick={() => p.onNewAtSlot(target.iso, target.minute)}><Plus size={15} />Новое событие в {minToTime(target.minute)}</button>
-          <button role="menuitem" onClick={() => p.onNewAllDay(target.iso)}><CalendarPlus size={15} />Пометка на весь день</button>
+          <button role="menuitem" onClick={() => p.onNewAtSlot(target.iso, target.minute)}><Plus size={15} />{tr("calendar-context-menu.8", { v: minToTime(target.minute) })}</button>
+          <button role="menuitem" onClick={() => p.onNewAllDay(target.iso)}><CalendarPlus size={15} />{tr("calendar-context-menu.9")}</button>
           {clipboard && <button role="menuitem" onClick={() => p.onPaste(target.iso, target.minute)}><ClipboardPaste size={15} />{pasteLabel}</button>}
-          <button role="menuitem" onClick={p.onToday}><ChevronRight size={15} />Перейти к сегодня</button>
+          <button role="menuitem" onClick={p.onToday}><ChevronRight size={15} />{tr("calendar-context-menu.6")}</button>
         </>
       )}
 
       {target.kind === "event" && (
         <>
           <p className="cal-menu-title"><i style={evStyle(colorHex(target.event.color))} />{target.event.title}</p>
-          <button role="menuitem" onClick={() => p.onEdit(target.event)}><Pencil size={15} />Изменить</button>
-          <button role="menuitem" onClick={() => p.onCopy(target.event)}><Copy size={15} />Копировать</button>
-          <button role="menuitem" onClick={() => p.onDuplicate(target.event)}><CopyPlus size={15} />Дублировать…</button>
-          <p className="cal-menu-sub">Сразу сделать копию</p>
-          <button role="menuitem" onClick={() => p.onCopyTo(target.event, "tomorrow")}><CalendarPlus size={15} />На завтра</button>
-          <button role="menuitem" onClick={() => p.onCopyTo(target.event, "week")}><CalendarPlus size={15} />Через неделю</button>
-          <button role="menuitem" onClick={() => p.onCopyTo(target.event, "month")}><CalendarPlus size={15} />Через месяц</button>
-          <p className="cal-menu-sub">Цвет</p>
-          <div className="cal-menu-colors" role="group" aria-label="Цвет события">
+          <button role="menuitem" onClick={() => p.onEdit(target.event)}><Pencil size={15} />{tr("calendar-context-menu.10")}</button>
+          <button role="menuitem" onClick={() => p.onCopy(target.event)}><Copy size={15} />{tr("calendar-context-menu.11")}</button>
+          <button role="menuitem" onClick={() => p.onDuplicate(target.event)}><CopyPlus size={15} />{tr("calendar-context-menu.12")}</button>
+          <p className="cal-menu-sub">{tr("calendar-context-menu.13")}</p>
+          <button role="menuitem" onClick={() => p.onCopyTo(target.event, "tomorrow")}><CalendarPlus size={15} />{tr("calendar-context-menu.14")}</button>
+          <button role="menuitem" onClick={() => p.onCopyTo(target.event, "week")}><CalendarPlus size={15} />{tr("calendar-context-menu.15")}</button>
+          <button role="menuitem" onClick={() => p.onCopyTo(target.event, "month")}><CalendarPlus size={15} />{tr("calendar-context-menu.16")}</button>
+          <p className="cal-menu-sub">{tr("calendar-context-menu.17")}</p>
+          <div className="cal-menu-colors" role="group" aria-label={tr("calendar-context-menu.18")}>
             {EVENT_COLORS.map((c) => (
               <button key={c.id} type="button" role="menuitemradio" aria-checked={target.event.color === c.id} aria-label={c.label} title={c.label}
                 className={target.event.color === c.id ? "is-on" : ""} style={evStyle(c.hex)} onClick={() => p.onColor(target.event, c.id)} />
             ))}
           </div>
-          <button role="menuitem" className="danger" onClick={() => p.onRemove(target.event)}><Trash2 size={15} />Удалить</button>
+          <button role="menuitem" className="danger" onClick={() => p.onRemove(target.event)}><Trash2 size={15} />{tr("avatar-picker.4")}</button>
         </>
       )}
     </div>,

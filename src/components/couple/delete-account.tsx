@@ -9,7 +9,8 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 import { requestAccountDeletion } from "@/services/profile";
 import { GRACE_DAYS } from "@/lib/account-deletion";
 
-const CONFIRM_WORD = "удалить";
+import { tr } from "@/lib/i18n/tr";
+const CONFIRM_WORD = () => tr("delete-account.1");
 
 /** Удаление профиля. Двойная защита: объяснение последствий и ввод слова. */
 export function DeleteAccount() {
@@ -30,30 +31,30 @@ export function DeleteAccount() {
   return (
     <>
       <Button variant="danger" onClick={() => setOpen(true)}>
-        <UserX className="size-4" aria-hidden /> Удалить профиль
+        <UserX className="size-4" aria-hidden /> {tr("delete-account.2")}
       </Button>
       <ConfirmDialog
         open={open}
         onClose={close}
         onConfirm={confirm}
-        confirmDisabled={typed.trim().toLowerCase() !== CONFIRM_WORD}
-        title="Удалить профиль?"
-        description={`Профиль можно будет восстановить в течение ${GRACE_DAYS} дней.`}
-        confirmLabel="Удалить профиль"
+        confirmDisabled={typed.trim().toLowerCase() !== CONFIRM_WORD()}
+        title={tr("delete-account.3")}
+        description={tr("delete-account.4", { GRACE_DAYS })}
+        confirmLabel={tr("delete-account.2")}
       >
         <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-soft">
-          <li>Вы сразу выйдете из аккаунта, а уведомления перестанут приходить.</li>
-          <li>{`${GRACE_DAYS} дней мы храним профиль замороженным: достаточно войти снова и нажать «Восстановить профиль».`}</li>
-          <li>Через {GRACE_DAYS} дней аккаунт, имя, фото и ваши личные привычки, отметки, настроение и вишлист будут удалены навсегда.</li>
+          <li>{tr("delete-account.5")}</li>
+          <li>{tr("delete-account.6", { GRACE_DAYS })}</li>
+          <li>{tr("delete-account.7", { GRACE_DAYS })}</li>
           <li>
             {partner
-              ? `${partner.display_name} останется в общем пространстве: общие привычки и пометки календаря сохранятся.`
-              : "Если вы были в паре, общее пространство будет удалено."}
+              ? tr("delete-account.8", { display_name: partner.display_name })
+              : tr("delete-account.9")}
           </li>
         </ul>
         <TextField
           className="mt-5"
-          label={`Чтобы подтвердить, введите «${CONFIRM_WORD}»`}
+          label={tr("delete-account.10", { CONFIRM_WORD: CONFIRM_WORD() })}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           autoComplete="off"

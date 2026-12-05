@@ -1,3 +1,6 @@
+
+import { tr, currentLang, currentLocale } from "@/lib/i18n/tr";
+import { lazyI18n } from "@/lib/i18n/lazy";
 /**
  * Всё про даты отношений. Работаем с датами формата "YYYY-MM-DD" (без времени).
  * «Сегодня» берётся по часовому поясу пользователя, поэтому счётчик
@@ -50,8 +53,16 @@ export function breakdown(startISO: string, now: Date = new Date()) {
   return { years, months, days };
 }
 
+/** Множественное число для английского: day → days, entry → entries. */
+function pluralEn(word: string): string {
+  if (/[^aeiou]y$/i.test(word)) return `${word.slice(0, -1)}ies`;
+  if (/(s|x|ch|sh)$/i.test(word)) return `${word}es`;
+  return `${word}s`;
+}
+
 /** Склонение: pluralRu(5, ["день","дня","дней"]) → "дней". */
 export function pluralRu(n: number, forms: [string, string, string]): string {
+  if (currentLang() === "en") return n === 1 ? forms[0] : pluralEn(forms[0]);
   const m10 = n % 10;
   const m100 = n % 100;
   if (m10 === 1 && m100 !== 11) return forms[0];
@@ -59,9 +70,9 @@ export function pluralRu(n: number, forms: [string, string, string]): string {
   return forms[2];
 }
 
-export const DAYS_FORMS: [string, string, string] = ["день", "дня", "дней"];
-const YEARS_FORMS: [string, string, string] = ["год", "года", "лет"];
-const MONTHS_FORMS: [string, string, string] = ["месяц", "месяца", "месяцев"];
+export const DAYS_FORMS: [string, string, string] = lazyI18n(() => ([tr("dashboard-view.4"), tr("dashboard-view.5"), tr("dashboard-view.6")]));
+const YEARS_FORMS: [string, string, string] = lazyI18n(() => ([tr("couple-hero.2"), tr("couple-hero.3"), tr("couple-hero.4")]));
+const MONTHS_FORMS: [string, string, string] = lazyI18n(() => ([tr("days.1"), tr("days.2"), tr("days.3")]));
 
 /** "1 год, 8 месяцев и 20 дней" */
 export function describeBreakdown(startISO: string, now: Date = new Date()): string {
@@ -71,7 +82,7 @@ export function describeBreakdown(startISO: string, now: Date = new Date()): str
   if (months) chunks.push(`${months} ${pluralRu(months, MONTHS_FORMS)}`);
   if (days || chunks.length === 0) chunks.push(`${days} ${pluralRu(days, DAYS_FORMS)}`);
   if (chunks.length === 1) return chunks[0];
-  return `${chunks.slice(0, -1).join(", ")} и ${chunks[chunks.length - 1]}`;
+  return tr("days.4", { v: chunks.slice(0, -1).join(", "), v2: chunks[chunks.length - 1] });
 }
 
 /**
@@ -92,7 +103,7 @@ export function nextMilestone(days: number) {
 
 /** "14 февраля 2024" */
 export function formatDateRu(iso: string): string {
-  return new Intl.DateTimeFormat("ru-RU", {
+  return new Intl.DateTimeFormat(currentLocale(), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -100,6 +111,12 @@ export function formatDateRu(iso: string): string {
   })
     .format(new Date(toUtc(iso)))
     .replace(/\s?г\.$/, "");
+}
+
+/** "14 февраля 2024" или "February 14, 2024" — по языку интерфейса. */
+export function formatDate(iso: string, lang: "ru" | "en"): string {
+  if (lang === "ru") return formatDateRu(iso);
+  return new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(toUtc(iso)));
 }
 
 /* ===== Ближайшие важные даты ===== */
@@ -134,7 +151,7 @@ const DAY_MARKS = [
   100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 9000, 10000,
 ];
 
-const formatNumber = (n: number) => new Intl.NumberFormat("ru-RU").format(n);
+const formatNumber = (n: number) => new Intl.NumberFormat(currentLocale()).format(n);
 
 /**
  * Ближайшие памятные даты пары: круглые числа дней, полгода и годовщины.
@@ -146,14 +163,14 @@ export function upcomingDates(startISO: string, now: Date = new Date(), count = 
   const all: Omit<KeyDate, "inDays">[] = [];
 
   for (const n of DAY_MARKS) {
-    all.push({ id: `d${n}`, kind: "days", title: `${formatNumber(n)} ${pluralRu(n, DAYS_FORMS)} вместе`, date: addDays(startISO, n) });
+    all.push({ id: `d${n}`, kind: "days", title: tr("days.5", { v: formatNumber(n), v2: pluralRu(n, DAYS_FORMS) }), date: addDays(startISO, n) });
   }
-  all.push({ id: "m6", kind: "days", title: "Полгода вместе", date: addMonths(startISO, 6) });
+  all.push({ id: "m6", kind: "days", title: tr("days.6"), date: addMonths(startISO, 6) });
   for (let y = 1; y <= 60; y++) {
     all.push({
       id: `y${y}`,
       kind: "anniversary",
-      title: y === 1 ? "Год вместе" : `${y} ${pluralRu(y, YEARS_FORMS)} вместе`,
+      title: y === 1 ? tr("days.7") : tr("days.8", { y, v: pluralRu(y, YEARS_FORMS) }),
       date: addYears(startISO, y),
     });
   }
@@ -172,6 +189,6 @@ export function togetherStats(startISO: string, now: Date = new Date()) {
   return { days, weeks: Math.floor(days / 7), months: years * 12 + months, hours: days * 24 };
 }
 
-export const WEEKS_FORMS: [string, string, string] = ["неделя", "недели", "недель"];
-export const MONTHS_FORMS_PUBLIC: [string, string, string] = ["месяц", "месяца", "месяцев"];
-export const HOURS_FORMS: [string, string, string] = ["час", "часа", "часов"];
+export const WEEKS_FORMS: [string, string, string] = lazyI18n(() => ([tr("habit-detail.1"), tr("habit-detail.2"), tr("habit-detail.3")]));
+export const MONTHS_FORMS_PUBLIC: [string, string, string] = lazyI18n(() => ([tr("days.1"), tr("days.2"), tr("days.3")]));
+export const HOURS_FORMS: [string, string, string] = lazyI18n(() => ([tr("days.9"), tr("days.10"), tr("days.11")]));

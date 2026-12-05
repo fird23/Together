@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-
+
+import { tr } from "@/lib/i18n/tr";
 // Supabase поддерживает и старые anon-ключи, и новые publishable-ключи.
 // Подойдёт любой, который скопирован из панели Supabase.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -21,6 +22,6 @@ export const supabase = isSupabaseConfigured
   : null;
 
 export function db() {
-  if (!supabase) throw new Error("Supabase не настроен.");
+  if (!supabase) throw new Error(tr("supabase.1"));
   return supabase;
 }

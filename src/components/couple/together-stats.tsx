@@ -1,6 +1,7 @@
 import { HOURS_FORMS, MONTHS_FORMS_PUBLIC, WEEKS_FORMS, pluralRu, togetherStats } from "@/utils/days";
-
-const format = (n: number) => new Intl.NumberFormat("ru-RU").format(n);
+
+import { tr, currentLocale } from "@/lib/i18n/tr";
+const format = (n: number) => new Intl.NumberFormat(currentLocale()).format(n);
 
 /** Сводка «Ваш путь»: те же дни, пересчитанные в недели, месяцы и часы. */
 export function TogetherStats({ startDate }: { startDate: string }) {
@@ -13,7 +14,7 @@ export function TogetherStats({ startDate }: { startDate: string }) {
   return (
     <section className="rounded-card bg-accent-50 p-5 ring-1 ring-accent-100 sm:p-6" aria-labelledby="stats-title">
       <h2 id="stats-title" className="font-serif text-xl font-semibold">
-        Ваш путь
+        {tr("together-stats.1")}
       </h2>
       <dl className="mt-4 grid grid-cols-3 gap-3">
         {items.map(({ value, label }) => (
