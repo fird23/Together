@@ -148,7 +148,7 @@ export function TodosView() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={tr("dashboard-view.16")} description={tr("todos-view.3")} />
+      <PageHeader title={tr("dashboard-view.16")} />
 
       <TodoAddForm hasPartner={Boolean(partner)} partnerName={partnerName} onAdd={addNewTodo} />
 

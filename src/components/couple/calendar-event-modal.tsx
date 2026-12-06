@@ -10,6 +10,8 @@ import { Alert } from "@/components/ui/alert";
 import { genericError } from "@/lib/errors";
 import { EVENT_COLORS, REPEAT_LABELS, timeToMin } from "@/utils/calendar";
 import { daysTogether } from "@/utils/days";
+import { EventReminderField } from "@/components/couple/event-reminder-field";
+import { getDefaultReminder, reminderChoiceFrom, reminderPayload, reminderProblem, type ReminderChoice } from "@/utils/event-reminder";
 import type { EventColor, EventRepeat } from "@/types";
 import type { EventInput } from "@/services/calendar";
 
@@ -18,6 +20,8 @@ export type EventDraft = {
   id?: string; title: string; note: string; color: EventColor; start: string; end: string; repeat: EventRepeat;
   /** Пометка на весь день (по умолчанию) или событие со временем, которое видно блоком в недельном виде. */
   allDay?: boolean; startTime?: string; endTime?: string;
+  /** Сохранённое напоминание (при изменении события). */
+  reminderAt?: string | null; reminderOffsetMinutes?: number | null;
   /** Кто создал пометку (показывается при изменении). */
   by?: string;
 };
@@ -69,8 +73,29 @@ function EventForm({
   const [allDay, setAllDay] = useState(draft.allDay ?? true);
   const [startTime, setStartTime] = useState(draft.startTime ?? "09:00");
   const [endTime, setEndTime] = useState(draft.endTime ?? "10:00");
+  const [reminder, setReminder] = useState<ReminderChoice>(() => {
+    const target = { start: draft.start, startTime: draft.startTime ?? null, allDay: draft.allDay ?? true };
+    if (draft.id || draft.reminderAt) return reminderChoiceFrom({ reminderAt: draft.reminderAt, reminderOffsetMinutes: draft.reminderOffsetMinutes }, target);
+    const preset = getDefaultReminder();
+    return !target.allDay && preset !== null ? { kind: "before", minutes: preset } : { kind: "none" };
+  });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
+  // При смене вида события (на весь день / со временем) варианты напоминания другие, поэтому начинаем с нуля
+  const changeAllDay = (checked: boolean) => {
+    setAllDay(checked);
+    setReminder((prev) => {
+      if (prev.kind === "exact") return prev;
+      const preset = getDefaultReminder();
+      return !draft.id && !checked && preset !== null ? { kind: "before", minutes: preset } : { kind: "none" };
+    });
+  };
+  const changeRepeat = (next: EventRepeat) => {
+    setRepeat(next);
+    if (next !== "none") setReminder((prev) => (prev.kind === "exact" ? { kind: "none" } : prev)); // точное время не подходит повторам
+  };
+  const reminderTarget = { start, startTime: allDay ? null : startTime, allDay };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -80,13 +105,16 @@ function EventForm({
       if (!startTime || !endTime) return setError(tr("calendar-event-modal.6"));
       if (timeToMin(endTime) <= timeToMin(startTime)) return setError(tr("calendar-event-modal.7"));
     } else if (end < start) return setError(tr("calendar-event-modal.8"));
+    const problem = reminderProblem(reminder);
+    if (problem) return setError(tr(problem === "minutes" ? "reminder.errMinutes" : "reminder.errTime"));
+    const { reminderAt, reminderOffsetMinutes } = reminderPayload(reminder, reminderTarget);
     setPending(true); setError("");
     try {
       const wasTimed = Boolean(draft.id && draft.startTime && draft.allDay === false);
       await onSave(
         allDay
-          ? { title, note, color, start, end, repeat, clearTime: wasTimed }
-          : { title, note, color, start, end: start, repeat, startTime, endTime },
+          ? { title, note, color, start, end, repeat, clearTime: wasTimed, reminderAt, reminderOffsetMinutes }
+          : { title, note, color, start, end: start, repeat, startTime, endTime, reminderAt, reminderOffsetMinutes },
         draft.id,
       );
       onClose();
@@ -113,7 +141,7 @@ function EventForm({
       <TextField label={tr("calendar-event-modal.10")} icon={Type} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder={tr("calendar-event-modal.11")} autoFocus disabled={pending} />
       <div>
         <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
-          <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} disabled={pending} className="size-5 shrink-0 accent-[var(--c-accent-600)]" />
+          <input type="checkbox" checked={allDay} onChange={(e) => changeAllDay(e.target.checked)} disabled={pending} className="size-5 shrink-0 accent-[var(--c-accent-600)]" />
           {tr("calendar-event-modal.12")}
         </label>
         <p className="mt-1 text-xs text-ink-faint">{allDay ? tr("calendar-event-modal.13") : tr("calendar-event-modal.14")}</p>
@@ -136,11 +164,13 @@ function EventForm({
 
       <div>
         <label htmlFor="event-repeat" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium"><Repeat className="size-4 text-ink-faint" aria-hidden /> {tr("calendar-event-modal.21")}</label>
-        <select id="event-repeat" value={repeat} onChange={(e) => setRepeat(e.target.value as EventRepeat)} disabled={pending} className="h-11 w-full rounded-control border border-sand-300 bg-paper px-3 text-ink">
+        <select id="event-repeat" value={repeat} onChange={(e) => changeRepeat(e.target.value as EventRepeat)} disabled={pending} className="h-11 w-full rounded-control border border-sand-300 bg-paper px-3 text-ink">
           {(Object.keys(REPEAT_LABELS) as EventRepeat[]).map((key) => <option key={key} value={key}>{REPEAT_LABELS[key]}</option>)}
         </select>
         {draft.id && draft.repeat !== "none" && <p className="mt-1.5 text-xs text-ink-faint">{tr("calendar-event-modal.22")}</p>}
       </div>
+
+      <EventReminderField key={allDay ? "day" : "time"} value={reminder} onChange={setReminder} target={reminderTarget} repeating={repeat !== "none"} disabled={pending} />
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">{tr("calendar-context-menu.17")}</legend>

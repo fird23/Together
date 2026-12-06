@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, BellRing, Check, Send, Trash2 } from "lucide-react";
+import { Bell, BellOff, BellRing, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { statusCopy, usePush } from "@/components/notifications/use-push";
@@ -127,15 +127,9 @@ export function NotificationBell() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-200 px-4 py-2.5">
-            {status === "on"
-              ? <button type="button" onClick={() => void push.test()} disabled={push.busy} className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink disabled:opacity-60"><Send className="size-3.5" aria-hidden /> {tr("notification-bell.12")}</button>
-              : <span />}
+          <div className="flex items-center justify-end border-t border-sand-200 px-4 py-2.5">
             <Link href="/settings#notifications" onClick={() => setOpen(false)} className="text-xs font-semibold text-accent-700 underline underline-offset-4">{tr("notification-bell.13")}</Link>
           </div>
-          {status === "on" && (push.error || push.info) && (
-            <div className="px-4 pb-3">{push.error ? <Alert tone="error">{push.error}</Alert> : <Alert tone="success">{push.info}</Alert>}</div>
-          )}
         </div>
       )}
     </div>

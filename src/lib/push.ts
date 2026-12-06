@@ -81,7 +81,3 @@ export async function unsubscribePush(): Promise<string | null> {
   return endpoint;
 }
 
-export async function showLocalTest() {
-  const reg = await navigator.serviceWorker.ready;
-  await reg.showNotification("Together", { body: tr("push.7"), icon: "/icons/icon-192.png", badge: "/icons/badge.png" });
-}

@@ -19,6 +19,7 @@ import { setTodoDone } from "@/services/todos";
 import { featureOn } from "@/utils/features";
 import { createEvent, deleteEvent, updateEvent, type EventInput } from "@/services/calendar";
 import { dayShift, eventAuthor, eventsInRange, minToTime } from "@/utils/calendar";
+import { shiftReminder } from "@/utils/event-reminder";
 import { addDays, todayISO } from "@/utils/days";
 import type { CalendarEvent, Todo } from "@/types";
 
@@ -130,7 +131,7 @@ export function CalendarPage() {
   }, []);
 
   const openNew = (start: string, end: string) => { setMenu(null); setDraft({ title: "", note: "", color: "rose", start, end, repeat: "none", allDay: true }); };
-  const openEdit = (e: CalendarEvent) => { setMenu(null); setDraft({ id: e.id, title: e.title, note: e.note ?? "", color: e.color, start: e.series_start ?? e.start_day, end: e.series_end ?? e.end_day, repeat: e.repeat ?? "none", allDay: !e.start_time, startTime: e.start_time ?? undefined, endTime: e.end_time ?? undefined, by: authorOf(e)?.name }); };
+  const openEdit = (e: CalendarEvent) => { setMenu(null); setDraft({ id: e.id, title: e.title, note: e.note ?? "", color: e.color, start: e.series_start ?? e.start_day, end: e.series_end ?? e.end_day, repeat: e.repeat ?? "none", allDay: !e.start_time, startTime: e.start_time ?? undefined, endTime: e.end_time ?? undefined, reminderAt: e.reminder_at ?? null, reminderOffsetMinutes: e.reminder_offset_minutes ?? null, by: authorOf(e)?.name }); };
 
   async function save(input: EventInput, id?: string) {
     if (!couple || !profile) return;
@@ -156,7 +157,7 @@ export function CalendarPage() {
     if (ev.repeat && ev.repeat !== "none" && !window.confirm(tr("calendar-page.3", { title: ev.title, v: delta > 0 ? "+" : "", delta }))) return;
     setActionError("");
     try {
-      await updateEvent(ev.id, { title: ev.title, note: ev.note ?? "", color: ev.color, start: addDays(ev.series_start ?? ev.start_day, delta), end: addDays(ev.series_end ?? ev.end_day, delta), repeat: ev.repeat ?? "none" });
+      await updateEvent(ev.id, { title: ev.title, note: ev.note ?? "", color: ev.color, start: addDays(ev.series_start ?? ev.start_day, delta), end: addDays(ev.series_end ?? ev.end_day, delta), repeat: ev.repeat ?? "none", reminderAt: shiftReminder(ev, delta), reminderOffsetMinutes: ev.reminder_offset_minutes ?? null });
       await reload();
     } catch (err) { setActionError(err instanceof Error ? err.message : tr("calendar-page.4")); }
   }
@@ -177,6 +178,7 @@ export function CalendarPage() {
         title: ev.title, note: ev.note ?? "", color: ev.color, repeat: ev.repeat ?? "none",
         start: addDays(ev.series_start ?? ev.start_day, delta), end: addDays(ev.series_end ?? ev.end_day, delta),
         startTime: minToTime(startMin), endTime: minToTime(endMin),
+        reminderAt: shiftReminder(ev, delta, minToTime(startMin)), reminderOffsetMinutes: ev.reminder_offset_minutes ?? null,
       });
       await reload();
     } catch (err) { setActionError(err instanceof Error ? err.message : tr("calendar-page.8")); await reload(); }
@@ -185,7 +187,7 @@ export function CalendarPage() {
   /** «Дублировать…»: открывает форму с данными события как новой записи, чтобы поменять день и время. */
   const duplicateEvent = (e: CalendarEvent) => {
     setMenu(null);
-    setDraft({ title: e.title, note: e.note ?? "", color: e.color, start: e.start_day, end: e.end_day, repeat: "none", allDay: !e.start_time, startTime: e.start_time ?? undefined, endTime: e.end_time ?? undefined });
+    setDraft({ title: e.title, note: e.note ?? "", color: e.color, start: e.start_day, end: e.end_day, repeat: "none", allDay: !e.start_time, startTime: e.start_time ?? undefined, endTime: e.end_time ?? undefined, reminderAt: e.reminder_offset_minutes != null ? e.reminder_at : null, reminderOffsetMinutes: e.reminder_offset_minutes ?? null });
   };
   const removeSelected = async () => {
     setMenu(null);

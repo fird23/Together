@@ -11,7 +11,7 @@ const LEGACY_KEYS = ["timezone", "habits", "habits_hour", "dates", "events", "pa
 export const defaultPrefs = (): NotificationPrefs => ({
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   habits: true, habits_hour: 20, dates: true, events: true, partner_mood: true, partner_habits: false,
-  support_replies: true, savings: true, morning_hour: 9, quiet_enabled: false, quiet_from: 23, quiet_to: 8, paused_until: null,
+  support_replies: true, event_reminders: true, savings: true, morning_hour: 9, quiet_enabled: false, quiet_from: 23, quiet_to: 8, paused_until: null,
 });
 
 export async function getPrefs(userId: string): Promise<NotificationPrefs> {
@@ -44,13 +44,4 @@ export async function saveSubscription(userId: string, sub: PushSubscription) {
 export async function removeSubscription(endpoint: string) {
   const { error } = await db().from("push_subscriptions").delete().eq("endpoint", endpoint);
   if (error) throw dbError(error);
-}
-
-export type TestPushResult = { configured: boolean; android: number; web: number };
-
-/** Ставит тестовый пуш в очередь на сервере (только для текущего пользователя). */
-export async function sendTestPush(): Promise<TestPushResult> {
-  const { data, error } = await db().rpc("send_test_push");
-  if (error) throw new AppError(tr("notifications.4"));
-  return data as TestPushResult;
 }

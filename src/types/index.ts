@@ -60,12 +60,12 @@ export type CalendarEvent = {
   /** Время события (HH:MM). Пусто: пометка на весь день. */
   start_time?: string | null;
   end_time?: string | null;
-  /** Момент отправки напоминания (UTC). */
-  reminder_at?: string | null;
-  reminder_offset_minutes?: number | null;
   /** Начало и конец самой пометки (для повторов start_day/end_day описывают конкретный повтор). */
   series_start?: string;
   series_end?: string;
+  /** Момент отправки напоминания (UTC) и сдвиг от начала события в минутах. */
+  reminder_at?: string | null;
+  reminder_offset_minutes?: number | null;
 };
 export type EventRepeat = "none" | "weekly" | "monthly" | "yearly";
 
@@ -134,6 +134,8 @@ export type NotificationPrefs = {
   partner_habits: boolean;
   /** Ответы поддержки приходят пушем (в колокольчике они остаются всегда). */
   support_replies: boolean;
+  /** Напоминания, заданные у событий календаря. */
+  event_reminders: boolean;
   /** Час утренних напоминаний: особенные дни и события календаря. */
   morning_hour: number;
   quiet_enabled: boolean;

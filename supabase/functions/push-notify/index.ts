@@ -4,6 +4,7 @@
 // Для телефона (Android) нужен только секрет FIREBASE_SERVICE_ACCOUNT.
 // Уведомления в браузере (VAPID_PUBLIC_KEY и VAPID_PRIVATE_KEY) необязательны.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { nextReminderAt, reminderDay, whenLabel } from "./reminders.ts";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -128,7 +129,7 @@ function inQuiet(hour: number, from: number, to: number): boolean {
 // deno-lint-ignore no-explicit-any
 type PrefsRow = Record<string, any> | null | undefined;
 
-/** Нужно ли сейчас молчать для этого человека: пауза или тихие часы. Пробные уведомления это не касается. */
+/** Нужно ли сейчас молчать для этого человека: пауза или тихие часы. */
 function isSilenced(p: PrefsRow): boolean {
   if (!p) return false;
   if (p.paused_until && Date.parse(p.paused_until) > Date.now()) return true;
@@ -138,16 +139,15 @@ function isSilenced(p: PrefsRow): boolean {
 
 async function push(userId: string, payload: Payload) {
   const result = { android: 0, web: 0, failed: 0 };
-  // Список уведомлений в приложении (колокольчик). Пробные пуши в него не попадают.
-  if (payload.tag !== "test") {
-    const { error } = await sb.from("notifications").insert({ user_id: userId, title: payload.title, body: payload.body, url: payload.url ?? null, tag: payload.tag ?? null });
-    if (error) console.error("Inbox insert failed", error.message);
-    // В колокольчике уведомление остаётся всегда, а звук и всплывающее окно подчиняются паузе, тихим часам и настройкам.
-    // select("*"): работает и до миграции 039 (нет новых колонок: ограничений нет).
-    const prefs = (await sb.from("notification_prefs").select("*").eq("user_id", userId).maybeSingle()).data;
-    if (isSilenced(prefs)) return result;
-    if (payload.tag === "support" && prefs?.support_replies === false) return result;
-  }
+  // Список уведомлений в приложении (колокольчик): запись остаётся всегда.
+  const { error } = await sb.from("notifications").insert({ user_id: userId, title: payload.title, body: payload.body, url: payload.url ?? null, tag: payload.tag ?? null });
+  if (error) console.error("Inbox insert failed", error.message);
+  // Звук и всплывающее окно подчиняются паузе, тихим часам и настройкам.
+  // select("*"): работает и до миграций 039/046 (нет новых колонок: ограничений нет).
+  const prefs = (await sb.from("notification_prefs").select("*").eq("user_id", userId).maybeSingle()).data;
+  if (isSilenced(prefs)) return result;
+  if (payload.tag === "support" && prefs?.support_replies === false) return result;
+  if (payload.tag?.startsWith("calendar-event-") && prefs?.event_reminders === false) return result;
   const { data: devices } = await sb.from("device_tokens").select("id,token").eq("user_id", userId);
   for (const d of devices ?? []) {
     try {
@@ -212,34 +212,41 @@ function startsOn(start: string, repeat: string, date: string): boolean {
   return diff % months === 0 && addMonths(start, diff) === date;
 }
 
+/** Напоминания, заданные у событий календаря. Cron вызывает это каждую минуту. */
 async function runCalendarReminders() {
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
   const { data: due, error } = await sb.from("calendar_events")
-    .select("id,couple_id,title,start_day,start_time,reminder_at")
+    .select("id,couple_id,created_by,title,start_day,start_time,repeat,reminder_at,reminder_offset_minutes")
     .not("reminder_at", "is", null)
     .is("reminder_sent_at", null)
     .lte("reminder_at", now)
     .limit(100);
   if (error) {
-    // Старые проекты до миграции 045 продолжают получать остальные уведомления.
-    if (!error.message?.includes("reminder_at") && !error.message?.includes("reminder_sent_at")) console.error("Calendar reminder query failed", error.message);
+    // Старые проекты до миграций 045/046 продолжают получать остальные уведомления.
+    if (!/reminder_/.test(error.message ?? "")) console.error("Calendar reminder query failed", error.message);
     return;
   }
   for (const event of due ?? []) {
-    // Атомарно забираем задачу, чтобы два параллельных запуска cron не отправили дубль.
-    const { data: claimed, error: claimError } = await sb.from("calendar_events")
-      .update({ reminder_sent_at: now })
-      .eq("id", event.id)
-      .is("reminder_sent_at", null)
-      .select("id");
+    const firedAt = Date.parse(event.reminder_at);
+    const members = await membersOf(event.couple_id);
+    const prefsRows = members.length ? (await sb.from("notification_prefs").select("*").in("user_id", members)).data ?? [] : [];
+    const zones = new Map<string, string>(prefsRows.map((p) => [p.user_id as string, (p.timezone as string | null) ?? "UTC"]));
+    const authorZone = zones.get(event.created_by) ?? zones.values().next().value ?? "UTC";
+    // Повторяющееся событие получает следующее напоминание, остальные помечаются отправленными.
+    // Забираем задачу атомарно (по id и прежнему моменту), чтобы два запуска cron не отправили дубль.
+    const next = nextReminderAt(event, Math.max(firedAt, nowMs), authorZone);
+    const patch = next !== null ? { reminder_at: new Date(next).toISOString(), reminder_sent_at: null } : { reminder_sent_at: now };
+    const { data: claimed, error: claimError } = await sb.from("calendar_events").update(patch).eq("id", event.id).eq("reminder_at", event.reminder_at).select("id");
     if (claimError || !claimed?.length) continue;
-    const { data: members } = await sb.from("couple_members").select("user_id").eq("couple_id", event.couple_id);
-    const time = event.start_time ? ` в ${String(event.start_time).slice(0, 5)}` : "";
-    for (const member of members ?? []) {
-      await push(member.user_id, {
-        title: "Напоминание из календаря",
-        body: `Скоро: ${event.title}${time}`,
-        url: `/calendar?date=${event.start_day}`,
+    if (nowMs - firedAt > 6 * 3_600_000) continue; // сервис долго не работал: запоздалое уведомление только разбудит
+    const day = reminderDay(event, firedAt, authorZone);
+    for (const userId of members) {
+      const zone = zones.get(userId) ?? authorZone;
+      await push(userId, {
+        title: `⏰ ${event.title}`,
+        body: whenLabel(day, event.start_time, localNow(zone).date),
+        url: `/calendar?date=${day}`,
         tag: `calendar-event-${event.id}`,
       });
     }
@@ -294,18 +301,6 @@ async function runCron() {
       }
     }
   }
-}
-
-/** Проверка: отправляет тестовое уведомление на все подключённые устройства. */
-async function runTestFor(userId: string) {
-  return await push(userId, { title: "Together", body: "Проверка уведомлений: всё работает 💜", url: "/dashboard", tag: "test" });
-}
-
-async function runTest() {
-  const [{ data: tokens }, { data: subs }] = await Promise.all([sb.from("device_tokens").select("user_id"), sb.from("push_subscriptions").select("user_id")]);
-  const users = new Set([...(tokens ?? []), ...(subs ?? [])].map((r) => r.user_id));
-  for (const id of users) await push(id, { title: "Together", body: "Проверка уведомлений: всё работает 💜", url: "/dashboard", tag: "test" });
-  return users.size;
 }
 
 async function partnerOf(coupleId: string, userId: string) {
@@ -408,11 +403,6 @@ Deno.serve(async (req) => {
   if (!secretMatches(req.headers.get("x-webhook-secret"))) return new Response("forbidden", { status: 403 });
   try {
     const body = await req.json();
-    if (body.type === "test" && typeof body.user_id === "string") {
-      const r = await runTestFor(body.user_id);
-      return new Response(`test sent: android ${r.android}, web ${r.web}, failed ${r.failed}`);
-    }
-    if (body.type === "test") return new Response(`test sent to ${await runTest()} user(s)`);
     if (body.type === "calendar_reminders") await runCalendarReminders();
     else if (body.type === "cron") await runCron();
     else await runWebhook(body);

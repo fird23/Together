@@ -5,8 +5,8 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 import { genericError } from "@/lib/errors";
 import { isNativeApp } from "@/lib/native";
 import { disableNativePush, enableNativePush, nativePushAvailable, storedToken } from "@/lib/native-push";
-import { VAPID_PUBLIC_KEY, currentSubscription, needsInstallOnIos, pushSupported, showLocalTest, subscribePush, unsubscribePush, webPermission } from "@/lib/push";
-import { defaultPrefs, removeSubscription, savePrefs, saveSubscription, sendTestPush, getPrefs } from "@/services/notifications";
+import { VAPID_PUBLIC_KEY, currentSubscription, needsInstallOnIos, pushSupported, subscribePush, unsubscribePush, webPermission } from "@/lib/push";
+import { defaultPrefs, removeSubscription, savePrefs, saveSubscription, getPrefs } from "@/services/notifications";
 import { useLoad } from "@/hooks/use-load";
 
 import { tr } from "@/lib/i18n/tr";
@@ -93,15 +93,5 @@ export function usePush() {
     else { const endpoint = await unsubscribePush(); if (endpoint) await removeSubscription(endpoint); }
   });
 
-  const test = () => run(async () => {
-    const result = await sendTestPush();
-    if (!result.configured) {
-      if (!native && pushSupported() && Notification.permission === "granted") await showLocalTest();
-      throw new Error(tr("use-push.14"));
-    }
-    if (result.android + result.web === 0) throw new Error(tr("use-push.15"));
-    setInfo(tr("use-push.16"));
-  });
-
-  return { status, busy, error, info, native, enable, disable, test, clearMessages: () => { setError(""); setInfo(""); } };
+  return { status, busy, error, info, native, enable, disable, clearMessages: () => { setError(""); setInfo(""); } };
 }

@@ -33,7 +33,7 @@ export function NotificationPause({ pausedUntil, timeZone, onChange }: Props) {
   const paused = isPaused(pausedUntil, current);
 
   return (
-    <div className="rounded-2xl bg-milk p-4">
+    <div>
       <div className="flex items-start gap-3">
         <span className={`grid size-10 shrink-0 place-items-center rounded-full ${paused ? "bg-accent-600 text-on-accent" : "bg-sand-200 text-ink-soft"}`}>
           <BellOff className="size-5" aria-hidden />
