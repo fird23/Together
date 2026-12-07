@@ -20,6 +20,7 @@ import { PrivacySettings } from "@/components/couple/privacy-settings";
 import { FeatureSettings } from "@/components/couple/feature-settings";
 import { EditStartDate } from "@/components/couple/edit-start-date";
 import { AboutApp } from "@/components/couple/about-app";
+import { SignOutButton } from "@/components/layout/sign-out-button";
 import { LanguageSettings } from "@/components/couple/language-settings";
 import { useI18n } from "@/hooks/use-i18n";
 import { formatDate, todayISO } from "@/utils/days";
@@ -266,6 +267,10 @@ export function SettingsView() {
             )}
           </div>
         )}
+      </div>
+
+      <div className="mt-8 border-t border-sand-200 pt-5">
+        <SignOutButton />
       </div>
     </div>
   );

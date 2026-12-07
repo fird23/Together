@@ -8,6 +8,7 @@ import { loadMoodsForDay, saveMood } from "@/services/moods";
 import { moodOf } from "@/lib/moods";
 import { MoodIcon } from "@/components/mood/mood-icons";
 import { MoodWheel } from "@/components/mood/mood-wheel";
+import { AutoTextarea } from "@/components/ui/auto-textarea";
 import { useRealtime } from "@/hooks/use-realtime";
 import type { MoodRow as Mood } from "@/services/moods";
 import { useLoad } from "@/hooks/use-load";
@@ -18,6 +19,7 @@ const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+const MOOD_NOTE_MAX = 240;
 const hueStyle = (hue: string) => ({ "--mood-hue": hue }) as CSSProperties;
 
 export function MoodSelector({ compact = false }: { compact?: boolean }) {
@@ -62,7 +64,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
         <span className="mood-person-copy">
           <small className="mood-person-name">{name}</small>
           <strong>{choice?.label ?? (entry?.mood ? entry.mood : tr("mood-selector.3"))}</strong>
-          {entry?.note && <em title={entry.note}>{entry.note}</em>}
+          {entry?.note && <em>{entry.note}</em>}
         </span>
       </div>
     );
@@ -80,15 +82,18 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
 
       <div className="mood-note-action-row">
         <label className="sr-only" htmlFor="mood-note">{tr("mood-selector.5")}</label>
-        <textarea
-          id="mood-note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          maxLength={240}
-          rows={1}
-          placeholder={tr("mood-selector.6")}
-          className="mood-note-input"
-        />
+        <div className="mood-note-wrap">
+          <AutoTextarea
+            id="mood-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={MOOD_NOTE_MAX}
+            rows={1}
+            placeholder={tr("mood-selector.6")}
+            className="mood-note-input"
+          />
+          {note.length >= 160 && <span className={`mood-note-count ${note.length >= MOOD_NOTE_MAX - 20 ? "near" : ""}`}>{tr("mood.counter", { n: note.length, max: MOOD_NOTE_MAX })}</span>}
+        </div>
         <button
           type="button"
           onClick={() => void save()}

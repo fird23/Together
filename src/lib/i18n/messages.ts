@@ -199,6 +199,16 @@ const coreRu = {
   "notif.defaultReminder.hint": "Хранится на этом устройстве. В самом событии это можно изменить.",
   "notif.group.dnd": "Тишина",
   "notif.device": "Это устройство",
+  "todo.new.comment": "Комментарий",
+  "todo.new.subtasks": "Подпункты",
+  "todo.new.who": "Для кого",
+  "todo.new.due": "Срок",
+  "todo.new.color": "Цвет",
+  "todo.new.optional": "необязательно",
+  "todo.new.submit": "Добавить дело",
+  "todo.new.hint": "Название обязательно, остальное можно пропустить.",
+  "notif.turnOffHere": "Отключить уведомления на этом устройстве",
+  "mood.counter": "{n} из {max}",
   "calendar.confirmSeries": "«{title}» повторяется. Изменение применится ко всей серии{shift}. Продолжить?",
 } as const;
 
@@ -391,6 +401,16 @@ const coreEn: Record<keyof typeof coreRu, string> = {
   "notif.defaultReminder.hint": "Stored on this device. You can change it in the event itself.",
   "notif.group.dnd": "Quiet",
   "notif.device": "This device",
+  "todo.new.comment": "Comment",
+  "todo.new.subtasks": "Subtasks",
+  "todo.new.who": "For whom",
+  "todo.new.due": "Due date",
+  "todo.new.color": "Color",
+  "todo.new.optional": "optional",
+  "todo.new.submit": "Add to-do",
+  "todo.new.hint": "Only the name is required: everything else can be skipped.",
+  "notif.turnOffHere": "Turn off notifications on this device",
+  "mood.counter": "{n} of {max}",
   "calendar.confirmSeries": "“{title}” repeats. The change will apply to the whole series{shift}. Continue?",
 };
 

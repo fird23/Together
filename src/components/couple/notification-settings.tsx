@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
-import { AlarmClock, Bell, BellOff, BellRing, CalendarDays, CalendarHeart, CheckCheck, Flame, LifeBuoy, PiggyBank, Smile, type LucideIcon } from "lucide-react";
+import { AlarmClock, Bell, BellOff, CalendarDays, CalendarHeart, CheckCheck, Flame, LifeBuoy, PiggyBank, Smile, type LucideIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -57,7 +57,9 @@ export function NotificationSettings() {
   const { status } = push;
   const copy = statusCopy(status, push.native);
   const subscribed = status === "on";
-  const actionable = status === "off" || status === "on";
+  const actionable = status === "off";
+  // Пока уведомления включены, карточку состояния не показываем: она нужна, только когда их нет или они недоступны
+  const showStatus = status !== "on" && status !== "loading";
 
   const change = (patch: Partial<NotificationPrefs>) => {
     const next = { ...prefs, ...patch, timezone: defaultPrefs().timezone };
@@ -133,25 +135,24 @@ export function NotificationSettings() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-4 rounded-2xl bg-milk p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className={`grid size-10 shrink-0 place-items-center rounded-full ${subscribed ? "bg-accent-600 text-on-accent" : "bg-sand-200 text-ink-soft"}`}>
-            {subscribed ? <BellRing className="size-5" aria-hidden /> : <BellOff className="size-5" aria-hidden />}
-          </span>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{tr("notif.device")}</p>
-            <p className="font-semibold">{status === "loading" ? tr("notification-settings.14") : copy.title || tr("notification-settings.15")}</p>
-            <p className="text-sm text-ink-soft">{copy.text}</p>
+      {showStatus && (
+        <div className="flex flex-col gap-4 rounded-2xl bg-milk p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sand-200 text-ink-soft">
+              <BellOff className="size-5" aria-hidden />
+            </span>
+            <div>
+              <p className="font-semibold">{copy.title || tr("notification-settings.15")}</p>
+              <p className="text-sm text-ink-soft">{copy.text}</p>
+            </div>
           </div>
+          {actionable && (
+            <div className="shrink-0">
+              <Button size="sm" onClick={() => void push.enable()} loading={push.busy}><Bell className="size-4" aria-hidden /> {tr("notification-settings.18")}</Button>
+            </div>
+          )}
         </div>
-        {actionable && (
-          <div className="shrink-0">
-            {subscribed
-              ? <Button variant="secondary" size="sm" onClick={() => void push.disable()} disabled={push.busy}>{tr("notification-settings.17")}</Button>
-              : <Button size="sm" onClick={() => void push.enable()} loading={push.busy}><Bell className="size-4" aria-hidden /> {tr("notification-settings.18")}</Button>}
-          </div>
-        )}
-      </div>
+      )}
 
       {push.error && <Alert tone="error">{push.error}</Alert>}
       {prefsError && <Alert tone="error">{prefsError}</Alert>}
@@ -170,6 +171,12 @@ export function NotificationSettings() {
       <Group title={tr("notification-settings.21")}>{renderRows(partner)}</Group>
 
       <Group title={tr("notification-settings.22")}>{renderRows(other)}</Group>
+
+      {subscribed && (
+        <button type="button" onClick={() => void push.disable()} disabled={push.busy} className="text-sm text-ink-faint underline underline-offset-4 hover:text-ink disabled:opacity-50">
+          {tr("notif.turnOffHere")}
+        </button>
+      )}
     </div>
   );
 }

@@ -486,7 +486,7 @@ dialog.modal[open]::backdrop { animation: backdrop-in 0.2s ease-out; }
 .mood-person-copy { display:flex; min-width:0; flex-direction:column; gap:1px; }
 .mood-person-name { color:var(--c-ink-faint); font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
 .mood-person-copy strong { overflow-wrap:anywhere; color:var(--c-ink); font-size:13px; font-weight:700; line-height:1.25; }
-.mood-person-copy em { overflow:hidden; color:var(--c-ink-soft); font-size:11px; font-style:normal; text-overflow:ellipsis; white-space:nowrap; }
+.mood-person-copy em { color:var(--c-ink-soft); font-size:12px; font-style:normal; line-height:1.35; overflow-wrap:anywhere; white-space:pre-wrap; }
 .mood-question { margin:2px 0 -4px; color:var(--c-ink); font-size:13px; font-weight:700; }
 .mood-choice-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .mood-choice { --mood-hue:var(--c-accent-600); position:relative; display:flex; min-width:0; align-items:center; gap:8px; padding:7px 9px; border:1px solid color-mix(in srgb,var(--mood-hue) 26%,transparent); border-radius:13px; background:color-mix(in srgb,var(--mood-hue) 9%,var(--c-paper)); color:var(--c-ink); text-align:left; transition:transform .15s,border-color .15s,background .15s,box-shadow .15s; }
@@ -499,6 +499,9 @@ dialog.modal[open]::backdrop { animation: backdrop-in 0.2s ease-out; }
 .mood-note-action-row { display:flex; align-items:stretch; gap:8px; }
 .mood-note-input { flex:1; min-width:0; height:40px; padding:10px 12px; resize:none; border:1px solid var(--c-sand-200); border-radius:12px; background:var(--c-milk); color:var(--c-ink); font-size:12px; line-height:18px; outline:none; }
 .mood-note-input:focus { border-color:var(--c-accent-600); }
+.mood-note-wrap { position:relative; display:flex; min-width:0; flex:1; flex-direction:column; }
+.mood-note-count { margin-top:3px; text-align:right; color:var(--c-ink-faint); font-size:11px; }
+.mood-note-count.near { color:var(--c-danger); }
 .mood-save { display:inline-flex; height:40px; flex-shrink:0; align-items:center; gap:6px; padding:0 14px; border-radius:12px; background:var(--c-accent-600); color:var(--c-on-accent); font-size:12px; font-weight:700; transition:background .15s,opacity .15s; }
 .mood-save:hover:not(:disabled) { background:var(--c-accent-700); }
 .mood-save:disabled { opacity:.55; }
@@ -1400,7 +1403,7 @@ html.is-native .landing-root { visibility:hidden; }
 .hero-blur-scale { display:flex; justify-content:space-between; color:var(--c-ink-faint); font-size:11px; }
 
 /* ---- Поля комментариев на телефоне: читаемый текст (16px, без увеличения экрана в Safari), поле растёт по мере набора ---- */
-.mood-note-input { field-sizing:content; max-height:120px; overflow-y:auto; }
+.mood-note-input { max-height:180px; overflow-y:hidden; }
 @media (max-width:640px) {
   .mood-note-input, input.hb-input, textarea.hb-input, .wishlist-form > input { font-size:16px !important; line-height:22px; }
   .mood-note-input { min-height:44px; height:auto; padding:10px 12px; }
@@ -2235,7 +2238,8 @@ html:has(.calendar-page-full.is-week), html:has(.calendar-page-full.is-week) bod
 .dp-day:disabled { opacity:.28; cursor:default; }
 
 /* Дела: поле названия нормальной высоты и цветные подпункты */
-.hb-input.todo-title-input { height:52px; padding:0 16px; border-radius:14px; font-size:16px; }
+.hb-input.todo-title-input { height:54px; padding:0 16px; border-radius:14px; font-size:17px; font-weight:600; }
+textarea.hb-input.todo-comment-input { height:auto; min-height:64px; padding:10px 12px; resize:none; line-height:20px; font-size:14px; }
 .st-dot { flex:none; width:22px; height:22px; padding:0; border-radius:50%; border:2px solid var(--c-sand-300); background:transparent; cursor:pointer; }
 .st-dot:focus-visible { outline:2px solid var(--c-accent-600); outline-offset:2px; }
 .st-dot-lg { align-self:center; width:30px; height:30px; }
