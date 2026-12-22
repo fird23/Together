@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { AlbumView } from "@/components/album/album-view";
+import { AlbumPage } from "@/components/album/album-page";
 
-export const metadata: Metadata = { title: "Фотоальбом" };
+export const metadata: Metadata = { title: "Альбом" };
 
 export default function Page() {
-  return <AlbumView />;
+  return <AlbumPage />;
 }

@@ -40,7 +40,7 @@ describe("английский интерфейс", () => {
 
   it("список изменений и сообщения проверки берутся на английском", () => {
     setCurrentLang("en");
-    expect(localizeRelease(RELEASES[0]).title).toBe("Pre-release version");
+    expect(localizeRelease(RELEASES[0]).title).toBe(RELEASES[0].en?.title);
     expect(kindLabel("new")).toBe("New");
     const result = emailSchema.safeParse("not-an-email");
     expect(result.success ? "" : result.error.issues[0].message).toBe("Enter an email in the format name@example.com");

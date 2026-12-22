@@ -27,8 +27,12 @@ import { todayISO } from "@/utils/days";
 
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+import { LoadingState } from "@/components/ui/spinner";
+import { lastDbFailure } from "@/lib/errors";
+import { useConfirm } from "@/hooks/use-confirm";
 export function HabitsView({ compact = false }: { compact?: boolean }) {
   const { couple, profile, partner } = useWorkspace();
+  const { confirm, confirmDialog } = useConfirm();
   const [habits, setHabits] = useState<Habit[]>([]);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [freezes, setFreezes] = useState<Freeze[]>([]);
@@ -88,7 +92,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
         ...scheduleColumns(submitted), ...(submitted.kind === "number" ? targetColumns(submitted) : {}),
       });
       if (!saved) {
-        setError(submitted.kind === "number" ? tr("habits-view.3") : tr("habits-view.4"));
+        setError(lastDbFailure(submitted.kind === "number" ? tr("habits-view.3") : tr("habits-view.4"), tr("habits-view.4")));
         return;
       }
       // Сбрасываем черновик до обновления списка, чтобы следующее открытие формы было пустым.
@@ -153,7 +157,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
   };
 
   const remove = async (habit: Habit) => {
-    if (!window.confirm(tr("habits-view.8", { title: habit.title }))) return;
+    if (!(await confirm({ title: tr("habits-view.8", { title: habit.title }) }))) return;
     const removed = await deleteHabitRow(habit.id);
     if (!removed) setError(tr("habits-view.9")); else await load();
   };
@@ -232,7 +236,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       {loading ? (
-        <p className="hx-empty">{tr("habits-view.22")}</p>
+        <LoadingState label={tr("habits-view.22")} className="justify-center" />
       ) : visibleCount === 0 ? (
         <div className="hx-empty">
           <Illustration kind="habits" />
@@ -301,6 +305,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
         habit={detail}
         checkins={checkins}
         freezes={freezes}
+        progress={progress}
         me={{ id: profile.id, name: tr("memories-card.7") }}
         partner={partner ? { id: partner.id, name: partnerName } : null}
         onClose={() => setDetail(null)}
@@ -318,6 +323,7 @@ export function HabitsView({ compact = false }: { compact?: boolean }) {
 
       <HabitEditModal habit={editing} onClose={() => setEditing(null)} onSave={async (d) => { if (editing) await saveEdit(editing.id, d); }} />
       {celebrate && <ConfettiBurst key={celebrate.id} kind={celebrate.kind} onDone={() => setCelebrate(null)} />}
+      {confirmDialog}
     </div>
   );
 }

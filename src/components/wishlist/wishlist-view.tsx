@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink, Gift, ImagePlus, Link2, Loader2, Lock, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Illustration } from "@/components/ui/illustrations";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { deleteWish, listMarkedIds, listPartnerMarkedIds, listWishes, saveWish, setWishMark } from "@/services/wishlist";
@@ -14,6 +15,8 @@ import { useLoad } from "@/hooks/use-load";
 import { hostOf, normalizeLink } from "@/utils/link";
 
 import { tr } from "@/lib/i18n/tr";
+import { useOpenOnHash } from "@/hooks/use-open-on-hash";
+import { lastDbFailure } from "@/lib/errors";
 type Wish = {
   id: string; owner_id: string; title: string; details: string | null;
   link: string | null; media_path: string | null; created_at: string;
@@ -21,7 +24,8 @@ type Wish = {
 type Attachment = { blob: Blob; preview: string };
 
 /** Форма желания: используется и для добавления, и для редактирования. */
-function WishForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
+function WishForm({ initial, submitLabel, busy, onSubmit, onCancel, autoFocus }: {
+  autoFocus?: boolean;
   initial?: Wish;
   submitLabel: string;
   busy: boolean;
@@ -66,7 +70,7 @@ function WishForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
 
   return (
     <form className="wishlist-form" onSubmit={submit}>
-      <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder={tr("wishlist-view.2")} aria-label={tr("wishlist-view.3")} required />
+      <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder={tr("wishlist-view.2")} aria-label={tr("wishlist-view.3")} required autoFocus={autoFocus} />
       <input value={details} onChange={(e) => setDetails(e.target.value)} maxLength={240} placeholder={tr("goal-detail.23")} aria-label={tr("wishlist-view.4")} />
       <input value={link} onChange={(e) => setLink(e.target.value)} maxLength={500} inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder={tr("goal-form.15")} aria-label={tr("wishlist-view.5")} />
       {shownPhoto && (
@@ -90,7 +94,7 @@ function WishForm({ initial, submitLabel, busy, onSubmit, onCancel }: {
   );
 }
 
-export function WishlistView() {
+export function WishlistView({ page = false }: { page?: boolean }) {
   const { couple, profile, partner } = useWorkspace();
   const [items, setItems] = useState<Wish[]>([]);
   /** Мои личные отметки на желаниях партнёра. Сами отметки лежат в wishlist_private_marks, партнёр их не видит. */
@@ -101,8 +105,11 @@ export function WishlistView() {
   const [shareMine, setShareMine] = useState(false);
   const [tab, setTab] = useState<"mine" | "partner">("mine");
   const [saving, setSaving] = useState(false);
+  /** Форма «Добавить желание» спрятана за кнопкой и открывается по нажатию */
+  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Wish | null>(null);
   const [error, setError] = useState("");
   const [urls, setUrls] = useState<Record<string, string>>({});
   /** Какие желания свёрнуты. Запоминается на этом устройстве. */
@@ -118,18 +125,24 @@ export function WishlistView() {
   const load = useCallback(async () => {
     if (!couple || !profile) return;
     const wishes = await listWishes(couple.id);
-    if (!wishes) { setError(tr("wishlist-view.8")); return; }
+    if (!wishes) { setError(lastDbFailure(tr("wishlist-view.8"))); return; }
     setItems(wishes as Wish[]);
-    const mine = await listMarkedIds(profile.id);
-    if (!mine) { setError(tr("wishlist-view.9")); return; }
+    // Остальные данные не зависят друг от друга, поэтому грузим их одновременно.
+    // Отметки партнёра и настройка приватности необязательны: без миграции 021 список всё равно работает.
+    const [mine, theirsMarked, share] = await Promise.all([
+      listMarkedIds(profile.id),
+      partner ? listPartnerMarkedIds(partner.id) : Promise.resolve<string[]>([]),
+      getShareWishlistMarks(profile.id).catch(() => false),
+    ]);
+    if (!mine) { setError(lastDbFailure(tr("wishlist-view.9"))); return; }
     setMarks(new Set(mine));
-
-    // Необязательные данные: если миграция 021 ещё не применена, список всё равно работает.
-    if (partner) setPartnerMarks(new Set(await listPartnerMarkedIds(partner.id)));
-    setShareMine(await getShareWishlistMarks(profile.id).catch(() => false));
+    setPartnerMarks(new Set(theirsMarked));
+    setShareMine(share);
   }, [couple, profile, partner]);
 
   useLoad(load);
+  // /wishlist#new (быстрые действия) сразу открывает форму
+  useOpenOnHash("#new", useCallback(() => { setTab("mine"); setAdding(true); }, []));
   useRealtime("wishlist_items", load, { filter: couple ? `couple_id=eq.${couple.id}` : undefined, enabled: Boolean(couple) });
 
   // Временные ссылки на фото (бакет закрытый).
@@ -196,7 +209,6 @@ export function WishlistView() {
   }
 
   async function remove(item: Wish) {
-    if (!window.confirm(tr("wishlist-view.14", { title: item.title }))) return;
     setBusy(item.id);
     const removed = await deleteWish(item.id);
     if (!removed) setError(tr("wishlist-view.15"));
@@ -208,7 +220,7 @@ export function WishlistView() {
   }
 
   return (
-    <section className="dashboard-card wishlist-card">
+    <section className={page ? "dashboard-card wishlist-card mx-auto max-w-3xl" : "dashboard-card wishlist-card"}>
       <div className="wishlist-heading">
         <div className="flex items-center gap-3">
           <span className="dashboard-icon icon-peach"><Gift size={19} /></span>
@@ -237,7 +249,9 @@ export function WishlistView() {
         </p>
       )}
 
-      {tab === "mine" && <WishForm submitLabel={tr("album-preview.4")} busy={saving && editing === null} onSubmit={(v) => save(v)} />}
+      {tab === "mine" && (adding
+        ? <WishForm autoFocus submitLabel={tr("album-preview.4")} busy={saving && editing === null} onSubmit={async (v) => { const ok = await save(v); if (ok) setAdding(false); return ok; }} onCancel={() => setAdding(false)} />
+        : <button type="button" className="wishlist-add-btn" onClick={() => setAdding(true)}><span aria-hidden><Plus size={18} /></span>{tr("wishlist.add")}</button>)}
 
       {foldable.length > 1 && (
         <div className="wishlist-fold-all">
@@ -297,7 +311,7 @@ export function WishlistView() {
               {tab === "mine" && (
                 <div className="wishlist-actions">
                   <button type="button" onClick={() => setEditing(item.id)} disabled={busy === item.id} aria-label={tr("calendar-selected-panel.12", { title: item.title })}><Pencil size={15} /></button>
-                  <button type="button" className="wishlist-delete" onClick={() => void remove(item)} disabled={busy === item.id} aria-label={tr("calendar-selected-panel.13", { title: item.title })}><Trash2 size={15} /></button>
+                  <button type="button" className="wishlist-delete" onClick={() => setRemoving(item)} disabled={busy === item.id} aria-label={tr("calendar-selected-panel.13", { title: item.title })}><Trash2 size={15} /></button>
                 </div>
               )}
             </article>
@@ -306,6 +320,8 @@ export function WishlistView() {
       </div>
 
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+      <ConfirmDialog open={removing !== null} onClose={() => setRemoving(null)} onConfirm={async () => { if (removing) await remove(removing); }}
+        title={tr("media.delete.title")} description={removing ? tr("media.delete.text", { title: removing.title }) : undefined} confirmLabel={tr("media.delete.confirm")} />
     </section>
   );
 }

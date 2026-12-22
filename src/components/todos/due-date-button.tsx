@@ -4,15 +4,18 @@ import { useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { addDays, todayISO } from "@/utils/days";
-import { MONTH_NAMES, WEEKDAYS_SHORT, monthGrid, shiftMonth } from "@/utils/date-grid";
+import { MONTH_NAMES, monthGrid, shiftMonth } from "@/utils/date-grid";
+import { weekdayLabels } from "@/utils/calendar-format";
+import { isSundayFirst } from "@/lib/clock-prefs";
 import { cn } from "@/utils/cn";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+const shortLabel = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const label = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 /**
  * Кнопка «Срок»: по нажатию открывается собственный календарь (на телефоне и компьютере выглядит одинаково),
- * рядом быстрые варианты «Сегодня» и «Завтра». Прошедшие дни выбрать нельзя.
+ * в окне есть быстрые варианты «Сегодня», «Завтра» и «Через неделю». Прошедшие дни выбрать нельзя.
  */
 export function DueDateButton({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
   const today = todayISO();
@@ -27,23 +30,17 @@ export function DueDateButton({ value, onChange }: { value: string; onChange: (i
   }
   function pick(iso: string) { onChange(iso); setOpen(false); }
 
-  const grid = monthGrid(view.year, view.month);
+  const sunFirst = isSundayFirst();
+  const grid = monthGrid(view.year, view.month, sunFirst);
   const prev = shiftMonth(view.year, view.month, -1);
   const canGoBack = `${prev.year}-${String(prev.month + 1).padStart(2, "0")}` >= today.slice(0, 7);
 
   return (
     <div className="due-wrap">
       <button type="button" onClick={show} className={cn("due-btn", value && "has")} aria-haspopup="dialog" aria-label={value ? tr("due-date-button.1", { v: label(value) }) : tr("due-date-button.2")}>
-        <CalendarDays size={15} aria-hidden="true" /> {value ? label(value) : tr("due-date-button.3")}
+        <CalendarDays size={15} aria-hidden="true" /> {value ? shortLabel(value) : tr("due-date-button.3")}
       </button>
-      {value ? (
-        <button type="button" className="due-clear" onClick={() => onChange("")} aria-label={tr("due-date-button.4")}><X size={14} /></button>
-      ) : (
-        <>
-          <button type="button" className="due-chip" onClick={() => onChange(today)}>{tr("calendar-toolbar.3")}</button>
-          <button type="button" className="due-chip" onClick={() => onChange(addDays(today, 1))}>{tr("upcoming-dates.1")}</button>
-        </>
-      )}
+      {value && <button type="button" className="due-clear" onClick={() => onChange("")} aria-label={tr("due-date-button.4")}><X size={14} /></button>}
 
       <Modal open={open} onClose={() => setOpen(false)} title={tr("due-date-button.3")} size="md">
         <div className="dp">
@@ -58,7 +55,7 @@ export function DueDateButton({ value, onChange }: { value: string; onChange: (i
             <strong>{MONTH_NAMES[view.month]} {view.year}</strong>
             <button type="button" aria-label={tr("calendar-preview.4")} onClick={() => setView(shiftMonth(view.year, view.month, 1))}><ChevronRight size={20} /></button>
           </div>
-          <div className="dp-week" aria-hidden="true">{WEEKDAYS_SHORT.map((w) => <span key={w}>{w}</span>)}</div>
+          <div className="dp-week" aria-hidden="true">{weekdayLabels(sunFirst).map((w) => <span key={w}>{w}</span>)}</div>
           <div className="dp-grid" role="group" aria-label={`${MONTH_NAMES[view.month]} ${view.year}`}>
             {grid.map((d) => (
               <button

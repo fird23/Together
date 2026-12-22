@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
 import { TicketAttachments } from "@/components/support/ticket-attachments";
 import { AdminOverviewPanels } from "@/components/admin/admin-overview";
+import { AdminUsers } from "@/components/admin/admin-users";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { genericError } from "@/lib/errors";
@@ -17,6 +18,7 @@ import { useLoad } from "@/hooks/use-load";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
+import { LoadingState } from "@/components/ui/spinner";
 const KINDS: Record<TicketKind, { label: string; icon: LucideIcon }> = lazyI18n(() => ({
   idea: { label: tr("admin-view.1"), icon: Lightbulb },
   bug: { label: tr("admin-view.2"), icon: Bug },
@@ -56,7 +58,7 @@ export function AdminView() {
     return () => { alive = false; };
   }, [router]);
 
-  if (allowed !== true) return <p className="text-sm text-ink-soft">{tr("admin-view.11")}</p>;
+  if (allowed !== true) return <LoadingState label={tr("admin-view.11")} />;
   return <AdminContent />;
 }
 
@@ -105,12 +107,14 @@ function AdminContent() {
 
       <AdminOverviewPanels onMissing={() => setOverviewMissing(true)} />
 
+      <AdminUsers />
+
       {overviewMissing && <section aria-labelledby="admin-stats" className="mb-8">
         <h2 id="admin-stats" className="mb-3 font-serif text-xl font-semibold">{tr("admin-overview.23")}</h2>
         {statsError ? (
           <Alert tone="error">{statsError}</Alert>
         ) : !stats ? (
-          <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+          <LoadingState />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {cards.map((c) => (
@@ -153,7 +157,7 @@ function AdminContent() {
         </div>
 
         {tickets === null ? (
-          <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+          <LoadingState />
         ) : ticketsError ? (
           <Alert tone="error">{ticketsError}</Alert>
         ) : tickets.length === 0 ? (

@@ -24,10 +24,12 @@ type Props = {
   onOpenTodos: () => void;
   onEventContext: (e: ReactMouseEvent, event: CalendarEvent) => void;
   authorOf: (event: CalendarEvent) => EventAuthor | null;
+  /** Выбранные события (режим выбора нескольких). */
+  picked?: ReadonlySet<string>;
 };
 
 /** Список пометок и дел за выбранные дни под месячной сеткой. */
-export function CalendarSelectedPanel({ selStart, selEnd, selCount, events: selectedEvents, todos: selectedTodos, onAdd, onEdit, onRemove, onToggleTodo, onOpenTodos, onEventContext, authorOf }: Props) {
+export function CalendarSelectedPanel({ selStart, selEnd, selCount, events: selectedEvents, todos: selectedTodos, onAdd, onEdit, onRemove, onToggleTodo, onOpenTodos, onEventContext, authorOf, picked }: Props) {
   return (
     <section className="dashboard-card cal-selected">
       <div className="cal-selected-head">
@@ -49,7 +51,7 @@ export function CalendarSelectedPanel({ selStart, selEnd, selCount, events: sele
             </li>
           ))}
           {selectedEvents.map((ev) => (
-            <li key={`${ev.id}:${ev.start_day}`} style={evStyle(colorHex(ev.color))} onContextMenu={(e) => onEventContext(e, ev)}>
+            <li key={`${ev.id}:${ev.start_day}`} className={picked?.has(ev.id) ? "is-picked" : undefined} style={evStyle(colorHex(ev.color))} onContextMenu={(e) => onEventContext(e, ev)}>
               <i aria-hidden="true" />
               <div><strong>{ev.title}</strong><small>{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{rangeLabel(ev.start_day, ev.end_day)}{timeRange(ev) ? ` · ${timeRange(ev)}` : ""}{ev.note ? ` · ${ev.note}` : ""}{authorOf(ev) ? tr("calendar-selected-panel.11", { name: authorOf(ev)!.name }) : ""}</small></div>
               <span>

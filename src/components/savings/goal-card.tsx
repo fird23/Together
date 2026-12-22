@@ -4,7 +4,7 @@ import { AlertCircle, Link2, Lock, Users } from "lucide-react";
 import { PlainImage } from "@/components/ui/plain-image";
 import { colorHex } from "@/utils/calendar";
 import { goalProgress } from "@/utils/savings";
-import { formatRub } from "@/utils/savings";
+import { formatMoney } from "@/utils/savings";
 import { hostOf } from "@/utils/link";
 import type { Goal } from "@/services/savings";
 import type { EventColor } from "@/types";
@@ -48,8 +48,8 @@ export function GoalCard({ goal, saved, ownerLabel, isMine, partnerSees, onOpen 
         <div className="h-full rounded-full transition-[width]" style={{ width: `${progress.percent}%`, background: hex }} />
       </div>
       <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm">
-        <span><b>{formatRub(saved)}</b> <span className="text-ink-soft">{tr("goal-card.6", { v: formatRub(goal.price) })}</span></span>
-        <span className="text-ink-soft">{progress.done ? tr("goal-card.7") : tr("goal-card.8", { v: formatRub(progress.left) })}</span>
+        <span><b>{formatMoney(saved)}</b> <span className="text-ink-soft">{tr("goal-card.6", { v: formatMoney(goal.price) })}</span></span>
+        <span className="text-ink-soft">{progress.done ? tr("goal-card.7") : tr("goal-card.8", { v: formatMoney(progress.left) })}</span>
       </p>
     </button>
   );

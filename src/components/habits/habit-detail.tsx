@@ -4,14 +4,16 @@ import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { colorHex } from "@/utils/calendar";
 import { HabitIcon } from "@/utils/habit-icons";
-import { WEEKDAY_SHORT, isAutoFrozen, isScheduled, completionRate, computePairStreak, computeStreak, scheduleKind, scheduleLabel, weeklyCounts, weekdayCounts, type Schedule } from "@/utils/habit-stats";
+import { WEEKDAY_SHORT, isAutoFrozen, isScheduled, computePairStreak, computeStreak, scheduleKind, scheduleLabel, type Schedule } from "@/utils/habit-stats";
+import { WEEKDAY_NAMES, averagePerWeek, bestAndWeakest, daysSinceLast, milestoneProgress, numberStats, periodTrend, startDay, weekBars, weekdayStats } from "@/utils/habit-insights";
 import { pluralRu, todayISO } from "@/utils/days";
 import { cn } from "@/utils/cn";
 import { ChevronLeft, ChevronRight, BarChart2 } from "lucide-react";
 import type { HabitLike } from "@/components/habits/habit-form";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
-export type DetailHabit = HabitLike & { id: string; owner_id: string | null };
+export type DetailHabit = HabitLike & { id: string; owner_id: string | null; created_at?: string };
+type Progress = { habit_id: string; user_id: string; day: string; value: number };
 type Mark = { habit_id: string; user_id: string; day: string };
 type Person = { id: string; name: string };
 
@@ -19,10 +21,11 @@ const dayWord = (n: number) => pluralRu(n, [tr("dashboard-view.4"), tr("dashboar
 const weekWord = (n: number) => pluralRu(n, [tr("habit-detail.1"), tr("habit-detail.2"), tr("habit-detail.3")]);
 const shortDate = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(".", "");
 
-export function HabitDetail({ habit, checkins, freezes, me, partner, onClose, onToggleDay, onOpenGlobalStats }: {
+export function HabitDetail({ habit, checkins, freezes, progress, me, partner, onClose, onToggleDay, onOpenGlobalStats }: {
   habit: DetailHabit | null; 
   checkins: Mark[]; 
   freezes: Mark[]; 
+  progress?: Progress[]; 
   me: Person; 
   partner: Person | null; 
   onClose: () => void;
@@ -31,15 +34,16 @@ export function HabitDetail({ habit, checkins, freezes, me, partner, onClose, on
 }) {
   return (
     <Modal open={habit !== null} onClose={onClose} title={habit?.title ?? ""} size="lg">
-      {habit && <Body key={habit.id} habit={habit} checkins={checkins} freezes={freezes} me={me} partner={partner} onToggleDay={onToggleDay} onOpenGlobalStats={onOpenGlobalStats} />}
+      {habit && <Body key={habit.id} habit={habit} checkins={checkins} freezes={freezes} progress={progress ?? []} me={me} partner={partner} onToggleDay={onToggleDay} onOpenGlobalStats={onOpenGlobalStats} />}
     </Modal>
   );
 }
 
-function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobalStats }: { 
+function Body({ habit, checkins, freezes, progress, me, partner, onToggleDay, onOpenGlobalStats }: { 
   habit: DetailHabit; 
   checkins: Mark[]; 
   freezes: Mark[]; 
+  progress: Progress[]; 
   me: Person; 
   partner: Person | null;
   onToggleDay?: (habitId: string, userId: string, dayIso: string) => Promise<void>;
@@ -74,12 +78,26 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
   const streak = computeStreak(schedule, done, frozen, today);
   const pairStreak = view === "pair" ? computePairStreak(schedule, meDone, pDone, meFrozen, pFrozen, today) : null;
   const current = pairStreak ?? streak.current;
-  const rate = completionRate(schedule, done, today, 30);
-  const weeks = weeklyCounts(done, today, 8);
-  const weekdays = weekdayCounts(done);
-  const maxWeek = Math.max(1, kind === "count" ? schedule.per_week ?? 1 : 7, ...weeks.map((w) => w.count));
-  const maxDay = Math.max(1, ...weekdays);
+  const start = startDay(habit.created_at, done);
+  const trend = periodTrend(schedule, done, today, 30, start);
+  const bars = weekBars(schedule, done, today, 12, start);
+  const wdStats = weekdayStats(schedule, done, today, 90, start);
+  const { best: bestDay, weakest: weakDay } = bestAndWeakest(wdStats);
+  const since = daysSinceLast(done, today);
+  const avgWeek = averagePerWeek(done, today, 8, start);
+  const goalPerWeek = kind === "count" ? schedule.per_week ?? 1 : kind === "days" ? (schedule.week_days ?? []).length : 7;
+  const medal = pairStreak !== null || streak.unit === "days" ? milestoneProgress(current) : null;
+  const numbers = habit.target_value && view !== "pair"
+    ? numberStats(progress.filter((r) => r.habit_id === habit.id && r.user_id === (view === "partner" ? partner?.id : me.id)), habit.target_value)
+    : null;
   const label = scheduleLabel(schedule);
+  const lastText = since === null ? tr("hd.lastNever") : since === 0 ? tr("hd.lastToday") : since === 1 ? tr("hd.lastYesterday") : tr("hd.lastAgo", { n: since });
+  const fmt = (n: number) => new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 1 }).format(n);
+  const insights: string[] = [];
+  if (bestDay !== null) insights.push(tr("hd.insightBest", { day: WEEKDAY_NAMES[bestDay], rate: wdStats[bestDay].rate ?? 0 }));
+  if (weakDay !== null) insights.push(tr("hd.insightWeak", { day: WEEKDAY_NAMES[weakDay], made: wdStats[weakDay].made, planned: wdStats[weakDay].planned }));
+  if (kind !== "count" && since !== null && since >= 3 && since <= 30) insights.push(tr("hd.insightGap", { n: since }));
+  if (insights.length === 0) insights.push(start !== null && wdStats.some((w) => w.rate !== null) ? tr("hd.insightSteady") : tr("hd.insightNone"));
 
   const getPastIso = (daysAgo: number) => {
     const d = new Date(`${today}T12:00:00`);
@@ -158,15 +176,54 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
         </div>
       )}
 
-      {/* Карточки метрик */}
-      <div className="hd-tiles grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
-        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">{tr("habit-detail.13")}</small><strong className="text-xl font-bold">{current}</strong><span className="text-xs text-ink-soft block">{tr("habit-detail.14", { v: pairStreak !== null || streak.unit === "days" ? dayWord(current) : weekWord(current) })}</span></div>
-        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">{tr("habit-detail.15")}</small><strong className="text-xl font-bold">{pairStreak !== null ? Math.max(current, computeStreak(schedule, done, frozen, today).best) : streak.best}</strong><span className="text-xs text-ink-soft block">{tr("habit-detail.16")}</span></div>
-        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">{tr("habit-detail.17")}</small><strong className="text-xl font-bold">{rate}%</strong><span className="text-xs text-ink-soft block">{tr("habit-detail.18")}</span></div>
-        <div className="p-3 rounded-xl bg-sand-50/60 border border-sand-200"><small className="text-[11px] text-ink-faint block">{tr("habit-detail.19")}</small><strong className="text-xl font-bold">{done.size}</strong><span className="text-xs text-ink-soft block">{tr("habit-detail.16")}</span></div>
+      {/* Главное: серия, как идут дела по сравнению с прошлым периодом, ритм и последняя отметка */}
+      <div className="hd-tiles my-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-sand-200 bg-sand-100/60 p-3">
+          <small className="block text-[11px] text-ink-faint">{tr("hd.streak")}</small>
+          <div className="flex items-baseline gap-1.5"><strong className="text-2xl font-bold">{current}</strong><span className="text-xs text-ink-soft">{pairStreak !== null || streak.unit === "days" ? dayWord(current) : weekWord(current)}</span></div>
+          <span className="block text-xs text-ink-faint">{tr("hd.streakRecord", { n: pairStreak !== null ? Math.max(current, computeStreak(schedule, done, frozen, today).best) : streak.best })}</span>
+          {medal && (
+            <span className="mt-1.5 block" title={tr("hd.toMedal", { next: medal.next, left: medal.left })}>
+              <span className="block h-1.5 overflow-hidden rounded-full bg-sand-200"><span className="block h-full rounded-full bg-accent-600" style={{ width: `${Math.max(6, medal.percent)}%` }} /></span>
+              <span className="mt-0.5 block text-[11px] text-ink-faint">{tr("hd.toMedal", { next: medal.next, left: medal.left })}</span>
+            </span>
+          )}
+        </div>
+        <div className="rounded-xl border border-sand-200 bg-sand-100/60 p-3">
+          <small className="block text-[11px] text-ink-faint">{tr("hd.rate30")}</small>
+          <strong className="text-2xl font-bold">{trend.current}%</strong>
+          <span className={cn("mt-0.5 block text-xs leading-snug", trend.delta === null ? "text-ink-faint" : trend.delta > 0 ? "text-success" : trend.delta < 0 ? "text-danger" : "text-ink-soft")}>
+            {trend.delta === null ? tr("hd.trendNew") : `${trend.delta > 0 ? "▲ " : trend.delta < 0 ? "▼ " : ""}${trend.delta === 0 ? tr("hd.trendSame") : tr(trend.delta > 0 ? "hd.trendUp" : "hd.trendDown", { n: Math.abs(trend.delta) })}`}
+          </span>
+        </div>
+        <div className="rounded-xl border border-sand-200 bg-sand-100/60 p-3">
+          <small className="block text-[11px] text-ink-faint">{tr("hd.perWeek")}</small>
+          <strong className="text-2xl font-bold">{fmt(avgWeek)}</strong>
+          <span className="block text-xs text-ink-faint">{tr("hd.perWeekOf", { n: goalPerWeek })}</span>
+        </div>
+        <div className="rounded-xl border border-sand-200 bg-sand-100/60 p-3">
+          <small className="block text-[11px] text-ink-faint">{tr("hd.last")}</small>
+          <strong className="text-lg font-bold leading-tight">{lastText}</strong>
+          <span className="block text-xs text-ink-faint">{tr("habit-detail.19")}: {done.size}</span>
+        </div>
       </div>
 
-      <p className="text-xs text-blue-600 mb-3">{tr("habit-detail.20")}</p>
+      <section className="mb-4 rounded-xl bg-accent-50/70 p-3.5" aria-label={tr("hd.insights")}>
+        <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-accent-700">{tr("hd.insights")}</h4>
+        <ul className="space-y-1 text-sm text-ink">{insights.map((line) => <li key={line}>{line}</li>)}</ul>
+      </section>
+
+      {numbers && numbers.activeDays > 0 && (
+        <section className="mb-4 rounded-xl border border-sand-200 p-3.5" aria-label={tr("hd.num.title")}>
+          <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">{tr("hd.num.title")}{habit.unit ? `, ${habit.unit}` : ""}</h4>
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <div><dt className="text-[11px] text-ink-faint">{tr("hd.num.total")}</dt><dd className="font-bold">{fmt(numbers.total)}</dd></div>
+            <div><dt className="text-[11px] text-ink-faint">{tr("hd.num.avg")}</dt><dd className="font-bold">{fmt(numbers.average)}</dd></div>
+            <div><dt className="text-[11px] text-ink-faint">{tr("hd.num.record")}</dt><dd className="font-bold">{numbers.record ? fmt(numbers.record.value) : "—"}{numbers.record && <span className="block text-[11px] font-normal text-ink-faint">{shortDate(numbers.record.day)}</span>}</dd></div>
+            <div><dt className="text-[11px] text-ink-faint">{tr("hd.num.hits")}</dt><dd className="font-bold">{tr("hd.num.hitsOf", { hit: numbers.hitDays, days: numbers.activeDays })}</dd></div>
+          </dl>
+        </section>
+      )}
 
       {/* УДОБНЫЙ КАЛЕНДАРЬ МЕСЯЦА С ЛИСТАНИЕМ */}
       <div className="p-4 rounded-2xl bg-paper border border-sand-200 space-y-3">
@@ -202,8 +259,8 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
                   "h-9 rounded-xl flex flex-col items-center justify-center text-xs font-semibold transition-all border relative",
                   isDone ? "bg-accent-600 text-white border-accent-600 shadow-xs" :
                   isFrozen ? "bg-blue-400 text-white border-blue-400" :
-                  "bg-sand-50/80 hover:bg-sand-100 text-ink border-sand-200",
-                  isToday && "ring-2 ring-accent-500 ring-offset-1"
+                  "bg-sand-100/80 hover:bg-sand-100 text-ink border-sand-200",
+                  isToday && "ring-2 ring-accent-600 ring-offset-1"
                 )}
               >
                 <span>{Number(iso.slice(8))}</span>
@@ -215,30 +272,34 @@ function Body({ habit, checkins, freezes, me, partner, onToggleDay, onOpenGlobal
         </div>
       </div>
 
-      <div className="hd-charts grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 pt-4 border-t border-sand-200">
+      <div className="hd-charts mt-5 grid grid-cols-1 gap-5 border-t border-sand-200 pt-4 sm:grid-cols-2">
         <div>
-          <h4 className="hd-title text-xs font-semibold mb-2 text-ink-soft">{tr("habit-detail.25")}</h4>
-          <div className="hd-bars flex items-end gap-1.5 h-20" aria-label={tr("habit-detail.26")}>
-            {weeks.map((w) => (
-              <div key={w.start} className="flex-1 flex flex-col items-center h-full justify-end" title={tr("habit-detail.27", { v: shortDate(w.start), count: w.count })}>
-                <span style={{ height: `${(w.count / maxWeek) * 100}%` }} className={cn("w-full rounded-t-xs bg-accent-500/80 transition-all", w.count === 0 && "h-0.5 bg-sand-300")} />
-                <em className="text-[10px] text-ink-faint mt-1">{w.count}</em>
+          <h4 className="hd-title mb-2 text-xs font-semibold text-ink-soft">{tr("hd.weeksTitle")}</h4>
+          <div className="relative flex h-24 items-end gap-1" role="img" aria-label={tr("hd.weeksTitle")}>
+            <span className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-sand-300" aria-hidden />
+            <span className="pointer-events-none absolute right-0 top-0 -translate-y-full text-[10px] text-ink-faint" aria-hidden>{tr("hd.plan")} {goalPerWeek}</span>
+            {bars.map((w) => (
+              <div key={w.start} className="flex h-full flex-1 flex-col items-center justify-end" title={tr("habit-detail.27", { v: shortDate(w.start), count: w.made })}>
+                <span style={{ height: w.lived ? `${Math.max(w.rate, w.made > 0 ? 6 : 0)}%` : "0%" }} className={cn("w-full rounded-t-xs transition-all", w.rate >= 100 ? "bg-accent-600" : "bg-accent-300", !w.lived && "hidden")} />
+                {w.lived && w.made === 0 && <span className="h-0.5 w-full bg-sand-300" />}
               </div>
             ))}
           </div>
-          <div className="hd-bars-labels flex justify-between mt-1 text-[10px] text-ink-faint">{weeks.map((w) => <span key={w.start}>{shortDate(w.start).split(" ")[0]}</span>)}</div>
+          <div className="mt-1 flex gap-1 text-[10px] text-ink-faint">{bars.map((w, i) => <span key={w.start} className="flex-1 text-center">{i % 2 === 0 || bars.length < 8 ? shortDate(w.start).split(" ")[0] : ""}</span>)}</div>
         </div>
         <div>
-          <h4 className="hd-title text-xs font-semibold mb-2 text-ink-soft">{tr("habit-detail.28")}</h4>
-          <div className="hd-bars flex items-end gap-1.5 h-20" aria-label={tr("habit-detail.29")}>
-            {weekdays.map((n, i) => (
-              <div key={WEEKDAY_SHORT[i]} className="flex-1 flex flex-col items-center h-full justify-end" title={`${WEEKDAY_SHORT[i]}: ${n}`}>
-                <span style={{ height: `${(n / maxDay) * 100}%` }} className={cn("w-full rounded-t-xs bg-accent-500/80 transition-all", n === 0 && "h-0.5 bg-sand-300")} />
-                <em className="text-[10px] text-ink-faint mt-1">{n}</em>
+          <h4 className="hd-title mb-2 text-xs font-semibold text-ink-soft">{tr("hd.weekdayTitle")}</h4>
+          <div className="flex h-24 items-end gap-1.5" role="img" aria-label={tr("hd.weekdayTitle")}>
+            {wdStats.map((w, i) => (
+              <div key={WEEKDAY_SHORT[i]} className="flex h-full flex-1 flex-col items-center justify-end" title={w.rate === null ? `${WEEKDAY_SHORT[i]}: ${tr("hd.noData")}` : `${WEEKDAY_SHORT[i]}: ${w.made}/${w.planned} (${w.rate}%)`}>
+                {w.rate === null
+                  ? <span className="h-0.5 w-full border-t border-dashed border-sand-300" />
+                  : <span style={{ height: `${Math.max(w.rate, 4)}%` }} className={cn("w-full rounded-t-xs transition-all", i === bestDay ? "bg-accent-600" : i === weakDay ? "bg-danger/70" : "bg-accent-300")} />}
+                <em className="mt-1 text-[10px] not-italic text-ink-faint">{w.rate === null ? "·" : `${w.rate}`}</em>
               </div>
             ))}
           </div>
-          <div className="hd-bars-labels flex justify-between mt-1 text-[10px] text-ink-faint">{WEEKDAY_SHORT.map((d) => <span key={d}>{d}</span>)}</div>
+          <div className="mt-1 flex gap-1.5 text-[10px] text-ink-faint">{WEEKDAY_SHORT.map((d) => <span key={d} className="flex-1 text-center">{d}</span>)}</div>
         </div>
       </div>
     </div>

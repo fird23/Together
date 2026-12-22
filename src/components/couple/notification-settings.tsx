@@ -1,14 +1,15 @@
 "use client";
 
+import { formatHour } from "@/lib/clock-prefs";
 import { useCallback, useState, type ReactNode } from "react";
-import { AlarmClock, Bell, BellOff, CalendarDays, CalendarHeart, CheckCheck, Flame, LifeBuoy, PiggyBank, Smile, type LucideIcon } from "lucide-react";
+import { AlarmClock, Bell, BellOff, CalendarDays, CalendarHeart, CalendarPlus, CheckCheck, EyeOff, Flame, Gift, HeartHandshake, Shapes, Images, LifeBuoy, ListChecks, Mailbox, MessagesSquare, PiggyBank, Smile, type LucideIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { statusCopy, usePush } from "@/components/notifications/use-push";
 import { useWorkspace } from "@/components/providers/workspace-provider";
-import { genericError } from "@/lib/errors";
-import { defaultPrefs, getPrefs, savePrefs } from "@/services/notifications";
+import { errorText } from "@/lib/errors";
+import { PREF_MIGRATION, defaultPrefs, getPrefs, savePrefs } from "@/services/notifications";
 import { featureOn } from "@/utils/features";
 import { getDefaultReminder, setDefaultReminder } from "@/utils/event-reminder";
 import type { NotificationPrefs } from "@/types";
@@ -16,16 +17,24 @@ import { useLoad } from "@/hooks/use-load";
 import { NotificationPause } from "@/components/couple/notification-pause";
 import { NotificationQuietHours } from "@/components/couple/notification-quiet-hours";
 import { tr } from "@/lib/i18n/tr";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 const hours = Array.from({ length: 17 }, (_, i) => i + 7); // 7:00–23:00
 const morningHours = Array.from({ length: 8 }, (_, i) => i + 5); // 5:00–12:00
-const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
+const hourLabel = (h: number) => formatHour(h);
 /** Напоминание «по умолчанию» для новых событий со временем, в минутах до начала. */
 const DEFAULT_REMINDER_CHOICES = [null, 0, 10, 30, 60] as const;
 
+/** Названия новых настроек для сообщения «не сохранилось» (до миграции 052 этих колонок нет). */
+const SHARED_TITLE: Record<string, MessageKey> = {
+  partner_talk: "notif.talk", partner_todos: "notif.todos", partner_gratitude: "notif.gratitude", partner_wishes: "notif.wishes",
+  partner_album: "notif.album", partner_calendar: "notif.calendar", partner_cards: "notif.cards", partner_boards: "notif.boards", hide_previews: "notif.hide",
+};
+
 const selectClass = "h-10 rounded-lg border border-sand-300 bg-paper px-2.5 text-sm text-ink";
 
-type ToggleKey = "habits" | "dates" | "events" | "event_reminders" | "partner_mood" | "partner_habits" | "support_replies" | "savings";
+type ToggleKey = "habits" | "dates" | "events" | "event_reminders" | "partner_mood" | "partner_habits" | "support_replies" | "savings"
+  | "partner_talk" | "partner_todos" | "partner_gratitude" | "partner_wishes" | "partner_album" | "partner_calendar" | "partner_cards" | "partner_boards" | "hide_previews";
 type Row = { key: ToggleKey; icon: LucideIcon; title: string; text: string; hidden?: boolean; extra?: ReactNode };
 
 /** Карточка-группа настроек: заголовок и строки с переключателями. */
@@ -48,7 +57,7 @@ export function NotificationSettings() {
 
   const loadPrefs = useCallback(async () => {
     if (!profile) return;
-    try { setPrefs(await getPrefs(profile.id)); } catch (e) { setPrefsError(e instanceof Error ? e.message : genericError()); }
+    try { setPrefs(await getPrefs(profile.id)); } catch (e) { setPrefsError(errorText(e)); }
   }, [profile]);
   useLoad(loadPrefs);
 
@@ -61,10 +70,33 @@ export function NotificationSettings() {
   // Пока уведомления включены, карточку состояния не показываем: она нужна, только когда их нет или они недоступны
   const showStatus = status !== "on" && status !== "loading";
 
+  /** Названия настроек для сообщения «не сохранилось» */
+  const prefTitle = (key: keyof NotificationPrefs) => {
+    if (key === "support_replies") return tr("notification-settings.11");
+    if (key === "morning_hour") return tr("notification-settings.20");
+    if (key === "savings") return tr("dashboard-view.31");
+    if (SHARED_TITLE[key]) return tr(SHARED_TITLE[key]);
+    if (key === "event_reminders") return tr("notif.eventReminders");
+    if (key === "paused_until") return tr("notification-pause.5");
+    return tr("notification-quiet-hours.1");
+  };
+
   const change = (patch: Partial<NotificationPrefs>) => {
+    const before = prefs;
     const next = { ...prefs, ...patch, timezone: defaultPrefs().timezone };
+    // Если не сохранилось, возвращаем переключатель назад: экран не должен показывать то, чего нет на сервере
+    const revert = (keys: string[]) => setPrefs((cur) => ({ ...cur, ...Object.fromEntries(keys.map((k) => [k, before[k as keyof NotificationPrefs]])) }) as NotificationPrefs);
     setPrefs(next);
-    void savePrefs(profile.id, next).catch((e) => setPrefsError(e instanceof Error ? e.message : genericError()));
+    setPrefsError("");
+    void savePrefs(profile.id, next)
+      .then(({ unsaved }) => {
+        if (!unsaved.length) return;
+        revert(unsaved.filter((k) => k in patch));
+        const names = unsaved.map(prefTitle).filter((v, i, all) => all.indexOf(v) === i).join(", ");
+        const migrations = [...new Set(unsaved.map((k) => PREF_MIGRATION[k]).filter(Boolean))].join(", ");
+        setPrefsError(tr("notifications.partial", { names, migrations }));
+      })
+      .catch((e) => { revert(Object.keys(patch)); setPrefsError(errorText(e)); });
   };
 
   const pickDefault = (value: string) => {
@@ -106,6 +138,19 @@ export function NotificationSettings() {
     { key: "partner_mood", icon: Smile, title: tr("notification-settings.6"), text: tr("notification-settings.7") },
     { key: "savings", icon: PiggyBank, title: tr("dashboard-view.31"), text: tr("notification-settings.8") },
     { key: "partner_habits", icon: CheckCheck, title: tr("notification-settings.9"), text: tr("notification-settings.10"), hidden: !habitsOn },
+  ];
+  const shared: Row[] = [
+    { key: "partner_talk", icon: MessagesSquare, title: tr("notif.talk"), text: tr("notif.talk.text"), hidden: !featureOn(couple, "talk") },
+    { key: "partner_todos", icon: ListChecks, title: tr("notif.todos"), text: tr("notif.todos.text"), hidden: !featureOn(couple, "todos") },
+    { key: "partner_gratitude", icon: HeartHandshake, title: tr("notif.gratitude"), text: tr("notif.gratitude.text"), hidden: !featureOn(couple, "gratitude") },
+    { key: "partner_wishes", icon: Gift, title: tr("notif.wishes"), text: tr("notif.wishes.text"), hidden: !featureOn(couple, "wishlist") && !featureOn(couple, "watchlist") },
+    { key: "partner_album", icon: Images, title: tr("notif.album"), text: tr("notif.album.text"), hidden: !featureOn(couple, "album") },
+    { key: "partner_calendar", icon: CalendarPlus, title: tr("notif.calendar"), text: tr("notif.calendar.text") },
+    { key: "partner_cards", icon: Mailbox, title: tr("notif.cards"), text: tr("notif.cards.text"), hidden: !featureOn(couple, "cards") },
+    { key: "partner_boards", icon: Shapes, title: tr("notif.boards"), text: tr("notif.boards.text"), hidden: !featureOn(couple, "activity") },
+  ];
+  const privacy: Row[] = [
+    { key: "hide_previews", icon: EyeOff, title: tr("notif.hide"), text: tr("notif.hide.text") },
   ];
   const other: Row[] = [
     { key: "support_replies", icon: LifeBuoy, title: tr("notification-settings.11"), text: tr("notification-settings.12") },
@@ -170,7 +215,11 @@ export function NotificationSettings() {
 
       <Group title={tr("notification-settings.21")}>{renderRows(partner)}</Group>
 
+      <Group title={tr("notif.group.shared")}>{renderRows(shared)}</Group>
+
       <Group title={tr("notification-settings.22")}>{renderRows(other)}</Group>
+
+      <Group title={tr("notif.group.privacy")}>{renderRows(privacy)}</Group>
 
       {subscribed && (
         <button type="button" onClick={() => void push.disable()} disabled={push.busy} className="text-sm text-ink-faint underline underline-offset-4 hover:text-ink disabled:opacity-50">

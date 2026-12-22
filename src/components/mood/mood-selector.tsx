@@ -15,6 +15,7 @@ import { useLoad } from "@/hooks/use-load";
 
 
 import { tr } from "@/lib/i18n/tr";
+import { lastDbFailure } from "@/lib/errors";
 const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -34,7 +35,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
   const load = useCallback(async () => {
     if (!couple || !profile) return;
     const list = await loadMoodsForDay(couple.id, today);
-    if (!list) { setError(tr("mood-selector.1")); return; }
+    if (!list) { setError(lastDbFailure(tr("mood-selector.1"))); return; }
     setRows(list);
     const mine = list.find((r) => r.user_id === profile.id);
     setSelected(mine?.mood ?? "");
@@ -48,7 +49,7 @@ export function MoodSelector({ compact = false }: { compact?: boolean }) {
     if (!couple || !profile || !selected) return;
     setSaving(true); setError("");
     const saved = await saveMood(couple.id, profile.id, today, selected, note.trim() || null);
-    if (!saved) setError(tr("mood-selector.2"));
+    if (!saved) setError(lastDbFailure(tr("mood-selector.2")));
     else await load();
     setSaving(false);
   };

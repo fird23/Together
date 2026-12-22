@@ -104,3 +104,27 @@ describe("автор пометки", () => {
     expect(eventAuthor("u3", me, partner)).toBeNull();
   });
 });
+
+describe("повтор «каждый день»", () => {
+  it("даёт событие на каждый день отрезка", () => {
+    const out = expandEvents([ev({ repeat: "daily", start_day: "2026-11-02", end_day: "2026-11-02" })], "2026-11-05", "2026-11-09");
+    expect(out.map((e) => e.start_day)).toEqual(["2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09"]);
+  });
+
+  it("не показывает события раньше начала серии", () => {
+    const out = expandEvents([ev({ repeat: "daily", start_day: "2026-11-07", end_day: "2026-11-07" })], "2026-11-01", "2026-11-09");
+    expect(out.map((e) => e.start_day)).toEqual(["2026-11-07", "2026-11-08", "2026-11-09"]);
+  });
+
+  it("работает и у серии, начатой очень давно, и у многодневных событий", () => {
+    const old = expandEvents([ev({ repeat: "daily", start_day: "2020-01-01", end_day: "2020-01-01" })], "2026-12-01", "2026-12-03");
+    expect(old.map((e) => e.start_day)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03"]);
+    const long = expandEvents([ev({ repeat: "daily", start_day: "2026-11-01", end_day: "2026-11-02" })], "2026-11-10", "2026-11-10");
+    expect(long.map((e) => `${e.start_day}→${e.end_day}`)).toEqual(["2026-11-09→2026-11-10", "2026-11-10→2026-11-11"]);
+  });
+
+  it("еженедельные повторы тоже считаются от ближайшего к отрезку", () => {
+    const out = expandEvents([ev({ repeat: "weekly", start_day: "2020-01-06", end_day: "2020-01-06" })], "2026-12-01", "2026-12-14");
+    expect(out.map((e) => e.start_day)).toEqual(["2026-12-07", "2026-12-14"]);
+  });
+});

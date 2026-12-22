@@ -2,7 +2,7 @@
 
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CalendarDays, CalendarPlus, ChevronRight, ClipboardPaste, Copy, CopyPlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, CheckSquare, ChevronRight, ClipboardPaste, Copy, CopyPlus, Pencil, Plus, Square, Trash2 } from "lucide-react";
 import { EVENT_COLORS, colorHex, minToTime } from "@/utils/calendar";
 import { pluralRu } from "@/utils/days";
 import { DAY_FORMS, evStyle, longDate, rangeLabel } from "@/utils/calendar-format";
@@ -43,6 +43,9 @@ type Props = {
   onDuplicate: (event: CalendarEvent) => void;
   onCopyTo: (event: CalendarEvent, target: CopyTarget) => void;
   onColor: (event: CalendarEvent, color: EventColor) => void;
+  /** Включает выбор нескольких событий или добавляет/снимает это событие. */
+  onPick: (event: CalendarEvent) => void;
+  isPicked: (event: CalendarEvent) => boolean;
 };
 
 /** Меню по правой кнопке мыши или долгому нажатию: на дне (месяц), на свободном месте недели и на событии. */
@@ -81,6 +84,7 @@ export function CalendarContextMenu(p: Props) {
         <>
           <p className="cal-menu-title"><i style={evStyle(colorHex(target.event.color))} />{target.event.title}</p>
           <button role="menuitem" onClick={() => p.onEdit(target.event)}><Pencil size={15} />{tr("calendar-context-menu.10")}</button>
+          <button role="menuitem" onClick={() => p.onPick(target.event)}>{p.isPicked(target.event) ? <Square size={15} /> : <CheckSquare size={15} />}{p.isPicked(target.event) ? tr("calendar.unpick") : tr("calendar.pick")}</button>
           <button role="menuitem" onClick={() => p.onCopy(target.event)}><Copy size={15} />{tr("calendar-context-menu.11")}</button>
           <button role="menuitem" onClick={() => p.onDuplicate(target.event)}><CopyPlus size={15} />{tr("calendar-context-menu.12")}</button>
           <p className="cal-menu-sub">{tr("calendar-context-menu.13")}</p>

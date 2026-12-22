@@ -6,24 +6,18 @@ import { useRouter } from "next/navigation";
 import {
   CalendarDays, Check, Eye, Heart, RotateCcw, SlidersHorizontal,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { CoupleHero } from "@/components/couple/couple-hero";
 import { CalendarPreview } from "@/components/couple/calendar-preview";
-import { WishlistView } from "@/components/wishlist/wishlist-view";
-import { SavingsView } from "@/components/savings/savings-view";
 import { HabitsView } from "@/components/habits/habits-view";
 import { MoodSelector } from "@/components/mood/mood-selector";
 import { InviteManager } from "@/components/couple/invite-manager";
 import { PartnersPair } from "@/components/couple/partners-pair";
 import { VennBackdrop } from "@/components/couple/venn-backdrop";
 import { DashboardSkeleton } from "@/components/couple/dashboard-skeleton";
-import { GratitudeCard } from "@/components/gratitude/gratitude-card";
 import { DashboardSection } from "@/components/couple/dashboard-section";
-import { TodosPreview } from "@/components/todos/todos-preview";
-import { TalkPreview } from "@/components/talk/talk-preview";
-import { AlbumPreview } from "@/components/album/album-preview";
-import { MemoriesCard } from "@/components/couple/memories-card";
-import { WeeklySummary } from "@/components/couple/weekly-summary";
 import { useDashboardLayout } from "@/hooks/use-dashboard-layout";
 import { moveBlock, reorderBlock, resetLayout, toggleCollapsed, toggleHidden, type BlockId } from "@/lib/layout-store";
 import { NotificationBanner } from "@/components/notifications/notification-banner";
@@ -36,6 +30,22 @@ import { daysTogether, formatDateRu, pluralRu } from "@/utils/days";
 
 
 import { tr } from "@/lib/i18n/tr";
+
+/**
+ * Блоки ниже первого экрана подгружаются отдельно, поэтому главная открывается быстрее:
+ * сначала приходит то, что видно сразу (карточка пары, календарь, настроение, привычки).
+ */
+const BlockLoading = () => <Skeleton className="h-36 w-full rounded-2xl" />;
+const lazy = <T extends React.ComponentType>(load: () => Promise<T>) => dynamic(load, { ssr: false, loading: BlockLoading });
+const WishlistPreview = lazy(() => import("@/components/wishlist/wishlist-preview").then((m) => m.WishlistPreview));
+const SavingsPreview = lazy(() => import("@/components/savings/savings-preview").then((m) => m.SavingsPreview));
+const TodosPreview = lazy(() => import("@/components/todos/todos-preview").then((m) => m.TodosPreview));
+const TalkPreview = lazy(() => import("@/components/talk/talk-preview").then((m) => m.TalkPreview));
+const AlbumPreview = lazy(() => import("@/components/album/album-preview").then((m) => m.AlbumPreview));
+const MemoriesCard = lazy(() => import("@/components/couple/memories-card").then((m) => m.MemoriesCard));
+const GratitudeCard = lazy(() => import("@/components/gratitude/gratitude-card").then((m) => m.GratitudeCard));
+const WeeklySummary = dynamic(() => import("@/components/couple/weekly-summary").then((m) => m.WeeklySummary), { ssr: false, loading: BlockLoading });
+
 export function DashboardView() {
   const { couple, profile, partner, memberCount } = useWorkspace();
   const router = useRouter();
@@ -73,13 +83,13 @@ export function DashboardView() {
     calendar: { variant: "card", title: tr("calendar-preview.1"), className: "dash-core-calendar", node: <div className="dashboard-calendar-wrap"><CalendarPreview /></div> },
     mood: { eyebrow: tr("dashboard-view.7"), title: tr("dashboard-view.8"), className: "dashboard-mood-section", node: <MoodSelector compact /> },
     habits: { wide: true, eyebrow: tr("dashboard-view.9"), title: tr("dashboard-view.10"), hint: tr("dashboard-view.11"), className: "dashboard-habits-section", feature: "habits", node: <HabitsView compact /> },
-    wishlist: { wide: true, eyebrow: tr("dashboard-view.12"), title: tr("dashboard-view.13"), hint: tr("dashboard-view.14"), className: "dashboard-wishlist-section", feature: "wishlist", node: <WishlistView /> },
+    wishlist: { wide: true, eyebrow: tr("dashboard-view.12"), title: tr("dashboard-view.13"), hint: tr("dashboard-view.14"), className: "dashboard-wishlist-section", feature: "wishlist", node: <WishlistPreview /> },
     todos: { wide: true, eyebrow: tr("dashboard-view.15"), title: tr("dashboard-view.16"), hint: tr("dashboard-view.17"), className: "dashboard-todos-section", feature: "todos", node: <TodosPreview /> },
     talk: { wide: true, eyebrow: tr("dashboard-view.18"), title: tr("dashboard-view.19"), hint: tr("dashboard-view.20"), className: "dashboard-talk-section", feature: "talk", node: <TalkPreview /> },
     gratitude: { wide: true, eyebrow: tr("dashboard-view.21"), title: tr("dashboard-view.22"), hint: tr("dashboard-view.23"), className: "dashboard-gratitude-section", feature: "gratitude", node: <GratitudeCard /> },
     album: { wide: true, eyebrow: tr("dashboard-view.24"), title: tr("dashboard-view.25"), hint: tr("dashboard-view.26"), className: "dashboard-album-section", feature: "album", node: <AlbumPreview /> },
     memories: { wide: true, eyebrow: tr("dashboard-view.27"), title: tr("dashboard-view.28"), hint: tr("dashboard-view.29"), className: "dashboard-memories-section", feature: "memories", node: <MemoriesCard /> },
-    savings: { wide: true, eyebrow: tr("dashboard-view.30"), title: tr("dashboard-view.31"), hint: tr("dashboard-view.32"), className: "dashboard-savings-section", feature: "savings", node: <SavingsView /> },
+    savings: { wide: true, eyebrow: tr("dashboard-view.30"), title: tr("dashboard-view.31"), hint: tr("dashboard-view.32"), className: "dashboard-savings-section", feature: "savings", node: <SavingsPreview /> },
     weekly: { wide: true, eyebrow: tr("dashboard-view.33"), title: tr("dashboard-view.34"), hint: tr("dashboard-view.35"), className: "dashboard-weekly-section", feature: "weekly", node: <WeeklySummary editing={editing} /> },
   };
   // Блок доступен, если функция включена у пары (Настройки → Функции)
@@ -103,10 +113,16 @@ export function DashboardView() {
       <div className="dash-layout-bar">
         <p>{editing ? tr("dashboard-view.38") : tr("dashboard-view.39")}</p>
         <div>
-          {editing && <button type="button" onClick={resetLayout}><RotateCcw size={14} /> {tr("dashboard-view.40")}</button>}
-          <button type="button" className="primary" aria-label={editing ? tr("dashboard-view.41") : tr("dashboard-view.42")} title={editing ? tr("dashboard-view.41") : tr("dashboard-view.42")} onClick={() => setEditing((v) => !v)}>{editing ? <><Check size={14} /> <span className="dash-btn-text">{tr("dashboard-view.41")}</span></> : <><SlidersHorizontal size={14} /> <span className="dash-btn-text">{tr("dashboard-view.42")}</span></>}</button>
+          {!editing && <button type="button" className="primary" aria-label={tr("dashboard-view.42")} title={tr("dashboard-view.42")} onClick={() => setEditing(true)}><SlidersHorizontal size={14} /> <span className="dash-btn-text">{tr("dashboard-view.42")}</span></button>}
         </div>
       </div>
+      {/* Кнопки настройки всегда под рукой: панель закреплена внизу экрана, листать к началу страницы не нужно */}
+      {editing && (
+        <div className="dash-edit-dock kb-hide" role="toolbar" aria-label={tr("dashboard-view.38")}>
+          <button type="button" onClick={resetLayout}><RotateCcw size={15} /> {tr("dashboard-view.40")}</button>
+          <button type="button" className="primary" onClick={() => setEditing(false)}><Check size={15} /> {tr("dashboard-view.41")}</button>
+        </div>
+      )}
       {editing && <p className="dash-layout-note">{tr("dashboard-view.43")} <Link href="/settings#features">{tr("dashboard-view.44")}</Link>.</p>}
       {editing && hiddenBlocks.length > 0 && (
         <div className="dash-hidden-panel">
@@ -116,7 +132,7 @@ export function DashboardView() {
       )}
       {!editing && visible.length === 0 && <p className="dash-layout-note">{tr("dashboard-view.46")}</p>}
 
-      <div className="dash-grid">
+      <div className={editing ? "dash-grid pb-16" : "dash-grid"}>
         {visible.map((id, index) => {
           const block = blocks[id];
           const collapsed = layout.collapsed.includes(id);

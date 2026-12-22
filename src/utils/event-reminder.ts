@@ -18,7 +18,7 @@ export type ReminderChoice =
 export type ReminderTarget = { start: string; startTime?: string | null; allDay: boolean };
 
 /** Быстрые варианты «за сколько напомнить» для события со временем, в минутах. */
-export const BEFORE_PRESETS = [15, 30, 60, 1440] as const;
+export const BEFORE_PRESETS = [0, 5, 10, 15, 30, 60, 120, 1440] as const;
 /** Быстрые варианты для события на весь день: за сколько дней. */
 export const DAY_PRESETS = [0, 1, 2, 7] as const;
 export const DEFAULT_DAY_TIME = "09:00";

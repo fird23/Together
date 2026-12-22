@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useHeroPhotoUrl } from "@/hooks/use-hero-photo";
-import { genericError } from "@/lib/errors";
-import { HERO_PHOTO_ACCEPT, prepareHeroPhoto } from "@/lib/hero-photo";
+import { errorText, genericError } from "@/lib/errors";
+import { HERO_PHOTO_ACCEPT, heroOutputSize, validateHeroPhotoFile } from "@/lib/hero-photo";
+import { ImageEditor } from "@/components/ui/image-editor";
 import { compressImage } from "@/lib/image";
 import { addHeroPhoto, deleteHeroPhoto, heroBlurPx, heroPhotoUrls, listHeroPhotos, selectHeroPhoto, setHeroBlurAmount, setHeroEnabled, type HeroPhoto } from "@/services/hero-photo";
 import { cn } from "@/utils/cn";
@@ -17,6 +18,8 @@ import { PlainImage } from "@/components/ui/plain-image";
 
 import { tr } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
+import { LoadingState } from "@/components/ui/spinner";
+import { useConfirm } from "@/hooks/use-confirm";
 /** Пять уровней размытия вместо ползунка на 25 делений. */
 const BLUR_LEVELS = lazyI18n(() => ([{ px: 0, label: tr("hero-photo-settings.1") }, { px: 6, label: tr("hero-photo-settings.2") }, { px: 12, label: tr("hero-photo-settings.3") }, { px: 18, label: tr("hero-photo-settings.4") }, { px: 24, label: tr("hero-photo-settings.5") }]));
 const levelOf = (px: number) => BLUR_LEVELS.reduce((best, l, i) => (Math.abs(l.px - px) < Math.abs(BLUR_LEVELS[best].px - px) ? i : best), 0);
@@ -24,6 +27,7 @@ const levelOf = (px: number) => BLUR_LEVELS.reduce((best, l, i) => (Math.abs(l.p
 /** Фото на карточке «Мы вместе уже»: библиотека ваших и партнёра фото, выбор из прежних, отключение без удаления и размытие. */
 export function HeroPhotoSettings() {
   const { couple, profile, partner, refresh } = useWorkspace();
+  const { confirm, confirmDialog } = useConfirm();
   const enabled = couple?.hero_photo_enabled !== false;
   const currentPath = couple?.hero_photo_path ?? null;
   const url = useHeroPhotoUrl(currentPath);
@@ -32,7 +36,8 @@ export function HeroPhotoSettings() {
   const [error, setError] = useState("");
   const [draftBlur, setDraftBlur] = useState<number | null>(null);
   const [library, setLibrary] = useState<HeroPhoto[] | null>(null);
-  const [libraryMissing, setLibraryMissing] = useState(false);
+  const [source, setSource] = useState<File | null>(null);
+  const [libraryProblem, setLibraryProblem] = useState("");
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const timer = useRef<number | null>(null);
   const coupleId = couple?.id;
@@ -41,9 +46,9 @@ export function HeroPhotoSettings() {
     if (!coupleId) return;
     try {
       const list = await listHeroPhotos(coupleId);
-      setLibrary(list); setLibraryMissing(false);
+      setLibrary(list); setLibraryProblem("");
       setThumbs(await heroPhotoUrls(list.map((p) => p.thumb_path ?? p.path)));
-    } catch { setLibrary([]); setLibraryMissing(true); }
+    } catch (e) { setLibrary([]); setLibraryProblem(errorText(e)); }
   }, [coupleId]);
   useLoad(loadLibrary);
 
@@ -58,11 +63,16 @@ export function HeroPhotoSettings() {
     setBusy(false);
   }
 
-  async function upload(file: File) {
-    const main = await prepareHeroPhoto(file);
+  // Выбранный файл сначала открывается в редакторе: положение, масштаб и поворот выбираете вы сами
+  const aspects = [{ id: "standard", label: tr("editor.standard"), ratio: 4 / 3 }, { id: "wide", label: tr("editor.wide"), ratio: 16 / 9 }, { id: "square", label: tr("editor.square"), ratio: 1 }];
+
+  async function saveCropped(main: Blob) {
     let thumb: Blob | null = null;
-    try { thumb = await compressImage(file, { maxSide: 360, maxBytes: 60 * 1024 }); } catch { /* миниатюра необязательна */ }
+    try { thumb = await compressImage(new File([main], "photo.jpg", { type: "image/jpeg" }), { maxSide: 360, maxBytes: 60 * 1024 }); } catch { /* миниатюра необязательна */ }
     await addHeroPhoto(couple!.id, profile!.id, main, thumb);
+    await refresh();
+    await loadLibrary();
+    setSource(null);
   }
 
   return (
@@ -76,7 +86,8 @@ export function HeroPhotoSettings() {
           <input ref={input} type="file" accept={HERO_PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-label={tr("hero-photo-settings.10")} onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file) void run(() => upload(file));
+            if (!file) return;
+            try { validateHeroPhotoFile(file); setError(""); setSource(file); } catch (err) { setError(err instanceof Error ? err.message : genericError()); }
           }} />
           <div>
             <Button variant="secondary" size="sm" onClick={() => input.current?.click()} loading={busy}><ImagePlus className="size-4" aria-hidden /> {tr("hero-photo-settings.11")}</Button>
@@ -93,10 +104,10 @@ export function HeroPhotoSettings() {
 
       <div className="mt-5">
         <p className="text-sm font-medium">{tr("hero-photo-settings.16", { v: library && library.length > 0 ? ` (${library.length})` : "" })}</p>
-        {libraryMissing ? (
-          <p className="mt-1 text-sm text-ink-soft">{tr("hero-photo-settings.17")}</p>
+        {libraryProblem ? (
+          <p className="mt-1 text-sm text-ink-soft">{libraryProblem}</p>
         ) : library === null ? (
-          <p className="mt-1 text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+          <LoadingState />
         ) : library.length === 0 ? (
           <p className="mt-1 text-sm text-ink-soft">{tr("hero-photo-settings.19")}</p>
         ) : (
@@ -121,7 +132,7 @@ export function HeroPhotoSettings() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { if (window.confirm(current ? tr("hero-photo-settings.24") : tr("hero-photo-settings.25"))) void run(() => deleteHeroPhoto(couple.id, photo, current)); }}
+                    onClick={async () => { if (await confirm({ title: current ? tr("hero-photo-settings.24") : tr("hero-photo-settings.25") })) void run(() => deleteHeroPhoto(couple.id, photo, current)); }}
                     disabled={busy}
                     aria-label={tr("hero-photo-settings.26")}
                     className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/55 text-white opacity-100 transition hover:bg-danger sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
@@ -143,6 +154,9 @@ export function HeroPhotoSettings() {
         <div className="hero-blur-scale" aria-hidden="true"><span>{tr("hero-photo-settings.30")}</span><span>{tr("hero-photo-settings.31")}</span></div>
       </div>
       {error && <Alert tone="error" className="mt-3">{error}</Alert>}
+
+      <ImageEditor file={source} title={tr("editor.title.hero")} shape="rect" aspects={aspects} outputFor={heroOutputSize} onCancel={() => setSource(null)} onSave={saveCropped} />
+      {confirmDialog}
     </div>
   );
 }

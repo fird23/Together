@@ -27,13 +27,17 @@ async function all<T>(table: string, filter: { column: string; value: string } |
 export async function loadExportData(coupleId: string, me: ExportPerson, partner: ExportPerson | null, coupleStart: string | null): Promise<ExportData> {
   const habits = await all<ExportData["habits"][number]>("habits", { column: "couple_id", value: coupleId }, ["created_at", "id"]);
   const habitIds = habits.map((h) => h.id);
-  const [checkins, progress, moods, todos, gratitude, wishes, events, threads, replies, album, goals, contributions] = await Promise.all([
+  const [checkins, progress, moods, todos, gratitude, wishes, watchlist, postcards, boards, boardItems, events, threads, replies, album, goals, contributions] = await Promise.all([
     habitIds.length ? all<ExportData["checkins"][number]>("habit_checkins", { column: "habit_id", values: habitIds }, ["day", "habit_id", "user_id"]) : [],
     habitIds.length ? all<ExportData["progress"][number]>("habit_progress", { column: "habit_id", values: habitIds }, ["day", "habit_id", "user_id"]) : [],
     all<ExportData["moods"][number]>("mood_entries", { column: "couple_id", value: coupleId }, ["day", "user_id"]),
     all<ExportData["todos"][number]>("todos", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
     all<ExportData["gratitude"][number]>("gratitude_notes", { column: "couple_id", value: coupleId }, ["day", "user_id"]),
     all<ExportData["wishes"][number]>("wishlist_items", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
+    all<NonNullable<ExportData["watchlist"]>[number]>("watchlist_items", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
+    all<NonNullable<ExportData["postcards"]>[number]>("postcards", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
+    all<NonNullable<ExportData["boards"]>[number]>("boards", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
+    all<NonNullable<ExportData["boardItems"]>[number]>("board_items", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
     all<ExportData["events"][number]>("calendar_events", { column: "couple_id", value: coupleId }, ["start_day", "id"]),
     all<ExportData["threads"][number]>("talk_threads", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
     all<ExportData["replies"][number]>("talk_replies", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
@@ -41,7 +45,7 @@ export async function loadExportData(coupleId: string, me: ExportPerson, partner
     all<ExportData["goals"][number]>("savings_goals", { column: "couple_id", value: coupleId }, ["created_at", "id"]),
     all<ExportData["contributions"][number]>("savings_contributions", { column: "couple_id", value: coupleId }, ["day", "id"]),
   ]);
-  return { me, partner, coupleStart, habits, checkins, progress: progress.map((p) => ({ ...p, value: Number(p.value) })), moods, todos, gratitude, wishes, events, threads, replies, album, goals: goals.map((g) => ({ ...g, price: Number(g.price) })), contributions: contributions.map((c) => ({ ...c, amount: Number(c.amount) })) };
+  return { me, partner, coupleStart, habits, checkins, progress: progress.map((p) => ({ ...p, value: Number(p.value) })), moods, todos, gratitude, wishes, watchlist, postcards, boards, boardItems, events, threads, replies, album, goals: goals.map((g) => ({ ...g, price: Number(g.price) })), contributions: contributions.map((c) => ({ ...c, amount: Number(c.amount) })) };
 }
 
 export type MediaItem = { bucket: string; path: string; name: string };
@@ -62,6 +66,7 @@ export function planMedia(data: ExportData, heroPaths: string[]): MediaItem[] {
   for (const t of data.threads) add(TALK, t.media_path, tr("dashboard-view.19"), t.created_at);
   for (const r of data.replies) add(TALK, r.media_path, tr("dashboard-view.19"), r.created_at);
   for (const w of data.wishes) add(TALK, w.media_path, tr("export.3"), w.created_at);
+  for (const w of data.watchlist ?? []) add(TALK, w.media_path, tr("export.watch.folder"), w.created_at);
   for (const path of heroPaths) add(HERO, path, tr("export.4"), null);
   return items;
 }

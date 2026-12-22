@@ -1,21 +1,16 @@
-/** Расчёты копилки (рубли). Чистая логика без доступа к базе. */
+/** Расчёты копилки. Чистая логика без доступа к базе. */
 import { addDays } from "@/utils/days";
+import { formatMoney } from "@/utils/money";
 
-const rubWhole = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", minimumFractionDigits: 0, maximumFractionDigits: 0 });
-const rubCents = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** «11 500 ₽», «11 499,90 ₽». Пробел между разрядами неразрывный. */
-export function formatRub(amount: number): string {
-  const value = Number.isFinite(amount) ? Math.round(amount * 100) / 100 : 0;
-  return Number.isInteger(value) ? rubWhole.format(value) : rubCents.format(value);
-}
+export { formatMoney };
 
 /**
  * Разбирает сумму, которую человек ввёл руками: «11 500», «11500,50», «11 500 ₽», «11.500,5».
- * Возвращает рубли с точностью до копеек или null, если это не сумма.
+ * Возвращает сумму с точностью до сотых или null, если это не сумма.
  */
-export function parseRub(input: string): number | null {
-  const cleaned = input.replace(/[\s\u00A0\u202F₽рРrR.]*$/u, "").replace(/[\s\u00A0\u202F]/g, "");
+export function parseMoney(input: string): number | null {
+  // Знак или код валюты и точка в конце не мешают: «11 500 ₽», «$ 11,500», «11 500 руб.», «500 EUR»
+  const cleaned = input.replace(/^[\s\u00A0\u202F]*(?:[₽$€£₴₸₾₺₪֏¥]|zł|Br|[A-Za-z]{3})?/u, "").replace(/[\s\u00A0\u202F]*(?:[₽$€£₴₸₾₺₪֏¥]|zł|Br|[A-Za-z]{3}|руб(?:\.|лей|ля|ль)?|р)?[\s\u00A0\u202F.]*$/iu, "").replace(/[\s\u00A0\u202F]/g, "");
   if (!cleaned || /[^\d.,]/.test(cleaned)) return null;
   // Запятая — десятичный разделитель. Точка — разделитель разрядов, если после неё ровно три цифры, иначе десятичный.
   let text = cleaned;

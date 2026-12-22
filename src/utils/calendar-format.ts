@@ -11,8 +11,14 @@ export const evStyle = (hex: string) => ({ "--ev": hex }) as CSSProperties;
 
 export const longDate = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 export const shortDate = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(".", "");
+/** Сколько дней прошло от начала недели до этого дня (0 для первого дня недели). */
+export const weekdayIndex = (iso: string, sundayFirst = false) => (new Date(`${iso}T12:00:00`).getDay() + (sundayFirst ? 0 : 6)) % 7;
+/** Первый день недели (понедельник или воскресенье), в которую попадает день. */
+export const weekStartOf = (iso: string, sundayFirst = false) => addDays(iso, -weekdayIndex(iso, sundayFirst));
 /** Понедельник недели, в которую попадает день. */
-export const mondayOf = (iso: string) => addDays(iso, -((new Date(`${iso}T12:00:00`).getDay() + 6) % 7));
+export const mondayOf = (iso: string) => weekStartOf(iso, false);
+/** Подписи дней недели с нужного дня: «пн … вс» или «вс пн … сб». */
+export const weekdayLabels = (sundayFirst = false): string[] => Array.from({ length: 7 }, (_, i) => WEEKDAYS[(i + (sundayFirst ? 6 : 0)) % 7]);
 export const rangeLabel = (a: string, b: string) => (a === b ? shortDate(a) : `${shortDate(a)} — ${shortDate(b)}`);
 
 /** «Ноябрь 2026» */

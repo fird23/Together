@@ -1,4 +1,4 @@
-import { AppError } from "@/lib/errors";
+import { AppError, explainDb } from "@/lib/errors";
 import { db } from "@/lib/supabase";
 import { TogetherNative } from "@/lib/native";
 
@@ -17,7 +17,7 @@ export async function nativePushAvailable(): Promise<boolean> {
 
 async function saveToken(userId: string, token: string) {
   const { error } = await db().from("device_tokens").upsert({ user_id: userId, token, platform: "android" }, { onConflict: "token" });
-  if (error) throw new AppError(tr("native-push.1"));
+  if (error) throw explainDb(error, tr("native-push.1"));
 }
 
 /** Запрашивает разрешение, получает FCM-токен и сохраняет его для сервера. */

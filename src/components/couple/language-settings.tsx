@@ -3,10 +3,15 @@
 import { Languages } from "lucide-react";
 import { useI18n } from "@/hooks/use-i18n";
 import { LANGS } from "@/lib/i18n/store";
+import { Segmented } from "@/components/ui/segmented";
+import { useDevicePref } from "@/hooks/use-device-pref";
+import { timeFormatPref, weekStartPref } from "@/lib/clock-prefs";
 
 /** Выбор языка сайта. Запоминается на этом устройстве, у каждого из пары может быть свой. */
 export function LanguageSettings() {
   const { lang, setLang, t } = useI18n();
+  const [weekStart, setWeekStart] = useDevicePref(weekStartPref, "mon");
+  const [timeFormat, setTimeFormat] = useDevicePref(timeFormatPref, "24");
   return (
     <div className="space-y-5">
       <fieldset>
@@ -25,6 +30,13 @@ export function LanguageSettings() {
       </fieldset>
       <p className="text-sm text-ink-faint">{t("language.note")}</p>
       <p className="text-sm text-ink-soft">{t("language.partial")}</p>
+      <div className="space-y-5 border-t border-sand-200 pt-6">
+        <Segmented name="week-start" label={t("format.weekStart")} value={weekStart} onChange={setWeekStart}
+          options={[{ id: "mon", label: t("format.weekStart.mon") }, { id: "sun", label: t("format.weekStart.sun") }]} />
+        <Segmented name="time-format" label={t("format.time")} value={timeFormat} onChange={setTimeFormat}
+          options={[{ id: "24", label: t("format.time.24") }, { id: "12", label: t("format.time.12") }]} />
+        <p className="text-sm text-ink-faint">{t("format.note")}</p>
+      </div>
     </div>
   );
 }

@@ -5,17 +5,18 @@ import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useRealtime } from "@/hooks/use-realtime";
 import { clearInbox, listInbox, markRead, type InboxItem } from "@/services/inbox";
 import { useLoad } from "@/hooks/use-load";
+import { errorText } from "@/lib/errors";
 
 /** История уведомлений текущего пользователя. Обновляется сама, когда приходит новое. */
 export function useInbox() {
   const { profile } = useWorkspace();
   const [items, setItems] = useState<InboxItem[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
 
   const load = useCallback(async () => {
     if (!profile) return;
-    try { setItems(await listInbox()); setFailed(false); }
-    catch { setItems((prev) => prev ?? []); setFailed(true); }
+    try { setItems(await listInbox()); setFailed(""); }
+    catch (e) { setItems((prev) => prev ?? []); setFailed(errorText(e)); }
   }, [profile]);
 
   useLoad(load);

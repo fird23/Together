@@ -40,6 +40,7 @@ export type ReminderEvent = { start_day: string; start_time: string | null; repe
 
 /** День k-го повтора события (k = 0 — само событие). */
 export function occurrenceDay(ev: Pick<ReminderEvent, "start_day" | "repeat">, k: number): string {
+  if (ev.repeat === "daily") return addDays(ev.start_day, k);
   if (ev.repeat === "weekly") return addDays(ev.start_day, 7 * k);
   if (ev.repeat === "monthly") return addMonths(ev.start_day, k);
   if (ev.repeat === "yearly") return addMonths(ev.start_day, 12 * k);

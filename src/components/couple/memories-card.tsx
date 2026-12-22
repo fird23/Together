@@ -14,6 +14,7 @@ import { useLoad } from "@/hooks/use-load";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
+import { LoadingState } from "@/components/ui/spinner";
 type Memory = {
   date: string;
   label: string;
@@ -61,7 +62,7 @@ export function MemoriesCard() {
   return (
     <section className="dashboard-card memories-card">
       {items === null ? (
-        <p className="text-sm text-ink-soft">{tr("memories-card.8")}</p>
+        <LoadingState label={tr("memories-card.8")} />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center text-center text-sm text-ink-faint">
           <Illustration kind="gratitude" />

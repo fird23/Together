@@ -17,6 +17,17 @@ import { isVideo } from "@/lib/video";
 import type { AlbumPhoto } from "@/types";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+import { LoadingState } from "@/components/ui/spinner";
+/** В отдельном разделе у фото свой заголовок страницы, а во вкладке «Альбома» остаются только подпись и кнопка добавления. */
+function AlbumHeader({ embedded, description, actions }: { embedded: boolean; description: string; actions: React.ReactNode }) {
+  if (!embedded) return <PageHeader title={tr("dashboard-view.25")} description={description} actions={actions} />;
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-ink-soft">{description}</p>
+      {actions}
+    </div>
+  );
+}
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
 
 const monthLabel = (key: string) => {
@@ -24,7 +35,7 @@ const monthLabel = (key: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-export function AlbumView() {
+export function AlbumView({ embedded = false }: { embedded?: boolean } = {}) {
   const { couple, profile, partner } = useWorkspace();
   const { photos, thumbs, error, reload } = useAlbum();
   const { run, progress, error: uploadError } = useAlbumUpload(() => void reload());
@@ -68,8 +79,7 @@ export function AlbumView() {
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files); }}
     >
-      <PageHeader
-        title={tr("dashboard-view.25")}
+      <AlbumHeader embedded={embedded}
         description={list.length > 0 ? tr("album-view.3", { length: list.length }) : tr("album-view.4")}
         actions={
           <>
@@ -87,7 +97,7 @@ export function AlbumView() {
 
       <div className={cn("rounded-card transition", dragging && "bg-accent-50 ring-2 ring-dashed ring-accent-600")}>
         {photos === null ? (
-          <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+          <LoadingState />
         ) : list.length === 0 ? (
           <div className="rounded-card border border-dashed border-sand-300 bg-paper px-5 py-12">
             <EmptyState

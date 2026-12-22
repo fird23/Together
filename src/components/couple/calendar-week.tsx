@@ -5,6 +5,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/utils/cn";
 import { colorHex, layoutCascade, minToTime, timeToMin } from "@/utils/calendar";
 import type { EventAuthor } from "@/utils/calendar";
+import { formatClock, formatHour } from "@/lib/clock-prefs";
 import { addDays } from "@/utils/days";
 import { cleanTodoTitle } from "@/utils/todo-title";
 import type { CalendarEvent, Todo } from "@/types";
@@ -15,6 +16,8 @@ const HOUR = 48; // пикселей на час
 const SNAP = 15; // шаг сетки, минут
 const DAY_MIN = 1440;
 const MIN_LAYOUT = 30; // для раскладки короткое событие занимает хотя бы столько
+/** Время для показа: в формате из настроек (24 часа или AM/PM). */
+const clockOf = (m: number) => formatClock(minToTime(m));
 const WEEKDAYS = lazyI18n(() => ([tr("calendar-preview.5"), tr("calendar-preview.6"), tr("calendar-preview.7"), tr("calendar-preview.8"), tr("calendar-preview.9"), tr("calendar-preview.10"), tr("calendar-preview.11")]));
 
 const px = (m: number) => (m / 60) * HOUR;
@@ -47,10 +50,12 @@ const AXIS = 46; // ширина колонки с часами
  */
 export function CalendarWeek({
   weekStart, today, events, todos, onCreate, onCreateAllDay, onEdit, onChangeTimes, onCopyTimes, onOpenTodos,
-  onSlotContext, onEventContext, onCopyEvent, onHoverCell, onHoverEvent, authorOf,
+  onSlotContext, onEventContext, onCopyEvent, onHoverCell, onHoverEvent, authorOf, picked,
 }: {
   weekStart: string;
   today: string;
+  /** Выбранные события (режим выбора нескольких). */
+  picked?: ReadonlySet<string>;
   events: CalendarEvent[];
   todos: Todo[];
   onCreate: (day: string, startMin: number, endMin: number) => void;
@@ -329,9 +334,9 @@ export function CalendarWeek({
         <div className="cw-top">
           <div className="cw-row">
             <div className="cw-axis-cell" />
-            {days.map((d, i) => (
+            {days.map((d) => (
               <div key={d} className={cn("cw-dayhead", d === today && "is-today")}>
-                <span>{WEEKDAYS[i]}</span>
+                <span>{WEEKDAYS[(new Date(`${d}T12:00:00`).getDay() + 6) % 7]}</span>
                 <b>{Number(d.slice(8))}</b>
               </div>
             ))}
@@ -345,7 +350,7 @@ export function CalendarWeek({
               return (
                 <div key={d} className="cw-allday-cell" onDoubleClick={() => onCreateAllDay(d)} title={tr("calendar-week.2")}>
                   {evs.slice(0, shown).map((ev) => (
-                    <div key={keyOf(ev)} role="button" tabIndex={0} className="cal-chip" style={evStyle(colorHex(ev.color))} title={ev.title}
+                    <div key={keyOf(ev)} role="button" tabIndex={0} className={cn("cal-chip", picked?.has(ev.id) && "is-picked")} style={evStyle(colorHex(ev.color))} title={ev.title}
                       onClick={() => onEdit(ev)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEdit(ev); } }}
                       onPointerEnter={() => onHoverEvent(ev)} onPointerLeave={() => onHoverEvent(null)}
                       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); onEventContext(e.clientX, e.clientY, ev); }}>
@@ -367,7 +372,7 @@ export function CalendarWeek({
 
         <div className="cw-body" style={{ height: px(DAY_MIN) }} onPointerLeave={() => onHoverCell(null, null)}>
           <div className="cw-axis" aria-hidden="true">
-            {Array.from({ length: 23 }, (_, i) => i + 1).map((h) => <span key={h} className="cw-hour" style={{ top: px(h * 60) }}>{String(h).padStart(2, "0")}:00</span>)}
+            {Array.from({ length: 23 }, (_, i) => i + 1).map((h) => <span key={h} className="cw-hour" style={{ top: px(h * 60) }}>{formatHour(h)}</span>)}
           </div>
           {days.map((day, idx) => {
             const preview = op?.kind === "create" && op.day === day ? { start: floorTo(Math.min(op.a, op.b)), end: Math.max(ceilTo(Math.max(op.a, op.b)), floorTo(Math.min(op.a, op.b)) + SNAP) } : null;
@@ -387,7 +392,7 @@ export function CalendarWeek({
                   onSlotContext(e.clientX, e.clientY, day, clamp(floorTo(minutesAt(e.currentTarget, e.clientY), 30), 0, DAY_MIN - 30));
                 }}
               >
-                {preview && <div className="cw-ghost" style={{ top: px(preview.start), height: px(preview.end - preview.start) }}><span>{minToTime(preview.start)}–{minToTime(preview.end)}</span></div>}
+                {preview && <div className="cw-ghost" style={{ top: px(preview.start), height: px(preview.end - preview.start) }}><span>{clockOf(preview.start)}–{clockOf(preview.end)}</span></div>}
                 {day === today && <div className="cw-now" style={{ top: px(nowMin) }} aria-hidden="true"><i /></div>}
               </div>
             );
@@ -410,8 +415,8 @@ export function CalendarWeek({
                   role="button"
                   tabIndex={ghost ? -1 : 0}
                   aria-hidden={ghost || undefined}
-                  aria-label={`${ev.title}, ${minToTime(start)}–${minToTime(end)}${author ? tr("calendar-week.4", { name: author.name }) : ""}`}
-                  className={cn("cw-block", short && "is-short", (dragging || lifted === k) && "is-dragging", lifted === k && "is-lifted", ghost && "is-copy", author && "has-by")}
+                  aria-label={`${ev.title}, ${clockOf(start)}–${clockOf(end)}${author ? tr("calendar-week.4", { name: author.name }) : ""}`}
+                  className={cn("cw-block", picked?.has(ev.id) && "is-picked", short && "is-short", (dragging || lifted === k) && "is-dragging", lifted === k && "is-lifted", ghost && "is-copy", author && "has-by")}
                   style={{
                     ...evStyle(colorHex(ev.color)), top: px(start), height: Math.max(px(end - start) - 2, 18),
                     "--day": dayIdx, "--lv": pos.level, "--lvs": pos.levels, "--frac": pos.slots > 1 ? pos.slot / (pos.slots - 1) : 0, "--wd": 1 + (pos.slots - 1) * 0.5, "--z": pos.level * 10 + pos.slot,
@@ -436,8 +441,8 @@ export function CalendarWeek({
                 >
                   {author && <i className={cn("cw-by", author.mine && "is-mine")} title={tr("calendar-month-grid.3", { name: author.name })} aria-hidden="true">{author.initial}</i>}
                   {short
-                    ? <span className="cw-line"><em>{minToTime(start)}</em> {ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</span>
-                    : <><b>{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</b><span>{minToTime(start)}–{minToTime(end)}</span>{roomy && author && <span className="cw-author">{author.name}</span>}</>}
+                    ? <span className="cw-line"><em>{clockOf(start)}</em> {ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</span>
+                    : <><b>{ev.repeat && ev.repeat !== "none" ? "↻ " : ""}{ev.title}</b><span>{clockOf(start)}–{clockOf(end)}</span>{roomy && author && <span className="cw-author">{author.name}</span>}</>}
                   <i className="cw-resize" aria-hidden="true" onPointerDown={(e) => onResizeDown(e, ev, day, start, end)} onPointerMove={onResizeMove} onPointerUp={onResizeUp} onPointerCancel={() => { dragRef.current = null; setOp(null); }} />
                 </div>
               );

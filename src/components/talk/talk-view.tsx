@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AddTrigger } from "@/components/ui/add-trigger";
+import { useOpenOnHash } from "@/hooks/use-open-on-hash";
 import type { ChangeEvent, FormEvent } from "react";
 import { CheckCircle2, CloudRain, HelpCircle, ImagePlus, Lightbulb, MessageCircle, Pencil, RotateCcw, Send, Trash2, X, type LucideIcon, ChevronDown, Image as ImageIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -23,6 +25,8 @@ import { markTalkAsViewed } from "@/lib/talk-read";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
+import { LoadingState } from "@/components/ui/spinner";
+import { useConfirm } from "@/hooks/use-confirm";
 const KINDS: { id: TalkKind; label: string; icon: LucideIcon; hint: string; quick: string[] }[] = lazyI18n(() => ([
   { id: "complain", label: tr("talk-preview.1"), icon: CloudRain, hint: tr("talk-view.1"), quick: [tr("talk-view.2"), tr("talk-view.3"), tr("talk-view.4")] },
   { id: "say", label: tr("talk-preview.2"), icon: MessageCircle, hint: tr("talk-view.5"), quick: [tr("talk-view.6"), tr("talk-view.7"), tr("talk-view.8")] },
@@ -37,6 +41,7 @@ const when = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "n
 
 export function TalkView() {
   const { couple, profile, partner } = useWorkspace();
+  const { confirm, confirmDialog } = useConfirm();
   const [data, setData] = useState<{ threads: TalkThread[]; replies: TalkReply[] } | null>(null);
   const markedInitialView = useRef(false);
   const [kind, setKind] = useState<TalkKind>("say");
@@ -44,6 +49,8 @@ export function TalkView() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [showResolved, setShowResolved] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Форма «что хочется сказать» свёрнута в одну строку и раскрывается по нажатию */
+  const [composing, setComposing] = useState(false);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<{ kind: "thread" | "reply"; id: string } | null>(null);
   const [editText, setEditText] = useState("");
@@ -57,8 +64,13 @@ export function TalkView() {
   const pickFor = useRef("new");
   const fileInput = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
-  const ready = Boolean(couple && profile);
-  useEffect(() => { if (ready && window.location.hash === "#new") bodyRef.current?.focus(); }, [ready]);
+  // /talk#new (кнопка «+» в нижней панели) открывает форму, а при открытии курсор встаёт в поле
+  useOpenOnHash("#new", useCallback(() => setComposing(true), []));
+  useEffect(() => {
+    if (!composing) return;
+    const id = requestAnimationFrame(() => bodyRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [composing]);
 
   const load = useCallback(async () => {
     if (!couple) return;
@@ -124,7 +136,7 @@ export function TalkView() {
       const path = attachment ? await uploadTalkImage(couple.id, attachment.blob) : null;
       try { await startThread(couple.id, profile.id, kind, body.trim() || PHOTO_TEXT, path); }
       catch (e) { if (path) await removeTalkImages([path]); throw e; }
-      setBody(""); setAttachment(null);
+      setBody(""); setAttachment(null); setComposing(false);
     });
     setBusy(false);
   }
@@ -238,7 +250,7 @@ export function TalkView() {
             <button type="button" onClick={() => void run(() => setResolved(t.id, !t.resolved))} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-ink">
               {t.resolved ? <><RotateCcw className="size-4" aria-hidden />{tr("talk-view.33")}</> : <><CheckCircle2 className="size-4" aria-hidden />{tr("talk-view.34")}</>}
             </button>
-            <button type="button" onClick={() => { if (window.confirm(tr("talk-view.35"))) void run(() => deleteThread(t.id, [t.media_path, ...repliesOf(t.id).map((r) => r.media_path)].filter((p): p is string => Boolean(p)))); }} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-danger"><Trash2 className="size-4" aria-hidden />{tr("avatar-picker.4")}</button>
+            <button type="button" onClick={async () => { if (await confirm({ title: tr("talk-view.35") })) void run(() => deleteThread(t.id, [t.media_path, ...repliesOf(t.id).map((r) => r.media_path)].filter((p): p is string => Boolean(p)))); }} className="inline-flex items-center gap-1.5 font-medium text-ink-soft hover:text-danger"><Trash2 className="size-4" aria-hidden />{tr("avatar-picker.4")}</button>
           </div>
         )}
           </div>
@@ -252,7 +264,13 @@ export function TalkView() {
       <input ref={fileInput} type="file" accept="image/*" className="sr-only" onChange={(e) => void onPick(e)} tabIndex={-1} aria-hidden="true" />
       <PageHeader title={tr("dashboard-view.19")} description={tr("talk-view.36")} />
 
-      <form onSubmit={submit} className="mb-8 rounded-card bg-paper p-4 shadow-soft ring-1 ring-sand-200 sm:p-5">
+      {!composing && <AddTrigger label={tr("talk-preview.8")} hint={current.hint} onClick={() => setComposing(true)} />}
+      {composing && (
+      <form onSubmit={submit} className="todo-add-panel mb-8 rounded-card bg-paper p-4 shadow-soft ring-1 ring-sand-200 sm:p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <p className="font-serif text-lg font-semibold tracking-tight">{tr("talk-view.37")}</p>
+          <button type="button" onClick={() => setComposing(false)} className="grid size-9 place-items-center rounded-full text-ink-faint hover:bg-sand-100 hover:text-ink" aria-label={tr("todo.new.close")} title={tr("todo.new.close")}><X className="size-5" aria-hidden /></button>
+        </div>
         <fieldset>
           <legend className="sr-only">{tr("talk-view.37")}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -276,10 +294,11 @@ export function TalkView() {
           <button disabled={(!body.trim() && !attachment) || busy} className="hb-submit mt-0! w-auto! px-6"><Send className="mr-1.5 inline size-4" aria-hidden />{tr("app-section.13")}</button>
         </div>
       </form>
+      )}
 
       {error && <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
-      {data === null ? <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p> : open.length === 0 && resolved.length === 0 ? (
+      {data === null ? <LoadingState /> : open.length === 0 && resolved.length === 0 ? (
         <div className="flex flex-col items-center rounded-card border border-dashed border-sand-300 px-5 py-10 text-center text-sm leading-relaxed text-ink-faint">
           <Illustration kind="talk" />
           <p className="mt-2 max-w-sm">{tr("talk-view.40")}</p>
@@ -295,6 +314,7 @@ export function TalkView() {
           )}
         </>
       )}
+      {confirmDialog}
     </div>
   );
 }

@@ -14,7 +14,7 @@ export function FullScreenLoader({ label = tr("gates.1") }: { label?: string }) 
   return (
     <div className="grid min-h-dvh place-items-center bg-milk px-6" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-5">
-        <Logo asText />
+        <div className="splash-logo"><Logo asText /></div>
         <div className="h-1 w-28 overflow-hidden rounded-full bg-sand-200">
           <div className="h-full w-full animate-shimmer bg-[linear-gradient(90deg,var(--c-sand-200),var(--c-accent-300),var(--c-sand-200))] bg-[length:200%_100%]" />
         </div>

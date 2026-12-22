@@ -1,4 +1,5 @@
 import { db } from "@/lib/supabase";
+import { reportDbFailure } from "@/lib/errors";
 
 export type WishRow = { id: string; owner_id: string; title: string; details: string | null; link: string | null; media_path: string | null; created_at: string };
 export type WishFields = { title: string; details: string | null; link: string | null; media_path: string | null };
@@ -10,13 +11,15 @@ export async function listWishes(coupleId: string): Promise<WishRow[] | null> {
     .select("id,owner_id,title,details,link,media_path,created_at")
     .eq("couple_id", coupleId)
     .order("created_at", { ascending: false });
-  return error ? null : ((data ?? []) as WishRow[]);
+  if (error) { reportDbFailure(error); return null; }
+  return (data ?? []) as WishRow[];
 }
 
 /** Id желаний, которые человек отметил у себя. null — запрос не удался. */
 export async function listMarkedIds(userId: string): Promise<string[] | null> {
   const { data, error } = await db().from("wishlist_private_marks").select("wishlist_item_id").eq("user_id", userId);
-  return error ? null : (data ?? []).map((r) => r.wishlist_item_id as string);
+  if (error) { reportDbFailure(error); return null; }
+  return (data ?? []).map((r) => r.wishlist_item_id as string);
 }
 
 /** Отметки партнёра на моих желаниях. Необязательные данные: при ошибке просто пусто. */

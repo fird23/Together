@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase";
-import { dbError, AppError } from "@/lib/errors";
+import { dbError, AppError, explainDb, reportDbFailure } from "@/lib/errors";
 import { fetchAllRows } from "@/lib/paged";
 
 import { tr } from "@/lib/i18n/tr";
@@ -31,7 +31,7 @@ const toGoal = (r: Record<string, unknown>): Goal => ({
 /** Цели пары, которые видит этот человек (политики базы скрывают чужие личные). null — копилка ещё не создана в базе. */
 export async function listGoals(coupleId: string): Promise<Goal[] | null> {
   const { data, error } = await db().from("savings_goals").select("*").eq("couple_id", coupleId).order("created_at", { ascending: false });
-  if (error) return null;
+  if (error) { reportDbFailure(error); return null; }
   return (data ?? []).map((r) => toGoal(r as Record<string, unknown>));
 }
 
@@ -44,7 +44,7 @@ export async function listContributions(goalIds: string[]): Promise<GoalContribu
 
 export async function createGoal(coupleId: string, ownerId: string, fields: GoalFields): Promise<Goal> {
   const { data, error } = await db().from("savings_goals").insert({ couple_id: coupleId, owner_id: ownerId, ...fields }).select("*").single();
-  if (error) throw new AppError(HINT());
+  if (error) throw explainDb(error, HINT());
   return toGoal(data as Record<string, unknown>);
 }
 

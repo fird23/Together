@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { CheckCheck, ChevronLeft, ChevronRight, Heart, ListChecks, RotateCcw, Target } from "lucide-react";
+import { CheckCheck, GripVertical, Heart, ListChecks, RotateCcw, Target } from "lucide-react";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { MoodIcon } from "@/components/mood/mood-icons";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useWeeklyLayout } from "@/hooks/use-weekly-layout";
-import { SIZES, isWeeklyDefault, moveTile, resetWeeklyLayout, setTileSize, type TileId, type TileSize } from "@/lib/weekly-layout-store";
+import { SIZES, dropTile, isWeeklyDefault, resetWeeklyLayout, setTileSize, type TileId, type TileSize } from "@/lib/weekly-layout-store";
 import { loadWeekData } from "@/services/insights";
 import { loadMoodsSince } from "@/services/moods";
 import { addDays, todayISO } from "@/utils/days";
@@ -15,6 +18,7 @@ import { useLoad } from "@/hooks/use-load";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
+import { LoadingState } from "@/components/ui/spinner";
 type Stats = {
   habitPct: { me: number; partner: number } | null;
   todos: { me: number; partner: number };
@@ -29,7 +33,22 @@ function Pair({ me, partnerValue, partnerName }: { me: number; partnerValue: num
   return <p className="ws-pair"><span><b>{me}</b> {tr("hero-photo-settings.6")}</span><span><b>{partnerValue}</b> {partnerName}</span></p>;
 }
 
-const SIZE_LABEL: Record<TileSize, string> = lazyI18n(() => ({ compact: tr("weekly-summary.1"), normal: tr("weekly-summary.2"), wide: tr("weekly-summary.3") }));
+const SIZE_LABEL: Record<TileSize, string> = lazyI18n(() => ({ compact: tr("weekly-summary.1"), normal: tr("weekly-summary.2") }));
+
+/** Плитка итога недели: в режиме настройки её можно перетащить за ручку (мышью, пальцем или с клавиатуры). */
+function SortableTile({ id, label, editing, className, children }: { id: TileId; label: string; editing: boolean; className: string; children: (grip: React.ReactNode) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: !editing });
+  const grip = editing ? (
+    <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} className="ws-grip" aria-label={tr("weekly.dragLabel", { label })}>
+      <GripVertical size={18} aria-hidden />
+    </button>
+  ) : null;
+  return (
+    <div ref={setNodeRef} className={cn(className, isDragging && "is-dragging")} style={{ transform: CSS.Transform.toString(transform ? { ...transform, scaleX: 1, scaleY: 1 } : null), transition, zIndex: isDragging ? 5 : undefined }}>
+      {children(grip)}
+    </div>
+  );
+}
 
 const weekday = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { weekday: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -38,6 +57,10 @@ export function WeeklySummary({ editing = false }: { editing?: boolean }) {
   const { couple, profile, partner } = useWorkspace();
   const layout = useWeeklyLayout();
   const [stats, setStats] = useState<Stats | null>(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const days = Array.from({ length: 7 }, (_, i) => addDays(todayISO(), i - 6));
 
   const load = useCallback(async () => {
@@ -75,7 +98,7 @@ export function WeeklySummary({ editing = false }: { editing?: boolean }) {
   useLoad(load);
 
   if (!couple || !profile) return null;
-  if (!stats) return <p className="text-sm text-ink-soft">{tr("weekly-summary.4")}</p>;
+  if (!stats) return <LoadingState label={tr("weekly-summary.4")} />;
   const partnerName = partner?.display_name ?? tr("couple-hero.7");
 
   const tiles: Partial<Record<TileId, { label: string; body: React.ReactNode }>> = {};
@@ -106,40 +129,46 @@ export function WeeklySummary({ editing = false }: { editing?: boolean }) {
     ),
   };
   const visible = layout.order.filter((id) => tiles[id]);
+  const onDragEnd = (e: DragEndEvent) => { if (e.over) dropTile(e.active.id as TileId, e.over.id as TileId, visible); };
 
   return (
     <div className="weekly-summary dashboard-card">
       <p className="ws-range">{tr("weekly-summary.7", { v: days[0].slice(8), v2: days[0].slice(5, 7), v3: days[6].slice(8), v4: days[6].slice(5, 7) })}</p>
       {editing && (
         <div className="ws-edit-bar">
-          <p>{tr("weekly-summary.8")}</p>
+          <p>{tr("weekly.hint")}</p>
           <button type="button" onClick={resetWeeklyLayout} disabled={isWeeklyDefault(layout)}><RotateCcw size={14} /> {tr("bottom-nav-settings.13")}</button>
         </div>
       )}
-      <div className="ws-grid">
-        {visible.map((id, index) => {
-          const size = layout.sizes[id];
-          const tile = tiles[id]!;
-          return (
-            <div key={id} className={cn("ws-tile", `ws-${size}`, id === "moods" && "ws-moods", editing && "is-editing")}>
-              {tile.body}
-              {editing && (
-                <div className="ws-tools" role="group" aria-label={tr("weekly-summary.9", { label: tile.label })}>
-                  <span className="ws-move">
-                    <button type="button" onClick={() => moveTile(id, -1, visible)} disabled={index === 0} aria-label={tr("weekly-summary.10", { label: tile.label })}><ChevronLeft size={16} /></button>
-                    <button type="button" onClick={() => moveTile(id, 1, visible)} disabled={index === visible.length - 1} aria-label={tr("weekly-summary.11", { label: tile.label })}><ChevronRight size={16} /></button>
-                  </span>
-                  <span className="ws-sizes" role="radiogroup" aria-label={tr("weekly-summary.12")}>
-                    {SIZES.map((sz) => (
-                      <button key={sz} type="button" role="radio" aria-checked={size === sz} className={size === sz ? "on" : ""} onClick={() => setTileSize(id, sz)}>{SIZE_LABEL[sz]}</button>
-                    ))}
-                  </span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={visible} strategy={rectSortingStrategy}>
+          <div className="ws-grid">
+            {visible.map((id) => {
+              const size = layout.sizes[id];
+              const tile = tiles[id]!;
+              return (
+                <SortableTile key={id} id={id} label={tile.label} editing={editing} className={cn("ws-tile", `ws-${size}`, id === "moods" && "ws-moods", editing && "is-editing")}>
+                  {(grip) => (
+                    <>
+                      {tile.body}
+                      {editing && (
+                        <div className="ws-tools" role="group" aria-label={tr("weekly-summary.9", { label: tile.label })}>
+                          {grip}
+                          <span className="ws-sizes" role="radiogroup" aria-label={tr("weekly-summary.12")}>
+                            {SIZES.map((sz) => (
+                              <button key={sz} type="button" role="radio" aria-checked={size === sz} className={size === sz ? "on" : ""} onClick={() => setTileSize(id, sz)}>{SIZE_LABEL[sz]}</button>
+                            ))}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </SortableTile>
+              );
+            })}
+          </div>
+        </SortableContext>
+      </DndContext>
     </div>
   );
 }

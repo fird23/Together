@@ -16,6 +16,7 @@ import type { EventColor, EventRepeat } from "@/types";
 import type { EventInput } from "@/services/calendar";
 
 import { tr } from "@/lib/i18n/tr";
+import { useConfirm } from "@/hooks/use-confirm";
 export type EventDraft = {
   id?: string; title: string; note: string; color: EventColor; start: string; end: string; repeat: EventRepeat;
   /** Пометка на весь день (по умолчанию) или событие со временем, которое видно блоком в недельном виде. */
@@ -64,6 +65,7 @@ function EventForm({
   onSave: (input: EventInput, id?: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const { confirm, confirmDialog } = useConfirm();
   const [title, setTitle] = useState(draft.title);
   const [note, setNote] = useState(draft.note);
   const [color, setColor] = useState<EventColor>(draft.color);
@@ -125,7 +127,7 @@ function EventForm({
   }
 
   async function remove() {
-    if (!draft.id || !window.confirm(tr("calendar-event-modal.9", { title: draft.title }))) return;
+    if (!draft.id || !(await confirm({ title: tr("calendar-event-modal.9", { title: draft.title }) }))) return;
     setPending(true); setError("");
     try {
       await onDelete(draft.id);
@@ -137,6 +139,7 @@ function EventForm({
   }
 
   return (
+    <>
     <form onSubmit={submit} noValidate className="space-y-4">
       <TextField label={tr("calendar-event-modal.10")} icon={Type} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder={tr("calendar-event-modal.11")} autoFocus disabled={pending} />
       <div>
@@ -203,5 +206,7 @@ function EventForm({
         </div>
       </div>
     </form>
+    {confirmDialog}
+    </>
   );
 }

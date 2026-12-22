@@ -10,6 +10,7 @@ import { isVideo } from "@/lib/video";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 
 import { tr } from "@/lib/i18n/tr";
+import { LoadingState } from "@/components/ui/spinner";
 const SHOWN = 6;
 
 /** Главная: последние фото альбома, быстрое добавление и просмотр на весь экран. */
@@ -40,7 +41,7 @@ export function AlbumPreview() {
       </div>
       {message && <p role="alert" className="mt-3 text-sm text-danger">{message}</p>}
       {photos === null ? (
-        <p className="mt-3 text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+        <LoadingState />
       ) : list.length === 0 ? (
         <div className="dash-preview-empty"><ImagePlus size={28} aria-hidden /><p>{tr("album-preview.5")}</p></div>
       ) : (

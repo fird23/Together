@@ -28,6 +28,15 @@ export class AvatarError extends Error {
   }
 }
 
+/** Проверяет выбранный файл (тип и размер) до открытия редактора. */
+export function validateAvatarFile(file: File) {
+  if (!ALLOWED_TYPES.includes(file.type)) throw new AvatarError(tr("avatar.1"));
+  if (file.size > MAX_INPUT_BYTES) throw new AvatarError(tr("avatar.2"));
+}
+
+/** Сторона готового аватара в пикселях. */
+export const AVATAR_OUTPUT_SIDE = OUTPUT_SIDE;
+
 /**
  * Готовит фото: учитывает поворот с телефона, обрезает по центру до квадрата,
  * уменьшает до 512×512 и сохраняет как JPEG. Итог обычно 30–100 КБ.

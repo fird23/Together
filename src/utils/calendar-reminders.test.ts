@@ -51,3 +51,11 @@ describe("напоминания календаря на сервере", () => 
     expect(whenLabel("2026-12-20", null, "2026-12-10")).toBe("20 декабря");
   });
 });
+
+describe("напоминания при повторе «каждый день»", () => {
+  const daily = { start_day: "2026-12-10", start_time: "09:00", repeat: "daily", reminder_offset_minutes: 15 };
+  it("переносит напоминание на следующий день", () => {
+    expect(iso(nextReminderAt(daily, Date.parse("2026-12-10T08:45:00Z"), "UTC"))).toBe("2026-12-11T08:45:00.000Z");
+    expect(reminderDay(daily, Date.parse("2026-12-12T08:45:00Z"), "UTC")).toBe("2026-12-12");
+  });
+});

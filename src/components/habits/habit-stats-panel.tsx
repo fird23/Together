@@ -5,13 +5,14 @@ import { Flame, Frown, Sparkles, Trophy } from "lucide-react";
 import { HabitIcon } from "@/utils/habit-icons";
 import { colorHex } from "@/utils/calendar";
 import { dayProgress, overallStreak, recentDays } from "@/utils/habit-overview";
-import { WEEKDAY_SHORT, completionRate, computePairStreak, computeStreak, weekStart } from "@/utils/habit-stats";
+import { WEEKDAY_SHORT, completionRate, computePairStreak, computeStreak, scheduleKind, weekStart } from "@/utils/habit-stats";
+import { bestAndWeakest, daysSinceLast, periodTrend, startDay, weekdayStats, type WeekdayStat } from "@/utils/habit-insights";
 import { addDays } from "@/utils/days";
 import type { EventColor } from "@/types";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
-type HabitRow = { id: string; title: string; scope: "shared" | "personal"; owner_id: string | null; icon?: string | null; color?: EventColor | null; week_days?: number[] | null; per_week?: number | null };
+type HabitRow = { id: string; title: string; created_at?: string; scope: "shared" | "personal"; owner_id: string | null; icon?: string | null; color?: EventColor | null; week_days?: number[] | null; per_week?: number | null };
 type Mark = { habit_id: string; user_id: string; day: string };
 type Who = "me" | "partner" | "both";
 type Range = 7 | 30 | 90;
@@ -62,13 +63,20 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
       streak = st.current; unit = st.unit;
     }
     const dots = recentDays(h, setOf(checkins, h.id, users[0]), setOf(freezes, h.id, users[0]), today, today, 14);
-    return { h, rate, streak, unit, dots };
+    // сравнение с предыдущим таким же периодом (если привычке хватает возраста) и «давно без отметки»
+    const trends = users.map((u) => { const done = setOf(checkins, h.id, u); return periodTrend(h, done, today, range, startDay(h.created_at, done)); });
+    const prevs = trends.map((t) => t.previous).filter((x): x is number => x !== null);
+    const since = Math.min(...users.map((u) => daysSinceLast(setOf(checkins, h.id, u), today) ?? 9999));
+    return { h, rate, streak, unit, dots, previous: prevs.length ? avg(prevs) : null, since };
   });
 
   const from = addDays(today, -(range - 1));
   const scoped = checkins.filter((c) => rows.some((r) => r.h.id === c.habit_id && r.users.includes(c.user_id)));
   const inRange = scoped.filter((c) => c.day >= from && c.day <= today);
   const total = avg(details.map((d) => d.rate));
+  const comparable = details.filter((d) => d.previous !== null);
+  const delta = comparable.length ? avg(comparable.map((d) => d.rate)) - avg(comparable.map((d) => d.previous as number)) : null;
+  const stale = [...details].filter((d) => scheduleKind(d.h) !== "count" && d.since >= 3 && d.since <= 30).sort((a, b) => b.since - a.since)[0];
   const activeDays = new Set(inRange.map((c) => c.day)).size;
   const bestNow = details.reduce((m, d) => Math.max(m, d.streak), 0);
 
@@ -100,9 +108,14 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
   const bars = starts.map((start) => ({ start, parts: userIds.map((u) => scoped.filter((c) => c.user_id === u && c.day >= start && c.day < addDays(start, 7)).length) }));
   const barMax = Math.max(1, ...bars.map((b) => b.parts.reduce((a, c) => a + c, 0)));
 
-  const weekdays = [0, 0, 0, 0, 0, 0, 0];
-  for (const c of scoped) weekdays[(new Date(`${c.day}T12:00:00`).getDay() + 6) % 7]++;
-  const bestDay = weekdays.some((n) => n > 0) ? weekdays.indexOf(Math.max(...weekdays)) : -1;
+  // Дни недели считаем долей выполненного от того, сколько раз привычку нужно было сделать (за 90 дней), а не сырым числом отметок
+  const agg: WeekdayStat[] = Array.from({ length: 7 }, () => ({ planned: 0, made: 0, rate: null }));
+  for (const { h, users } of rows) for (const u of users) {
+    const done = setOf(checkins, h.id, u);
+    weekdayStats(h, done, today, 90, startDay(h.created_at, done)).forEach((w, i) => { agg[i].planned += w.planned; agg[i].made += w.made; });
+  }
+  const weekdays = agg.map((w) => (w.planned >= 3 ? Math.round((w.made / w.planned) * 100) : null));
+  const bestDay = bestAndWeakest(agg.map((w, i) => ({ ...w, rate: weekdays[i] }))).best ?? -1;
 
   const best = [...details].filter((d) => d.rate > 0).sort((a, b) => b.rate - a.rate)[0];
   const weakest = details.length > 1 ? [...details].sort((a, b) => a.rate - b.rate)[0] : null;
@@ -137,6 +150,7 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
         <Ring value={total} />
         <div className="hx-summary-text">
           <h3>{tr("habit-stats-panel.12", { range })}</h3>
+          {delta !== null && <p className={`hx-trend ${delta > 0 ? "up" : delta < 0 ? "down" : ""}`}>{delta === 0 ? tr("hx.trendSame", { range }) : tr(delta > 0 ? "hx.trendUp" : "hx.trendDown", { n: Math.abs(delta), range })}</p>}
           <p>{total >= 80 ? tr("habit-stats-panel.13") : total >= 50 ? tr("habit-stats-panel.14") : total > 0 ? tr("habit-stats-panel.15") : tr("habit-stats-panel.16")}</p>
           <ul>
             <li><b>{inRange.length}</b><span>{tr("habit-stats-panel.17")}</span></li>
@@ -146,11 +160,12 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
         </div>
       </section>
 
-      {(best || weakest || bestDay >= 0) && (
+      {(best || weakest || bestDay >= 0 || stale) && (
         <div className="hx-insights">
           {best && <div className="good"><Trophy size={16} aria-hidden /><span>{tr("habit-stats-panel.20")}<b>{best.h.title}</b><small>{tr("habit-stats-panel.21", { rate: best.rate })}</small></span></div>}
           {weakest && weakest.rate < 70 && weakest.h.id !== best?.h.id && <div className="warn"><Frown size={16} aria-hidden /><span>{tr("habit-stats-panel.22")}<b>{weakest.h.title}</b><small>{tr("habit-stats-panel.21", { rate: weakest.rate })}</small></span></div>}
-          {bestDay >= 0 && <div className="info"><Sparkles size={16} aria-hidden /><span>{tr("habit-stats-panel.23")}<b>{WEEKDAY_NOM[bestDay]}</b><small>{tr("habit-stats-panel.24")}</small></span></div>}
+          {bestDay >= 0 && <div className="info"><Sparkles size={16} aria-hidden /><span>{tr("habit-stats-panel.23")}<b>{WEEKDAY_NOM[bestDay]}</b><small>{tr("hx.bestDayNote")}</small></span></div>}
+          {stale && <div className="warn"><Frown size={16} aria-hidden /><span>{tr("hx.stale")}<b>{stale.h.title}</b><small>{tr("hx.staleNote", { n: stale.since })}</small></span></div>}
         </div>
       )}
 
@@ -199,9 +214,9 @@ export function HabitStatsPanel({ habits, checkins, freezes, meId, partner, toda
           })}
         </div>
         {who === "both" && partner && <p className="hx-legend"><span className="me" /> {tr("hero-photo-settings.6")} <span className="pt" /> {partner.name}</p>}
-        {bestDay >= 0 && (
-          <div className="hx-wd" aria-label={tr("habit-detail.29")} title={tr("habit-detail.29")}>
-            {weekdays.map((n, i) => <div key={i} className={i === bestDay ? "best" : ""}><span style={{ height: `${Math.max(8, (n / Math.max(...weekdays)) * 100)}%` }} /><small>{WEEKDAY_SHORT[i]}</small></div>)}
+        {weekdays.some((n) => n !== null) && (
+          <div className="hx-wd" role="img" aria-label={tr("hx.weekdays")} title={tr("hx.weekdays")}>
+            {weekdays.map((n, i) => <div key={i} className={i === bestDay ? "best" : ""} title={n === null ? undefined : `${WEEKDAY_SHORT[i]}: ${n}%`}><span style={{ height: `${Math.max(8, n ?? 0)}%` }} /><small>{n === null ? "·" : n}<br />{WEEKDAY_SHORT[i]}</small></div>)}
           </div>
         )}
       </section>

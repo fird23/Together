@@ -7,6 +7,8 @@ import { useI18n } from "@/hooks/use-i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { usePatterns } from "@/hooks/use-patterns";
 import { useDecor } from "@/hooks/use-decor";
+import { useTextSize } from "@/hooks/use-text-size";
+import { TEXT_SIZES } from "@/lib/text-size-store";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
@@ -121,6 +123,7 @@ export function AppearanceSettings() {
   const { theme, mode, resolved, setTheme, setMode } = useTheme();
   const { on: patterns, setOn: setPatterns } = usePatterns();
   const { mode: decor, setMode: setDecor } = useDecor();
+  const { size: textSize, setSize: setTextSize } = useTextSize();
   const [preview, setPreview] = useState<Theme | null>(null);
   const { t } = useI18n();
 
@@ -182,6 +185,21 @@ export function AppearanceSettings() {
         </div>
         <Switch checked={patterns} onChange={setPatterns} label={t("appearance.patterns.label")} />
       </div>
+
+      <fieldset className="border-t border-sand-200 pt-6">
+        <legend className="mb-1 font-medium">{t("appearance.textSize")}</legend>
+        <p className="mb-3 text-sm text-ink-soft">{t("appearance.textSize.hint")}</p>
+        <div className="grid grid-cols-3 gap-1 rounded-control bg-sand-100 p-1">
+          {TEXT_SIZES.map((size) => (
+            <label key={size} className="relative cursor-pointer">
+              <input type="radio" name="text-size" value={size} checked={textSize === size} onChange={() => setTextSize(size)} className="peer sr-only" />
+              <span className="flex h-11 items-center justify-center rounded-[0.65rem] px-2 text-sm font-medium text-ink-soft transition-colors hover:text-ink peer-checked:bg-paper peer-checked:text-ink peer-checked:shadow-soft peer-focus-visible:outline-2 peer-focus-visible:outline-accent-600">
+                <span className="truncate">{t(`appearance.textSize.${size}` as MessageKey)}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <HeroPhotoSettings />
 

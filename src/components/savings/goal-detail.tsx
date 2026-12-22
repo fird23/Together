@@ -11,13 +11,14 @@ import { genericError } from "@/lib/errors";
 import { listPriceHistory, type PricePoint } from "@/services/price";
 import { colorHex } from "@/utils/calendar";
 import { todayISO } from "@/utils/days";
-import { formatRub, goalProgress, parseRub } from "@/utils/savings";
+import { formatMoney, goalProgress, parseMoney } from "@/utils/savings";
 import { goalHints } from "@/utils/savings-hints";
 import { hostOf } from "@/utils/link";
 import type { Goal, GoalContribution } from "@/services/savings";
 import type { EventColor } from "@/types";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+import { useConfirm } from "@/hooks/use-confirm";
 const QUICK = [500, 1000, 5000];
 const MAX_AMOUNT = 100_000_000;
 const dayLabel = (iso: string) => new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -57,6 +58,7 @@ function GoalDetail({ goal, contributions, meId, nameOf, ownerLabel, canEdit, ca
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
   const [refreshing, setRefreshing] = useState(false);
   const [history, setHistory] = useState<PricePoint[]>([]);
   const goalId = goal.id, currentPrice = goal.price;
@@ -76,7 +78,7 @@ function GoalDetail({ goal, contributions, meId, nameOf, ownerLabel, canEdit, ca
   async function add(event: FormEvent) {
     event.preventDefault();
     setError("");
-    const value = parseRub(amount);
+    const value = parseMoney(amount);
     if (value === null || value <= 0 || value > MAX_AMOUNT) return setError(tr("goal-detail.2"));
     setBusy(true);
     try {
@@ -100,11 +102,11 @@ function GoalDetail({ goal, contributions, meId, nameOf, ownerLabel, canEdit, ca
           {goal.scope === "shared" ? tr("goal-detail.3") : canEdit ? tr("goal-detail.4") : tr("goal-detail.5", { ownerLabel })}
           {goal.link && <> · <a href={goal.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent-700 underline-offset-2 hover:underline">{hostOf(goal.link)} <ExternalLink className="size-3" aria-hidden /></a></>}
         </p>
-        <p className="mt-2 text-2xl font-semibold">{formatRub(saved)} <span className="text-base font-normal text-ink-soft">{tr("goal-card.6", { v: formatRub(goal.price) })}</span></p>
+        <p className="mt-2 text-2xl font-semibold">{formatMoney(saved)} <span className="text-base font-normal text-ink-soft">{tr("goal-card.6", { v: formatMoney(goal.price) })}</span></p>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-sand-200" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100} aria-label={tr("goal-card.5", { percent: progress.percent })}>
           <div className="h-full rounded-full transition-[width]" style={{ width: `${progress.percent}%`, background: hex }} />
         </div>
-        <p className="mt-2 text-sm text-ink-soft">{progress.done ? tr("goal-detail.6") : tr("goal-detail.7", { percent: progress.percent, v: formatRub(progress.left) })}</p>
+        <p className="mt-2 text-sm text-ink-soft">{progress.done ? tr("goal-detail.6") : tr("goal-detail.7", { percent: progress.percent, v: formatMoney(progress.left) })}</p>
         {hints.filter((h) => !progress.done || h !== tr("goal-detail.6")).map((hint) => <p key={hint} className="mt-1 text-sm">{hint}</p>)}
       </div>
 
@@ -114,14 +116,14 @@ function GoalDetail({ goal, contributions, meId, nameOf, ownerLabel, canEdit, ca
           <p className="text-sm text-ink-soft">
             {goal.price_checked_at ? tr("goal-detail.10", { v: new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(goal.price_checked_at)) }) : tr("goal-detail.11")} {tr("goal-detail.9")}
           </p>
-          {goal.price_error && <p className="text-sm">{tr("goal-detail.12", { price_error: goal.price_error, v: formatRub(goal.price) })}</p>}
+          {goal.price_error && <p className="text-sm">{tr("goal-detail.12", { price_error: goal.price_error, v: formatMoney(goal.price) })}</p>}
           {goal.pending_price !== null && (
             <Alert tone="info">
-              {tr("goal-detail.13", { v: formatRub(goal.pending_price), v2: formatRub(goal.price) })}
+              {tr("goal-detail.13", { v: formatMoney(goal.pending_price), v2: formatMoney(goal.price) })}
               {canEdit && (
                 <span className="mt-2 flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => void run(() => onApplyPending(goal))}>{tr("goal-detail.14", { v: formatRub(goal.pending_price) })}</Button>
-                  <Button size="sm" variant="secondary" onClick={() => void run(() => onDismissPending(goal))}>{tr("goal-detail.15", { v: formatRub(goal.price) })}</Button>
+                  <Button size="sm" onClick={() => void run(() => onApplyPending(goal))}>{tr("goal-detail.14", { v: formatMoney(goal.pending_price) })}</Button>
+                  <Button size="sm" variant="secondary" onClick={() => void run(() => onDismissPending(goal))}>{tr("goal-detail.15", { v: formatMoney(goal.price) })}</Button>
                 </span>
               )}
             </Alert>
@@ -139,7 +141,7 @@ function GoalDetail({ goal, contributions, meId, nameOf, ownerLabel, canEdit, ca
           <ul className="space-y-1 text-sm">
             {history.map((h) => (
               <li key={`${h.seen_at}-${h.price}`} className="flex justify-between gap-3">
-                <span><b>{formatRub(h.price)}</b> <span className="text-ink-soft">· {h.source === "link" ? tr("goal-detail.18") : tr("goal-detail.19")}</span></span>
+                <span><b>{formatMoney(h.price)}</b> <span className="text-ink-soft">· {h.source === "link" ? tr("goal-detail.18") : tr("goal-detail.19")}</span></span>
                 <span className="text-ink-soft">{dayLabel(h.seen_at.slice(0, 10))}</span>
               </li>
             ))}
@@ -151,7 +153,7 @@ function GoalDetail({ goal, contributions, meId, nameOf, ownerLabel, canEdit, ca
         <form onSubmit={add} className="rounded-2xl bg-milk p-4">
           <p className="font-semibold">{tr("goal-detail.20")}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {QUICK.map((q) => <button key={q} type="button" onClick={() => setAmount(String(q))} className="h-9 rounded-full bg-paper px-3.5 text-sm ring-1 ring-sand-300 hover:bg-sand-100">+{formatRub(q)}</button>)}
+            {QUICK.map((q) => <button key={q} type="button" onClick={() => setAmount(String(q))} className="h-9 rounded-full bg-paper px-3.5 text-sm ring-1 ring-sand-300 hover:bg-sand-100">+{formatMoney(q)}</button>)}
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input aria-label={tr("goal-detail.21")} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder={tr("goal-detail.22")}
@@ -172,12 +174,12 @@ function GoalDetail({ goal, contributions, meId, nameOf, ownerLabel, canEdit, ca
             {contributions.map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm"><b>{formatRub(c.amount)}</b> <span className="text-ink-soft">· {c.user_id === meId ? tr("hero-photo-settings.6") : nameOf(c.user_id)} · {dayLabel(c.day)}</span></p>
+                  <p className="text-sm"><b>{formatMoney(c.amount)}</b> <span className="text-ink-soft">· {c.user_id === meId ? tr("hero-photo-settings.6") : nameOf(c.user_id)} · {dayLabel(c.day)}</span></p>
                   {c.note && <p className="truncate text-sm text-ink-soft">{c.note}</p>}
                 </div>
                 {c.user_id === meId && (
                   <button type="button" aria-label={tr("goal-detail.28")} className="grid size-9 place-items-center rounded-full text-ink-soft hover:bg-sand-100 hover:text-danger"
-                    onClick={() => { if (window.confirm(tr("goal-detail.29", { v: formatRub(c.amount) }))) void run(() => onRemoveContribution(c)); }}>
+                    onClick={async () => { if (await confirm({ title: tr("goal-detail.29", { v: formatMoney(c.amount) }) })) void run(() => onRemoveContribution(c)); }}>
                     <Trash2 className="size-4" aria-hidden />
                   </button>
                 )}
@@ -198,6 +200,7 @@ function GoalDetail({ goal, contributions, meId, nameOf, ownerLabel, canEdit, ca
         <Button variant="ghost" size="sm" onClick={onClose} className="ml-auto">{tr("about-app.20")}</Button>
       </div>
 
+      {confirmDialog}
       <ConfirmDialog open={confirmDelete} onClose={() => setConfirmDelete(false)} title={tr("goal-detail.32")} description={tr("goal-detail.33")} confirmLabel={tr("avatar-picker.4")}
         onConfirm={async () => { await onDelete(goal); onClose(); }} />
     </div>

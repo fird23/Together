@@ -4,7 +4,8 @@ import type { DragEvent, KeyboardEvent, MouseEvent as ReactMouseEvent, PointerEv
 import { cleanTodoTitle } from "@/utils/todo-title";
 import { colorHex, eventsOnDay } from "@/utils/calendar";
 import type { EventAuthor } from "@/utils/calendar";
-import { WEEKDAYS, evStyle, longDate, rangeLabel } from "@/utils/calendar-format";
+import { evStyle, longDate, rangeLabel, weekdayLabels } from "@/utils/calendar-format";
+import { isSundayFirst } from "@/lib/clock-prefs";
 import type { CalendarEvent, Todo } from "@/types";
 
 import { tr } from "@/lib/i18n/tr";
@@ -41,18 +42,20 @@ type Props = {
   onEdit: (event: CalendarEvent) => void;
   onOpenTodos: () => void;
   authorOf: (event: CalendarEvent) => EventAuthor | null;
+  /** Выбранные события (режим выбора нескольких). */
+  picked?: ReadonlySet<string>;
 };
 
 /** Сетка месяца: 42 дня с пометками, делами и точками. Вся логика выбора и перетаскивания остаётся на странице. */
 export function CalendarMonthGrid({
   year, month, monthName, slide, cells, events, todos, today, selStart, selEnd, dropDay,
   onSwipeStart, onSwipeEnd, onDayPointerDown, onDayPointerUp, onDayPointerMove, onDayEnter, onDayContext, onDayOpenNew, onDayKeyDown,
-  onDayDragOver, onDayDrop, cancelPress, onChipDragStart, onChipDragEnd, onChipContext, onChipHover, onEdit, onOpenTodos, authorOf,
+  onDayDragOver, onDayDrop, cancelPress, onChipDragStart, onChipDragEnd, onChipContext, onChipHover, onEdit, onOpenTodos, authorOf, picked,
 }: Props) {
   const todosOnDay = (iso: string) => todos.filter((t) => t.due_day === iso);
   return (
     <div key={`${year}-${month}`} className={`calendar-full-grid ${slide ? `cal-slide-${slide}` : ""}`} role="group" aria-label={monthName} onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
-      {WEEKDAYS.map((x) => <div className="calendar-full-weekday" key={x}>{x}</div>)}
+      {weekdayLabels(isSundayFirst()).map((x) => <div className="calendar-full-weekday" key={x}>{x}</div>)}
       {cells.map((iso) => {
         const dayEvents = eventsOnDay(events, iso);
         const dayTodos = todosOnDay(iso);
@@ -81,7 +84,7 @@ export function CalendarMonthGrid({
             <span className="cal-num">{Number(iso.slice(8))}</span>
             <span className="cal-chips">
               {dayEvents.slice(0, MAX_CHIPS).map((ev) => (
-                <div key={`${ev.id}:${ev.start_day}`} role="button" tabIndex={0} draggable className="cal-chip" style={evStyle(colorHex(ev.color))}
+                <div key={`${ev.id}:${ev.start_day}`} role="button" tabIndex={0} draggable className={picked?.has(ev.id) ? "cal-chip is-picked" : "cal-chip"} style={evStyle(colorHex(ev.color))}
                   title={`${ev.title}${ev.start_day !== ev.end_day ? ` (${rangeLabel(ev.start_day, ev.end_day)})` : ""}${ev.repeat && ev.repeat !== "none" ? tr("calendar-month-grid.2") : ""}${tr("calendar-month-grid.1")}`}
                   onDragStart={(e) => onChipDragStart(e, ev, iso)}
                   onDragEnd={onChipDragEnd}

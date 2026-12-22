@@ -12,6 +12,7 @@ import { SetupScreen } from "@/components/layout/setup-screen";
 import type { Couple, Profile } from "@/types";
 
 import { tr } from "@/lib/i18n/tr";
+import { setMoneyCurrency } from "@/utils/money";
 type Status = "loading" | "signed-out" | "ready" | "error";
 
 type WorkspaceData = {
@@ -22,6 +23,26 @@ type WorkspaceData = {
 };
 
 const EMPTY: WorkspaceData = { profile: null, couple: null, partner: null, memberCount: 0 };
+
+/**
+ * Последние известные данные хранятся на устройстве, чтобы при открытии приложение показывалось сразу,
+ * а свежие данные подтягивались в фоне. Хранится только то, что человек и так видит на экране; при выходе запись удаляется.
+ */
+const CACHE_KEY = "together:workspace:v1";
+type CachedWorkspace = { userId: string; data: WorkspaceData };
+function readCache(): CachedWorkspace | null {
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as CachedWorkspace) : null;
+    return parsed?.userId && parsed.data?.profile ? parsed : null;
+  } catch { return null; }
+}
+function writeCache(userId: string, data: WorkspaceData) {
+  try { window.localStorage.setItem(CACHE_KEY, JSON.stringify({ userId, data } satisfies CachedWorkspace)); } catch { /* без хранилища просто грузим как раньше */ }
+}
+function clearCache() {
+  try { window.localStorage.removeItem(CACHE_KEY); } catch { /* ignore */ }
+}
 
 export type Workspace = WorkspaceData & {
   status: Status;
@@ -72,8 +93,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           ? { ...row.partner, real_name: row.partner.display_name, ...(row.alias ? { display_name: row.alias } : {}) }
           : null;
         if (id !== requestId.current) return; // пришёл более свежий запрос
-        setData({ profile: row.profile, couple: row.couple, partner, memberCount: row.member_ids?.length ?? 0 });
+        const fresh = { profile: row.profile, couple: row.couple, partner, memberCount: row.member_ids?.length ?? 0 };
+        setData(fresh);
         setStatus("ready");
+        writeCache(userId, fresh);
         void touchLastSeen();
         return;
       }
@@ -114,13 +137,27 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (id !== requestId.current) return; // пришёл более свежий запрос
-      setData({ profile: profileRes.data as Profile | null, couple, partner, memberCount });
+      const fresh = { profile: profileRes.data as Profile | null, couple, partner, memberCount };
+      setData(fresh);
       setStatus("ready");
+      writeCache(userId, fresh);
       void touchLastSeen();
     } catch {
       if (id !== requestId.current) return;
-      setStatus("error");
+      // Нет связи, а данные с прошлого раза уже показаны: остаёмся в приложении, а не уходим на экран ошибки
+      setStatus((prev) => (prev === "ready" ? prev : "error"));
     }
+  }, []);
+
+  // Мгновенный запуск: если на устройстве есть данные с прошлого раза, показываем их, пока идёт вход и свежий запрос
+  useEffect(() => {
+    const cached = readCache();
+    if (!cached) return;
+    const id = requestAnimationFrame(() => {
+      setData((prev) => (prev.profile ? prev : cached.data));
+      setStatus((prev) => (prev === "loading" ? "ready" : prev));
+    });
+    return () => cancelAnimationFrame(id);
   }, []);
 
   useEffect(() => {
@@ -138,6 +175,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
       if (!next) {
         clearUrlCache(); // сессия закончилась (в том числе сама): ссылки на фото с устройства убираем
+        clearCache();
         requestId.current++;
         setData(EMPTY);
         setStatus("signed-out");
@@ -146,6 +184,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
 
       explicitSignOut.current = false;
+
+      // Сохранённые данные другого человека показывать нельзя
+      const cached = readCache();
+      if (cached && cached.userId !== next.user.id) { clearCache(); setData(EMPTY); setStatus("loading"); }
 
       // Обновление токена данные не меняет.
       if (event === "TOKEN_REFRESHED") return;
@@ -175,6 +217,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const wasExplicitSignOut = useCallback(() => explicitSignOut.current, []);
+
+  // Валюта копилки известна сразу, как загрузилась пара: суммы везде показываются в ней
+  setMoneyCurrency(data.couple?.currency);
 
   const value = useMemo<Workspace>(
     () => ({ ...data, status, session, recovery, wasExplicitSignOut, refresh, signOut }),

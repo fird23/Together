@@ -3,27 +3,29 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Heart } from "lucide-react";
 import { QuickActions } from "@/components/layout/quick-actions";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useNavConfig } from "@/hooks/use-nav-config";
 import { useI18n } from "@/hooks/use-i18n";
-import { DESKTOP_NAV_IDS, NAV_DEFS, type NavDef } from "@/lib/nav-items";
-import { featureOn } from "@/utils/features";
+import { DESKTOP_EXTRA_NAV_IDS, DESKTOP_NAV_IDS, NAV_DEFS, navVisible, type NavDef } from "@/lib/nav-items";
 import { cn } from "@/utils/cn";
 
 function useNavItems(ids: readonly (keyof typeof NAV_DEFS)[]): NavDef[] {
   const { couple } = useWorkspace();
-  return ids.map((id) => NAV_DEFS[id]).filter((item) => !item.feature || featureOn(couple, item.feature));
+  return ids.map((id) => NAV_DEFS[id]).filter((item) => navVisible(couple, item));
 }
 
 export function DesktopNav() {
   const pathname = usePathname();
-  const items = useNavItems(DESKTOP_NAV_IDS);
+  const base = useNavItems(DESKTOP_NAV_IDS);
+  const more = useNavItems(DESKTOP_EXTRA_NAV_IDS);
+  // «Желания» видны в верхней панели только на широких экранах, чтобы панель не переполнялась
+  const items = [...base.map((item) => ({ ...item, wideOnly: false })), ...more.map((item) => ({ ...item, wideOnly: true }))];
   const { t } = useI18n();
   return (
     <nav aria-label={t("nav.aria")} className="hidden items-center gap-1 md:flex">
-      {items.map(({ href, labelKey, icon: Icon }) => {
+      {items.map(({ href, labelKey, icon: Icon, wideOnly }) => {
         const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
         const label = t(labelKey);
         return (
@@ -34,7 +36,8 @@ export function DesktopNav() {
             aria-label={label}
             title={label}
             className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition-colors lg:px-4",
+              "h-10 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition-colors lg:px-4",
+              wideOnly ? "hidden xl:inline-flex" : "inline-flex",
               active ? "bg-accent-100 text-accent-700" : "text-ink-soft hover:bg-sand-100 hover:text-ink",
             )}
           >
@@ -93,7 +96,7 @@ export function MobileNav() {
               aria-haspopup="dialog"
               className="-mt-5 mb-2 grid size-14 place-items-center rounded-full bg-accent-600 text-on-accent shadow-lift ring-4 ring-paper transition-transform active:scale-95"
             >
-              <Plus className="size-7" aria-hidden />
+              <Heart className="size-7 fill-current" aria-hidden />
             </button>
           </li>}
           {right.map(renderItem)}

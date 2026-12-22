@@ -12,7 +12,7 @@ export type Profile = {
   birthday?: string | null;
 };
 
-export type CoupleFeatures = { habits?: boolean; wishlist?: boolean; todos?: boolean; talk?: boolean; gratitude?: boolean; weekly?: boolean; memories?: boolean; album?: boolean; savings?: boolean };
+export type CoupleFeatures = { habits?: boolean; wishlist?: boolean; todos?: boolean; talk?: boolean; gratitude?: boolean; weekly?: boolean; memories?: boolean; album?: boolean; savings?: boolean; watchlist?: boolean; cards?: boolean; activity?: boolean };
 
 export type Couple = {
   id: string;
@@ -26,6 +26,8 @@ export type Couple = {
   hero_photo_enabled?: boolean;
   /** Сила размытия фото в пикселях (0–24). Пусто — по старому переключателю. */
   hero_photo_blur_amount?: number | null;
+  /** Валюта копилки (код: RUB, USD…). Не указано = рубли. */
+  currency?: string | null;
 };
 
 /** Состояние приглашения, как его видит страница /invite/[token]. */
@@ -67,7 +69,7 @@ export type CalendarEvent = {
   reminder_at?: string | null;
   reminder_offset_minutes?: number | null;
 };
-export type EventRepeat = "none" | "weekly" | "monthly" | "yearly";
+export type EventRepeat = "none" | "daily" | "weekly" | "monthly" | "yearly";
 
 export type TicketKind = "idea" | "bug" | "question" | "other";
 export type TicketStatus = "new" | "in_progress" | "done" | "declined";
@@ -145,6 +147,17 @@ export type NotificationPrefs = {
   paused_until: string | null;
   /** Копилка: взносы партнёра, цель достигнута, изменение цены. */
   savings: boolean;
+  /** Партнёр что-то сделал в общем разделе: разговоры, дела, благодарности, желания, альбом, события календаря, открытки. */
+  partner_talk: boolean;
+  partner_todos: boolean;
+  partner_gratitude: boolean;
+  partner_wishes: boolean;
+  partner_album: boolean;
+  partner_calendar: boolean;
+  partner_cards: boolean;
+  partner_boards: boolean;
+  /** Скрывать текст в уведомлениях на экране блокировки. */
+  hide_previews: boolean;
 };
 
 export type Todo = {
@@ -187,3 +200,23 @@ export type AdminOverview = {
 };
 
 export type ErrorGroup = { message: string; n: number; users: number; last_at: string; path: string | null; build: string | null; stack: string | null };
+
+/** Строка списка пользователей в админке (миграция 048). */
+export type AdminUserRow = {
+  id: string; display_name: string; email: string | null; created_at: string; last_seen_at: string | null;
+  last_platform: string | null; last_build: string | null; delete_requested_at: string | null;
+  couple_id: string | null; couple_members: number; tickets: number;
+};
+export type AdminUserDetail = {
+  profile: {
+    id: string; display_name: string; email: string | null; created_at: string; last_seen_at: string | null;
+    last_platform: string | null; last_build: string | null; delete_requested_at: string | null;
+    email_confirmed_at: string | null; last_sign_in_at: string | null;
+  };
+  couple: null | {
+    id: string; start_date: string; created_at: string; features: Record<string, boolean> | null;
+    members: { id: string; display_name: string; email: string | null; last_seen_at: string | null }[];
+  };
+  devices: { android: number; web: number };
+  tickets: { id: string; kind: TicketKind; status: TicketStatus; created_at: string }[];
+};

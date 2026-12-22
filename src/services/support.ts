@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase";
-import { AppError, dbError } from "@/lib/errors";
+import { dbError, explainDb } from "@/lib/errors";
 import { compressImage } from "@/lib/image";
 import { LONG_CACHE, signedUrls } from "@/lib/signed-urls";
 import type { SupportTicket, TicketKind } from "@/types";
@@ -17,7 +17,7 @@ export async function uploadSupportImages(userId: string, files: File[]): Promis
       const blob = await compressImage(file, { maxSide: 1600, maxBytes: 700 * 1024 });
       const path = `${userId}/${crypto.randomUUID()}.jpg`;
       const { error } = await storage.upload(path, blob, { contentType: "image/jpeg", upsert: false, cacheControl: LONG_CACHE });
-      if (error) throw new AppError(tr("support.1"));
+      if (error) throw explainDb(error, tr("support.1"));
       paths.push(path);
     }
   } catch (e) {
@@ -62,6 +62,6 @@ export async function listMyTickets(): Promise<SupportTicket[]> {
   const run = (columns: string) => db().from("support_tickets").select(columns).order("created_at", { ascending: false }).limit(30);
   let { data, error } = await run(`${base},attachments`);
   if (error) ({ data, error } = await run(base)); // миграция 030 ещё не применена
-  if (error) throw new AppError(tr("support.2"));
+  if (error) throw explainDb(error, tr("support.2"));
   return (data ?? []) as unknown as SupportTicket[];
 }

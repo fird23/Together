@@ -5,6 +5,7 @@
 // Уведомления в браузере (VAPID_PUBLIC_KEY и VAPID_PRIVATE_KEY) необязательны.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { nextReminderAt, reminderDay, whenLabel } from "./reminders.ts";
+import { messageOf, routeOf, type Change } from "./partner-events.ts";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -137,10 +138,11 @@ function isSilenced(p: PrefsRow): boolean {
   return false;
 }
 
-async function push(userId: string, payload: Payload) {
+async function push(userId: string, original: Payload) {
+  let payload = original;
   const result = { android: 0, web: 0, failed: 0 };
   // Список уведомлений в приложении (колокольчик): запись остаётся всегда.
-  const { error } = await sb.from("notifications").insert({ user_id: userId, title: payload.title, body: payload.body, url: payload.url ?? null, tag: payload.tag ?? null });
+  const { error } = await sb.from("notifications").insert({ user_id: userId, title: payload.title, body: original.body, url: original.url ?? null, tag: original.tag ?? null });
   if (error) console.error("Inbox insert failed", error.message);
   // Звук и всплывающее окно подчиняются паузе, тихим часам и настройкам.
   // select("*"): работает и до миграций 039/046 (нет новых колонок: ограничений нет).
@@ -148,6 +150,8 @@ async function push(userId: string, payload: Payload) {
   if (isSilenced(prefs)) return result;
   if (payload.tag === "support" && prefs?.support_replies === false) return result;
   if (payload.tag?.startsWith("calendar-event-") && prefs?.event_reminders === false) return result;
+  // «Скрывать текст в уведомлениях»: на экране блокировки только заголовок, а полный текст остаётся в колокольчике
+  if (prefs?.hide_previews === true) payload = { ...payload, body: "Откройте приложение, чтобы прочитать" };
   const { data: devices } = await sb.from("device_tokens").select("id,token").eq("user_id", userId);
   for (const d of devices ?? []) {
     try {
@@ -205,6 +209,7 @@ function keyDateToday(start: string, today: string): string | null {
 function startsOn(start: string, repeat: string, date: string): boolean {
   if (date < start) return false;
   if (repeat === "none" || !repeat) return start === date;
+  if (repeat === "daily") return true;
   if (repeat === "weekly") return (ms(date) - ms(start)) / 86_400_000 % 7 === 0;
   const months = repeat === "yearly" ? 12 : 1;
   const [y1, m1] = start.split("-").map(Number), [y2, m2] = date.split("-").map(Number);
@@ -316,7 +321,12 @@ const nameOf = async (id: string, forUser?: string) => {
   return (await sb.from("profiles").select("display_name").eq("id", id).maybeSingle()).data?.display_name ?? "Партнёр";
 };
 
-const money = (n: number) => `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n)} ₽`;
+/** Форматирование сумм в валюте пары (суммы в копилке общие, валюта одна на пару). */
+const moneyFor = async (coupleId: string) => {
+  const code = (await sb.from("couples").select("currency").eq("id", coupleId).maybeSingle()).data?.currency as string | undefined;
+  const format = new Intl.NumberFormat("ru-RU", { style: "currency", currency: code ?? "RUB", currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 });
+  return (n: number) => format.format(n);
+};
 
 /** Участники пары. */
 async function membersOf(coupleId: string): Promise<string[]> {
@@ -331,12 +341,39 @@ async function pushSavings(userId: string, title: string, text: string) {
   await push(userId, { title, body: text, url: "/dashboard", tag: "savings" });
 }
 
+/** Партнёр что-то сделал в общем разделе (разговоры, дела, благодарности, желания, альбом, календарь, открытки): сообщаем второму человеку. */
+async function pushPartnerEvent(change: Change): Promise<boolean> {
+  const route = routeOf(change);
+  if (!route) return false;
+  const to = route.to ?? await partnerOf(route.coupleId, route.actor);
+  if (!to || to === route.actor) return true;
+  const msg = messageOf(change, await nameOf(route.actor, to));
+  if (!msg) return true;
+  // Выключенная функция пары не должна давать уведомлений
+  if (msg.feature) {
+    const features = (await sb.from("couples").select("features").eq("id", route.coupleId).maybeSingle()).data?.features as Record<string, boolean> | null;
+    if (features?.[msg.feature] === false) return true;
+  }
+  // select("*"): работает и до миграции 052 (колонок ещё нет: тогда уведомление включено)
+  const prefs = (await sb.from("notification_prefs").select("*").eq("user_id", to).maybeSingle()).data;
+  if (prefs?.[msg.pref] === false) return true;
+  if (msg.throttleMinutes) {
+    const since = new Date(Date.now() - msg.throttleMinutes * 60_000).toISOString();
+    const recent = await sb.from("notifications").select("id").eq("user_id", to).eq("tag", msg.tag).gt("created_at", since).limit(1);
+    if ((recent.data ?? []).length > 0) return true;
+  }
+  await push(to, { title: msg.title, body: msg.body, url: msg.url, tag: msg.tag });
+  return true;
+}
+
 async function runWebhook(body: { type: string; table: string; record: Record<string, string>; old_record?: Record<string, string> }) {
+  if (await pushPartnerEvent(body)) return;
   const r = body.record;
   if (body.table === "savings_contributions") {
     if (body.type !== "INSERT") return;
     const { data: goal } = await sb.from("savings_goals").select("id,title,scope,owner_id,couple_id,price").eq("id", r.goal_id).maybeSingle();
     if (!goal) return;
+    const money = await moneyFor(goal.couple_id);
     const amount = Number(r.amount), price = Number(goal.price);
     const saved = ((await sb.from("savings_contributions").select("amount").eq("goal_id", goal.id)).data ?? []).reduce((sum, x) => sum + Number(x.amount), 0);
     if (price > 0 && saved >= price && saved - amount < price) {
@@ -352,6 +389,7 @@ async function runWebhook(body: { type: string; table: string; record: Record<st
   }
   if (body.table === "savings_goals") {
     if (body.type !== "UPDATE" || !body.old_record) return;
+    const money = await moneyFor(r.couple_id);
     const was = Number(body.old_record.price), now = Number(r.price);
     const people = r.scope === "shared" ? await membersOf(r.couple_id) : [r.owner_id];
     if (now !== was) {

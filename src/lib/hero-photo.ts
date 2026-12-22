@@ -10,6 +10,18 @@ const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_INPUT_BYTES = 20 * 1024 * 1024;
 const MAX_SIDE = 1400;
 
+/** Проверяет выбранный файл (тип и размер) до открытия редактора. */
+export function validateHeroPhotoFile(file: File) {
+  if (!ALLOWED.includes(file.type)) throw new HeroPhotoError(tr("avatar.1"));
+  if (file.size > MAX_INPUT_BYTES) throw new HeroPhotoError(tr("hero-photo.1"));
+}
+
+/** Размер готовой картинки для рамки с пропорциями ratio (ширина / высота): длинная сторона 1400 px. */
+export function heroOutputSize(ratio: number) {
+  const w = ratio >= 1 ? MAX_SIDE : Math.round(MAX_SIDE * ratio);
+  return { w, h: Math.round(w / ratio) };
+}
+
 export async function prepareHeroPhoto(file: File): Promise<Blob> {
   if (!ALLOWED.includes(file.type)) throw new HeroPhotoError(tr("avatar.1"));
   if (file.size > MAX_INPUT_BYTES) throw new HeroPhotoError(tr("hero-photo.1"));

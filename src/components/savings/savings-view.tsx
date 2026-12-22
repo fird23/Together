@@ -12,7 +12,7 @@ import { GoalDetailDialog } from "@/components/savings/goal-detail";
 import { GoalFormDialog } from "@/components/savings/goal-form";
 import { useLoad } from "@/hooks/use-load";
 import { useRealtime } from "@/hooks/use-realtime";
-import { genericError } from "@/lib/errors";
+import { genericError, lastDbFailure } from "@/lib/errors";
 import {
   addContribution, createGoal, deleteGoal, listContributions, listGoals, removeContribution, updateGoal,
   type Goal, type GoalContribution, type GoalFields,
@@ -23,6 +23,8 @@ import { applyPendingPrice, dismissPendingPrice, refreshGoalPrice } from "@/serv
 import { crossedMilestones, goalProgress } from "@/utils/savings";
 
 import { tr } from "@/lib/i18n/tr";
+import { LoadingState } from "@/components/ui/spinner";
+import { useOpenOnHash } from "@/hooks/use-open-on-hash";
 /** Блок «Копилка» на главной: общие и личные цели, взносы, прогресс. */
 export function SavingsView() {
   const { couple, profile, partner } = useWorkspace();
@@ -39,13 +41,15 @@ export function SavingsView() {
   const load = useCallback(async () => {
     if (!coupleId) return;
     const list = await listGoals(coupleId);
-    if (!list) { setError(tr("savings-view.1")); setGoals([]); return; }
+    if (!list) { setError(lastDbFailure(tr("savings-view.1"))); setGoals([]); return; }
     setError("");
     if (profile) setPartnerSees(await getShareSavings(profile.id).catch(() => false));
     setGoals(list);
     setContributions(await listContributions(list.map((g) => g.id)));
   }, [coupleId, profile]);
   useLoad(load);
+  // /wishlist#savings-new (кнопка быстрых действий) сразу открывает форму новой цели
+  useOpenOnHash("#savings-new", useCallback(() => setForm({ goal: null }), []));
   useRealtime("savings_goals", load, { filter: coupleId ? `couple_id=eq.${coupleId}` : undefined, enabled: Boolean(coupleId) });
   useRealtime("savings_contributions", load, { filter: coupleId ? `couple_id=eq.${coupleId}` : undefined, enabled: Boolean(coupleId) });
 
@@ -95,7 +99,7 @@ export function SavingsView() {
     <div>
       {error && <Alert tone="error" className="mb-3">{error}</Alert>}
       {goals === null ? (
-        <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+        <LoadingState />
       ) : active.length === 0 && archived.length === 0 ? (
         <EmptyState icon={PiggyBank} title={tr("savings-view.3")} description={tr("savings-view.4")}
           action={<Button onClick={() => setForm({ goal: null })}><Plus className="size-4" aria-hidden /> {tr("goal-form.2")}</Button>} />

@@ -1,3 +1,4 @@
+import { formatClock } from "@/lib/clock-prefs";
 import { addDays, addMonths } from "@/utils/days";
 import type { CalendarEvent, EventColor } from "@/types";
 
@@ -32,8 +33,11 @@ export function expandEvents(raw: CalendarEvent[], from: string, to: string): Ca
     const repeat = e.repeat ?? "none";
     if (repeat === "none") { out.push({ ...e, ...base }); continue; }
     const span = dayDiff(e.start_day, e.end_day);
-    for (let k = 0; k < 2000; k++) {
-      const start = repeat === "weekly" ? addDays(e.start_day, 7 * k) : addMonths(e.start_day, repeat === "monthly" ? k : 12 * k);
+    // Ежедневные и еженедельные повторы начинаем считать не с первого, а с ближайшего к началу отрезка
+    const step = repeat === "daily" ? 1 : repeat === "weekly" ? 7 : 0;
+    const first = step ? Math.max(0, Math.floor((dayDiff(e.start_day, from) - span) / step)) : 0;
+    for (let k = first; k < first + 2000; k++) {
+      const start = repeat === "daily" ? addDays(e.start_day, k) : repeat === "weekly" ? addDays(e.start_day, 7 * k) : addMonths(e.start_day, repeat === "monthly" ? k : 12 * k);
       if (start > to) break;
       const end = addDays(start, span);
       if (end >= from) out.push({ ...e, start_day: start, end_day: end, ...base });
@@ -43,7 +47,7 @@ export function expandEvents(raw: CalendarEvent[], from: string, to: string): Ca
 }
 
 export const dayShift = dayDiff;
-export const REPEAT_LABELS = lazyI18n(() => ({ none: tr("calendar.12"), weekly: tr("calendar.13"), monthly: tr("calendar.14"), yearly: tr("calendar.15") } as const));
+export const REPEAT_LABELS = lazyI18n(() => ({ none: tr("calendar.12"), daily: tr("calendar.daily"), weekly: tr("calendar.13"), monthly: tr("calendar.14"), yearly: tr("calendar.15") } as const));
 
 /** «09:30» → минуты от начала суток. */
 export const timeToMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -52,7 +56,7 @@ export const minToTime = (m: number) => {
   const v = Math.max(0, Math.min(m, 1439));
   return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
 };
-export const timeRange = (e: Pick<CalendarEvent, "start_time" | "end_time">) => (e.start_time && e.end_time ? `${e.start_time}–${e.end_time}` : "");
+export const timeRange = (e: Pick<CalendarEvent, "start_time" | "end_time">) => (e.start_time && e.end_time ? `${formatClock(e.start_time)}–${formatClock(e.end_time)}` : "");
 
 /** Позиция блока при раскладке «стопкой»: уровень (отступ слева), число уровней в группе, место среди блоков с одним началом. */
 export type CascadePos = { level: number; levels: number; slot: number; slots: number };

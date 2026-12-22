@@ -15,6 +15,7 @@ import { readTalkActivity, threadNeedsReply } from "@/lib/talk-read";
 
 import { tr } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
+import { LoadingState } from "@/components/ui/spinner";
 const KIND_LABEL: Record<TalkKind, string> = lazyI18n(() => ({ complain: tr("talk-preview.1"), say: tr("talk-preview.2"), ask: tr("talk-preview.3"), suggest: tr("talk-preview.4") }));
 const LIMIT = 3;
 
@@ -49,7 +50,7 @@ export function TalkPreview() {
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {data === null ? (
-        <p className="mt-3 text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+        <LoadingState />
       ) : shown.length === 0 ? (
         <div className="dash-preview-empty"><Illustration kind="talk" className="h-20 w-28" /><p>{tr("talk-preview.9")}</p></div>
       ) : (

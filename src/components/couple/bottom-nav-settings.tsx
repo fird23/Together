@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, Heart, Minus, Plus, RotateCcw } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/components/providers/workspace-provider";
 import { useNavConfig } from "@/hooks/use-nav-config";
-import { NAV_DEFS, NAV_IDS, type NavId } from "@/lib/nav-items";
+import { NAV_DEFS, NAV_IDS, navVisible, type NavId } from "@/lib/nav-items";
 import { MIN_NAV_ITEMS, addNavItem, maxNavItems, moveNavItem, removeNavItem, resetNav, setNavPlus } from "@/lib/nav-store";
-import { featureOn } from "@/utils/features";
 import { cn } from "@/utils/cn";
 
 import { tr } from "@/lib/i18n/tr";
@@ -14,7 +13,7 @@ import { tr } from "@/lib/i18n/tr";
 export function BottomNavSettings() {
   const { couple } = useWorkspace();
   const { items, plus } = useNavConfig();
-  const available = (id: NavId) => { const f = NAV_DEFS[id].feature; return !f || featureOn(couple, f); };
+  const available = (id: NavId) => navVisible(couple, NAV_DEFS[id]);
   const selected = items.filter(available);
   const rest = NAV_IDS.filter((id) => !items.includes(id) && available(id));
   const max = maxNavItems(plus);
@@ -30,14 +29,14 @@ export function BottomNavSettings() {
             const { icon: Icon, label } = NAV_DEFS[id];
             return (
               <div key={id} className="contents">
-                {plus && i === split && <div className="flex flex-1 justify-center"><span className="-mt-4 mb-1.5 grid size-11 place-items-center rounded-full bg-accent-600 text-on-accent ring-4 ring-paper"><Plus className="size-5" /></span></div>}
+                {plus && i === split && <div className="flex flex-1 justify-center"><span className="-mt-4 mb-1.5 grid size-11 place-items-center rounded-full bg-accent-600 text-on-accent ring-4 ring-paper"><Heart className="size-5 fill-current" /></span></div>}
                 <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-ink-soft">
                   <Icon className="size-[18px]" /><span className="max-w-full truncate">{label}</span>
                 </div>
               </div>
             );
           })}
-          {plus && split >= selected.length && <div className="flex flex-1 justify-center"><span className="-mt-4 mb-1.5 grid size-11 place-items-center rounded-full bg-accent-600 text-on-accent ring-4 ring-paper"><Plus className="size-5" /></span></div>}
+          {plus && split >= selected.length && <div className="flex flex-1 justify-center"><span className="-mt-4 mb-1.5 grid size-11 place-items-center rounded-full bg-accent-600 text-on-accent ring-4 ring-paper"><Heart className="size-5 fill-current" /></span></div>}
         </div>
       </div>
 

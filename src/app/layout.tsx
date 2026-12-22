@@ -10,6 +10,7 @@ import "./globals.css";
 import { themeInitScript } from "@/lib/theme-script";
 import { WorkspaceProvider } from "@/components/providers/workspace-provider";
 import { LangRoot } from "@/components/providers/lang-root";
+import { RouteProgress } from "@/components/layout/route-progress";
 
 export const metadata: Metadata = {
   title: { default: "Together — пространство для двоих", template: "%s — Together" },
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <WorkspaceProvider>
           <LangRoot>
+            <RouteProgress />
             <ThemeDecor />
             <NativeBridge />
             <KeyboardAware />

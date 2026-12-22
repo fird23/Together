@@ -1,7 +1,7 @@
 import { db } from "@/lib/supabase";
-import { AppError, dbError } from "@/lib/errors";
+import { AppError, dbError, explainDb } from "@/lib/errors";
 import { buildLabel, platformName } from "@/lib/app-info";
-import type { AdminOverview, AdminStats, AdminTicket, AuditEntry, ErrorGroup, TicketStatus } from "@/types";
+import type { AdminOverview, AdminStats, AdminTicket, AdminUserDetail, AdminUserRow, AuditEntry, ErrorGroup, TicketStatus } from "@/types";
 
 import { tr } from "@/lib/i18n/tr";
 /** Администратор ли текущий пользователь. Любая ошибка (например, миграция не применена) значит «нет». */
@@ -29,7 +29,7 @@ export async function touchLastSeen(): Promise<void> {
 
 export async function getAdminStats(): Promise<AdminStats> {
   const { data, error } = await db().rpc("admin_stats");
-  if (error) throw new AppError(tr("admin.1"));
+  if (error) throw explainDb(error);
   return data as AdminStats;
 }
 
@@ -74,4 +74,18 @@ export async function getAdminErrors(): Promise<ErrorGroup[]> {
   const { data, error } = await db().rpc("admin_errors");
   if (error) return [];
   return (data ?? []) as ErrorGroup[];
+}
+
+/** Список пользователей с поиском по имени и почте (миграция 048). Показывает только данные аккаунта. */
+export async function listAdminUsers(search: string, offset: number): Promise<{ total: number; users: AdminUserRow[] }> {
+  const { data, error } = await db().rpc("admin_users", { p_search: search.trim() || null, p_limit: 30, p_offset: offset });
+  if (error) throw explainDb(error, tr("adminu.migration"));
+  return data as { total: number; users: AdminUserRow[] };
+}
+
+/** Профиль одного человека: аккаунт, пара, устройства, обращения. Каждое открытие попадает в журнал действий. */
+export async function getAdminUser(id: string): Promise<AdminUserDetail> {
+  const { data, error } = await db().rpc("admin_user_detail", { p_user: id });
+  if (error) throw explainDb(error, tr("admin.1"));
+  return data as AdminUserDetail;
 }

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bell, ChevronRight, Eye, HeartHandshake, Info, Languages, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Eye, HeartHandshake, Info, Languages, PanelBottom, Smartphone, KeyRound, LayoutGrid, LifeBuoy, Palette, ShieldAlert, UserRound, type LucideIcon, Coins, Lock } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
@@ -22,6 +22,8 @@ import { EditStartDate } from "@/components/couple/edit-start-date";
 import { AboutApp } from "@/components/couple/about-app";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { LanguageSettings } from "@/components/couple/language-settings";
+import { CurrencySettings } from "@/components/couple/currency-settings";
+import { AppLockSettings } from "@/components/couple/app-lock-settings";
 import { useI18n } from "@/hooks/use-i18n";
 import { formatDate, todayISO } from "@/utils/days";
 import { cn } from "@/utils/cn";
@@ -77,8 +79,8 @@ const CATEGORIES = [
   { id: "appearance", labelKey: "settings.cat.appearance", textKey: "settings.cat.appearance.text", icon: Palette, ids: ["appearance", "mood", "bottomnav"] },
   { id: "language", labelKey: "settings.cat.language", textKey: "settings.cat.language.text", icon: Languages, ids: ["language"] },
   { id: "notifications", labelKey: "settings.cat.notifications", textKey: "settings.cat.notifications.text", icon: Bell, ids: ["notifications"] },
-  { id: "couple", labelKey: "settings.cat.couple", textKey: "settings.cat.couple.text", icon: HeartHandshake, ids: ["couple", "features", "privacy"] },
-  { id: "account", labelKey: "settings.cat.account", textKey: "settings.cat.account.text", icon: UserRound, ids: ["account", "security", "danger"] },
+  { id: "couple", labelKey: "settings.cat.couple", textKey: "settings.cat.couple.text", icon: HeartHandshake, ids: ["couple", "features", "currency", "privacy"] },
+  { id: "account", labelKey: "settings.cat.account", textKey: "settings.cat.account.text", icon: UserRound, ids: ["account", "security", "applock", "danger"] },
   { id: "app", labelKey: "settings.cat.app", textKey: "settings.cat.app.text", icon: Smartphone, ids: ["app"] },
   { id: "about", labelKey: "settings.cat.about", textKey: "settings.cat.about.text", icon: Info, ids: ["about"] },
 ] as const;
@@ -210,6 +212,11 @@ export function SettingsView() {
                   </Section>
                 )}
                 {couple && (
+                  <Section id="currency" icon={Coins} title={t("settings.currency")} description={t("settings.currency.desc")}>
+                    <CurrencySettings />
+                  </Section>
+                )}
+                {couple && (
                   <Section id="privacy" icon={Eye} title={t("settings.privacy")} description={t("settings.privacy.desc")}>
                     <PrivacySettings />
                   </Section>
@@ -241,6 +248,9 @@ export function SettingsView() {
                   <ChangePasswordForm email={email} />
                 </Section>
 
+                <Section id="applock" icon={Lock} title={t("settings.applock")} description={t("settings.applock.desc")}>
+                  <AppLockSettings />
+                </Section>
                 <Section id="danger" icon={ShieldAlert} tone="danger" title={t("settings.danger")} description={t("settings.danger.desc")}>
                   {couple && (
                     <ActionRow title={t("settings.dissolve.title")} text={t("settings.dissolve.text")}>

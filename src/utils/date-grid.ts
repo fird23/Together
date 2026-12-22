@@ -1,15 +1,15 @@
 
 import { tr } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
-/** Сетка месяца для выбора даты: шесть недель по семь дней, неделя начинается с понедельника. Даты в виде ГГГГ-ММ-ДД. */
+/** Сетка месяца для выбора даты: шесть недель по семь дней, неделя начинается с понедельника или с воскресенья. Даты в виде ГГГГ-ММ-ДД. */
 export type GridDay = { iso: string; day: number; inMonth: boolean };
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /** month: 0..11. Дни соседних месяцев помечены inMonth=false, чтобы их можно было показать бледнее. */
-export function monthGrid(year: number, month: number): GridDay[] {
+export function monthGrid(year: number, month: number, sundayFirst = false): GridDay[] {
   const first = new Date(Date.UTC(year, month, 1));
-  const offset = (first.getUTCDay() + 6) % 7; // понедельник = 0
+  const offset = (first.getUTCDay() + (sundayFirst ? 0 : 6)) % 7; // первый день недели = 0
   return Array.from({ length: 42 }, (_, i) => {
     const d = new Date(Date.UTC(year, month, 1 - offset + i));
     return { iso: iso(d), day: d.getUTCDate(), inMonth: d.getUTCMonth() === month };

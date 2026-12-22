@@ -17,6 +17,7 @@ import type { Todo } from "@/types";
 import { useLoad } from "@/hooks/use-load";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+import { LoadingState } from "@/components/ui/spinner";
 const LIMIT = 5;
 
 /** Короткий список дел для главной: ближайшие дела, быстрое добавление и ссылка на весь список. */
@@ -66,7 +67,7 @@ export function TodosPreview() {
       </form>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
       {items === null ? (
-        <p className="mt-3 text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+        <LoadingState />
       ) : shown.length === 0 ? (
         <div className="dash-preview-empty"><Illustration kind="todos" className="h-20 w-28" /><p>{tr("todos-preview.3")}</p></div>
       ) : (

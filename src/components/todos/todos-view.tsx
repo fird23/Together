@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { AddTrigger } from "@/components/ui/add-trigger";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { PageHeader } from "@/components/layout/page-header";
@@ -21,6 +22,9 @@ import type { Todo } from "@/types";
 import { useLoad } from "@/hooks/use-load";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+import { LoadingState } from "@/components/ui/spinner";
+import { useOpenOnHash } from "@/hooks/use-open-on-hash";
+import { useConfirm } from "@/hooks/use-confirm";
 type Filter = "all" | Who;
 
 const shortDate = (iso: string) => 
@@ -30,6 +34,7 @@ const shortDate = (iso: string) =>
 
 export function TodosView() {
   const { couple, profile, partner } = useWorkspace();
+  const { confirm, confirmDialog } = useConfirm();
   const [items, setItems] = useState<Todo[] | null>(null);
   
   const [tab, setTab] = useState<"active" | "done">("active");
@@ -37,6 +42,8 @@ export function TodosView() {
   const [editing, setEditing] = useState<Todo | null>(null);
   const [expandedTodoIds, setExpandedTodoIds] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
+  // На телефоне форма «Новое дело» спрятана за одной кнопкой; на компьютере она всегда на виду
+  const [adding, setAdding] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -48,6 +55,8 @@ export function TodosView() {
     catch (e) { setItems((prev) => prev ?? []); setError(e instanceof Error ? e.message : genericError()); }
   }, [couple]);
   useLoad(load);
+  // /todos#new (кнопка «+» в нижней панели) сразу открывает форму
+  useOpenOnHash("#new", useCallback(() => setAdding(true), []));
   useRealtime("todos", load, { filter: couple ? `couple_id=eq.${couple.id}` : undefined, enabled: Boolean(couple) });
 
   if (!couple || !profile) return null;
@@ -132,13 +141,13 @@ export function TodosView() {
     void run(() => updateTodo(todo.id, { title: newEncoded, assigneeId: todo.assignee_id, dueDay: todo.due_day, color: todo.color }));
   };
 
-  const remove = (t: Todo) => {
+  const remove = async (t: Todo) => {
     const { cleanTitle } = parseTodoTitle(t.title);
-    if (window.confirm(tr("todos-view.1", { cleanTitle }))) void run(() => removeTodo(t.id)); 
+    if (await confirm({ title: tr("todos-view.1", { cleanTitle }) })) void run(() => removeTodo(t.id));
   };
   
-  const clearDone = () => {
-    if (!window.confirm(tr("todos-view.2", { length: done.length }))) return;
+  const clearDone = async () => {
+    if (!(await confirm({ title: tr("todos-view.2", { length: done.length }) }))) return;
     void run(async () => { await Promise.all(done.map((t) => removeTodo(t.id))); });
   };
 
@@ -148,9 +157,15 @@ export function TodosView() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={tr("dashboard-view.16")} />
+      <PageHeader title={tr("dashboard-view.16")} description={tr("todos-view.3")} />
 
-      <TodoAddForm hasPartner={Boolean(partner)} partnerName={partnerName} onAdd={addNewTodo} />
+      {!adding && <AddTrigger label={tr("todo.new.submit")} hint={tr("todo.new.placeholder")} onClick={() => setAdding(true)} />}
+      {adding && (
+        <div className="todo-add-panel">
+          {/* На телефоне форма сворачивается после добавления, на компьютере остаётся открытой для следующего дела */}
+          <TodoAddForm hasPartner={Boolean(partner)} partnerName={partnerName} onAdd={addNewTodo} open={adding} onAdded={() => { if (window.matchMedia("(max-width: 639px)").matches) setAdding(false); }} onClose={() => setAdding(false)} />
+        </div>
+      )}
 
       {/* Панель вкладок и фильтров */}
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:mt-8">
@@ -167,7 +182,7 @@ export function TodosView() {
       {error && <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
       {items === null ? (
-        <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+        <LoadingState />
       ) : shown.length === 0 ? (
         <div className="flex flex-col items-center rounded-card border border-dashed border-sand-300 px-5 py-10 text-center text-sm leading-relaxed text-ink-faint">
           <Illustration kind="todos" />
@@ -199,6 +214,7 @@ export function TodosView() {
             setEditing(null); 
           }} />}
       </Modal>
+      {confirmDialog}
     </div>
   );
 }

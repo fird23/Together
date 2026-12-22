@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase";
-import { AppError, dbError } from "@/lib/errors";
+import { dbError, explainDb } from "@/lib/errors";
 import { removeTalkImages } from "@/services/talk-media";
 import type { TalkKind, TalkReply, TalkThread } from "@/types";
 
@@ -12,7 +12,7 @@ export async function listTalk(coupleId: string): Promise<{ threads: TalkThread[
   ]);
   let [t, r] = await query(true);
   if (t.error || r.error) [t, r] = await query(false);
-  if (t.error || r.error) throw new AppError(tr("talk.1"));
+  if (t.error || r.error) throw explainDb(t.error ?? r.error, tr("talk.1"));
   return { threads: (t.data ?? []) as unknown as TalkThread[], replies: (r.data ?? []) as unknown as TalkReply[] };
 }
 
@@ -21,13 +21,13 @@ const EDIT_HINT = () => tr("talk.2");
 /** Автор правит текст своего обращения. */
 export async function editThread(threadId: string, body: string) {
   const { error } = await db().from("talk_threads").update({ body: body.trim(), edited_at: new Date().toISOString() }).eq("id", threadId);
-  if (error) throw new AppError(EDIT_HINT());
+  if (error) throw explainDb(error, EDIT_HINT());
 }
 
 /** Автор правит текст своего ответа. */
 export async function editReply(replyId: string, body: string) {
   const { error } = await db().from("talk_replies").update({ body: body.trim(), edited_at: new Date().toISOString() }).eq("id", replyId);
-  if (error) throw new AppError(EDIT_HINT());
+  if (error) throw explainDb(error, EDIT_HINT());
 }
 
 export async function startThread(coupleId: string, userId: string, kind: TalkKind, body: string, mediaPath: string | null = null) {

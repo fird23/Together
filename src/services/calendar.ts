@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase";
-import { AppError, dbError } from "@/lib/errors";
+import { AppError, dbError, explainDb } from "@/lib/errors";
 import type { CalendarEvent, EventColor, EventRepeat } from "@/types";
 
 import { tr } from "@/lib/i18n/tr";
@@ -17,10 +17,7 @@ export type EventInput = {
 
 const COLUMNS = "id,couple_id,created_by,title,note,color,start_day,end_day,repeat";
 const MIGRATION_HINT = () => tr("calendar.1");
-const reminderMigrationError = (error: Parameters<typeof dbError>[0]) =>
-  error?.message?.includes("reminder_at") || error?.message?.includes("reminder_offset_minutes")
-    ? new AppError(tr("reminder.migration"))
-    : dbError(error);
+const reminderMigrationError = (error: Parameters<typeof dbError>[0]) => explainDb(error, tr("reminder.migration"));
 
 const hhmm = (t: unknown) => (typeof t === "string" && t.length >= 5 ? t.slice(0, 5) : null);
 
@@ -38,7 +35,7 @@ export async function listEvents(coupleId: string, from: string, to: string): Pr
   let { data, error } = await run(`${COLUMNS},start_time,end_time,reminder_at,reminder_offset_minutes`);
   if (error) ({ data, error } = await run(`${COLUMNS},start_time,end_time`)); // миграция 045 ещё не применена: без напоминаний
   if (error) ({ data, error } = await run(COLUMNS)); // миграция 031 ещё не применена: события без времени
-  if (error) throw new AppError(MIGRATION_HINT());
+  if (error) throw explainDb(error, MIGRATION_HINT());
   return ((data ?? []) as unknown as CalendarEvent[]).map((e) => ({ ...e, start_time: hhmm(e.start_time), end_time: hhmm(e.end_time), reminder_at: e.reminder_at ?? null, reminder_offset_minutes: e.reminder_offset_minutes ?? null }));
 }
 

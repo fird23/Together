@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase";
-import { AppError, dbError } from "@/lib/errors";
+import { AppError, dbError, explainDb } from "@/lib/errors";
 import { AVATAR_BUCKET } from "@/lib/avatar";
 import { clearUrlCache } from "@/lib/signed-urls";
 
@@ -94,9 +94,9 @@ export async function setPartnerAlias(userId: string, partnerId: string, alias: 
   const value = alias?.trim() ?? "";
   if (!value) {
     const { error } = await db().from("partner_aliases").delete().eq("user_id", userId).eq("partner_id", partnerId);
-    if (error) throw dbError({ message: tr("profile.5") });
+    if (error) throw explainDb(error, tr("profile.5"));
     return;
   }
   const { error } = await db().from("partner_aliases").upsert({ user_id: userId, partner_id: partnerId, alias: value, updated_at: new Date().toISOString() });
-  if (error) throw dbError({ message: tr("profile.6") });
+  if (error) throw explainDb(error, tr("profile.6"));
 }

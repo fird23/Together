@@ -12,22 +12,28 @@ import { CalendarToolbar } from "@/components/couple/calendar-toolbar";
 import { CalendarMonthGrid } from "@/components/couple/calendar-month-grid";
 import { CalendarSelectedPanel } from "@/components/couple/calendar-selected-panel";
 import { CalendarContextMenu, type MenuState } from "@/components/couple/calendar-context-menu";
-import { formatMonthTitle, formatWeekTitle, mondayOf } from "@/utils/calendar-format";
+import { CalendarPickBar } from "@/components/couple/calendar-pick-bar";
+import type { CopyTarget } from "@/utils/calendar-copy";
+import { formatMonthTitle, formatWeekTitle, weekStartOf, weekdayIndex } from "@/utils/calendar-format";
+import { isSundayFirst } from "@/lib/clock-prefs";
 import { useCalendarEvents } from "@/hooks/use-calendar-events";
 import { useCalendarTodos } from "@/hooks/use-calendar-todos";
 import { setTodoDone } from "@/services/todos";
 import { featureOn } from "@/utils/features";
 import { createEvent, deleteEvent, updateEvent, type EventInput } from "@/services/calendar";
-import { dayShift, eventAuthor, eventsInRange, minToTime } from "@/utils/calendar";
+import { dayShift, eventAuthor, eventsInRange, minToTime, timeToMin } from "@/utils/calendar";
 import { shiftReminder } from "@/utils/event-reminder";
 import { addDays, todayISO } from "@/utils/days";
 import type { CalendarEvent, Todo } from "@/types";
 
 import { tr } from "@/lib/i18n/tr";
+import { useConfirm } from "@/hooks/use-confirm";
 type ViewMode = "month" | "week";
 
 export function CalendarPage() {
+  const sunFirst = isSundayFirst();
   const { couple, profile, partner } = useWorkspace();
+  const { confirm, confirmDialog } = useConfirm();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [whoState, setWhoState] = useState<"all" | "mine" | "partner">(() => {
     try { const v = window.localStorage.getItem("together-calendar-who"); return v === "mine" || v === "partner" ? v : "all"; } catch { return "all"; }
@@ -49,12 +55,12 @@ export function CalendarPage() {
   const setView = (next: ViewMode) => {
     setViewState(next);
     setMenu(null); setRangeMode(false);
-    if (next === "week") setWeekStart(mondayOf(anchor < head ? anchor : head));
+    if (next === "week") setWeekStart(weekStartOf(anchor < head ? anchor : head, sunFirst));
     try { window.localStorage.setItem("together-calendar-view", next); } catch { /* ignore */ }
   };
   const [cursor, setCursor] = useState(() => (initialDay ? new Date(`${initialDay}T12:00:00`) : new Date()));
   const [anchor, setAnchor] = useState(initialDay ?? today);
-  const [weekStart, setWeekStart] = useState(() => mondayOf(initialDay ?? today));
+  const [weekStart, setWeekStart] = useState(() => weekStartOf(initialDay ?? today, sunFirst));
   const [head, setHead] = useState(initialDay ?? today);
   // /calendar#new (кнопка «+» на телефоне) сразу открывает создание пометки на сегодня
   const [draft, setDraft] = useState<EventDraft | null>(() => (typeof window !== "undefined" && window.location.hash === "#new"
@@ -75,7 +81,7 @@ export function CalendarPage() {
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
-  const firstOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const firstOffset = (new Date(year, month, 1).getDay() + (sunFirst ? 0 : 6)) % 7;
   const gridStart = todayISO(new Date(year, month, 1 - firstOffset));
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i)); // 42 строк — дёшево, мемоизация не нужна
   const rangeFrom = view === "week" ? weekStart : cells[0];
@@ -132,6 +138,36 @@ export function CalendarPage() {
 
   const openNew = (start: string, end: string) => { setMenu(null); setDraft({ title: "", note: "", color: "rose", start, end, repeat: "none", allDay: true }); };
   const openEdit = (e: CalendarEvent) => { setMenu(null); setDraft({ id: e.id, title: e.title, note: e.note ?? "", color: e.color, start: e.series_start ?? e.start_day, end: e.series_end ?? e.end_day, repeat: e.repeat ?? "none", allDay: !e.start_time, startTime: e.start_time ?? undefined, endTime: e.end_time ?? undefined, reminderAt: e.reminder_at ?? null, reminderOffsetMinutes: e.reminder_offset_minutes ?? null, by: authorOf(e)?.name }); };
+  // Выбор нескольких событий: ПКМ или долгое нажатие на событие → «Выбрать»; дальше нажатия отмечают события
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<Map<string, CalendarEvent>>(() => new Map());
+  const pickedIds = useMemo(() => new Set(picked.keys()), [picked]);
+  // Выбранные события в их актуальном виде: после переноса даты у них уже другие
+  const latestPicked = () => [...picked.values()].map((p) => allEvents.find((e) => e.id === p.id) ?? p);
+  const stopPick = () => { setPicking(false); setPicked(new Map()); };
+  const togglePick = (ev: CalendarEvent) => setPicked((prev) => {
+    const next = new Map(prev);
+    if (next.has(ev.id)) next.delete(ev.id); else next.set(ev.id, ev);
+    return next;
+  });
+  const pickFromMenu = (ev: CalendarEvent) => { setMenu(null); setPicking(true); togglePick(ev); };
+  const clickEvent = (ev: CalendarEvent) => (picking ? togglePick(ev) : openEdit(ev));
+  const removePicked = async () => {
+    const list = latestPicked();
+    if (!list.length || !(await confirm({ title: tr("calendar.pick.confirmDelete", { n: list.length }) }))) return;
+    await copy.removeMany(list);
+    stopPick();
+  };
+  const duplicatePicked = async (target: CopyTarget) => {
+    await copy.copyMany(latestPicked(), target);
+    stopPick();
+  };
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !draft) { setPicking(false); setPicked(new Map()); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picking, draft]);
 
   async function save(input: EventInput, id?: string) {
     if (!couple || !profile) return;
@@ -141,7 +177,7 @@ export function CalendarPage() {
   async function remove(id: string) { await deleteEvent(id); await reload(); }
   async function removeWithConfirm(e: CalendarEvent) {
     setMenu(null); setActionError("");
-    if (!window.confirm(e.repeat && e.repeat !== "none" ? tr("calendar-page.1", { title: e.title }) : tr("calendar-event-modal.9", { title: e.title }))) return;
+    if (!(await confirm({ title: e.repeat && e.repeat !== "none" ? tr("calendar-page.1", { title: e.title }) : tr("calendar-event-modal.9", { title: e.title }) }))) return;
     try { await remove(e.id); } catch (err) { setActionError(err instanceof Error ? err.message : tr("calendar-page.2")); }
   }
 
@@ -152,14 +188,44 @@ export function CalendarPage() {
     setDropDay(null);
     if (!drag || toIso === drag.from) return;
     const { ev } = drag;
-    if (drag.copy) { await copy.placeCopy(ev, toIso, null); return; } // Alt/Ctrl + перетаскивание: копия, оригинал остаётся
     const delta = dayShift(drag.from, toIso);
-    if (ev.repeat && ev.repeat !== "none" && !window.confirm(tr("calendar-page.3", { title: ev.title, v: delta > 0 ? "+" : "", delta }))) return;
+    // Если перетаскивают одно из выбранных событий, вместе с ним едут все выбранные
+    const group = picking && picked.has(ev.id) && picked.size > 1 ? latestPicked() : null;
+    if (drag.copy) {
+      if (group) { for (const g of group) await copy.placeCopy(g, addDays(g.start_day, delta), null); return; }
+      await copy.placeCopy(ev, toIso, null); // Alt/Ctrl + перетаскивание: копия, оригинал остаётся
+      return;
+    }
+    if (group) { await shiftMany(group, delta, 0, tr("calendar-page.4")); return; }
+    if (ev.repeat && ev.repeat !== "none" && !(await confirm({ title: tr("calendar-page.3", { title: ev.title, v: delta > 0 ? "+" : "", delta }), tone: "primary" }))) return;
     setActionError("");
     try {
       await updateEvent(ev.id, { title: ev.title, note: ev.note ?? "", color: ev.color, start: addDays(ev.series_start ?? ev.start_day, delta), end: addDays(ev.series_end ?? ev.end_day, delta), repeat: ev.repeat ?? "none", reminderAt: shiftReminder(ev, delta), reminderOffsetMinutes: ev.reminder_offset_minutes ?? null });
       await reload();
     } catch (err) { setActionError(err instanceof Error ? err.message : tr("calendar-page.4")); }
+  }
+
+  /**
+   * Сдвигает сразу несколько событий: на deltaDays дней и (у событий со временем) на deltaMin минут.
+   * Продолжительность сохраняется, время не уходит за пределы суток.
+   */
+  async function shiftMany(events: CalendarEvent[], deltaDays: number, deltaMin: number, failMessage: string) {
+    const repeating = events.filter((e) => e.repeat && e.repeat !== "none").length;
+    if (repeating && !(await confirm({ title: tr("calendar.pick.confirmMove", { n: repeating }), tone: "primary" }))) { await reload(); return; }
+    setActionError("");
+    try {
+      for (const ev of events) {
+        const base = { title: ev.title, note: ev.note ?? "", color: ev.color, repeat: ev.repeat ?? "none" as const, start: addDays(ev.series_start ?? ev.start_day, deltaDays), end: addDays(ev.series_end ?? ev.end_day, deltaDays), reminderOffsetMinutes: ev.reminder_offset_minutes ?? null };
+        if (ev.start_time && ev.end_time) {
+          const length = timeToMin(ev.end_time) - timeToMin(ev.start_time);
+          const startMin = Math.min(Math.max(timeToMin(ev.start_time) + deltaMin, 0), Math.max(1440 - length, 0));
+          await updateEvent(ev.id, { ...base, startTime: minToTime(startMin), endTime: minToTime(startMin + length), reminderAt: shiftReminder(ev, deltaDays, minToTime(startMin)) });
+        } else {
+          await updateEvent(ev.id, { ...base, reminderAt: shiftReminder(ev, deltaDays) });
+        }
+      }
+    } catch (err) { setActionError(err instanceof Error ? err.message : failMessage); }
+    await reload();
   }
 
   /** Новое событие со временем из недельного вида. */
@@ -171,7 +237,12 @@ export function CalendarPage() {
   /** Перенос или растягивание блока в неделе: меняет день и время (у повторяющегося события сдвигается вся серия). */
   async function changeTimes(ev: CalendarEvent, day: string, startMin: number, endMin: number) {
     const delta = dayShift(ev.start_day, day);
-    if (ev.repeat && ev.repeat !== "none" && !window.confirm(tr("calendar.confirmSeries", { title: ev.title, shift: delta ? tr("calendar-page.7", { v: delta > 0 ? "+" : "", delta }) : "" }))) { await reload(); return; }
+    // Перенос (не растягивание) одного из выбранных блоков двигает все выбранные на столько же
+    if (picking && picked.has(ev.id) && picked.size > 1 && ev.start_time && ev.end_time && endMin - startMin === timeToMin(ev.end_time) - timeToMin(ev.start_time)) {
+      await shiftMany(latestPicked(), delta, startMin - timeToMin(ev.start_time), tr("calendar-page.8"));
+      return;
+    }
+    if (ev.repeat && ev.repeat !== "none" && !(await confirm({ title: tr("calendar.confirmSeries", { title: ev.title, shift: delta ? tr("calendar-page.7", { v: delta > 0 ? "+" : "", delta }) : "" }), tone: "primary" }))) { await reload(); return; }
     setActionError("");
     try {
       await updateEvent(ev.id, {
@@ -192,7 +263,7 @@ export function CalendarPage() {
   const removeSelected = async () => {
     setMenu(null);
     const ids = new Set(selectedEvents.map((e) => e.id));
-    if (!window.confirm(tr("calendar-page.9", { size: ids.size }))) return;
+    if (!(await confirm({ title: tr("calendar-page.9", { size: ids.size }) }))) return;
     await copy.removeMany(selectedEvents);
   };
   const weekShift = (n: number) => { setWeekStart((w) => addDays(w, 7 * n)); setMenu(null); };
@@ -277,7 +348,7 @@ export function CalendarPage() {
       <section className="dashboard-card calendar-full-card">
         <CalendarToolbar
           view={view} weekTitle={weekTitle} monthName={monthName} onView={setView} onAdd={addNew}
-          onWeekShift={weekShift} onWeekToday={() => setWeekStart(mondayOf(today))}
+          onWeekShift={weekShift} onWeekToday={() => setWeekStart(weekStartOf(today, sunFirst))}
           onMonthShift={monthShift} onMonthToday={() => { goTo(new Date()); setAnchor(today); setHead(today); }}
           who={who} onWho={setWho} partnerName={partner?.display_name ?? null}
         />
@@ -303,8 +374,8 @@ export function CalendarPage() {
           cancelPress={cancelPress}
           onChipDragStart={(e, ev, from) => { dragEvent.current = { ev, from, copy: e.altKey || e.ctrlKey }; e.dataTransfer.effectAllowed = "copyMove"; e.dataTransfer.setData("text/plain", ev.id); setMenu(null); }}
           onChipDragEnd={() => { dragEvent.current = null; setDropDay(null); }}
-          onChipContext={onChipContext} onChipHover={copy.setHoverEvent} onEdit={openEdit} onOpenTodos={() => router.push("/todos")}
-          authorOf={authorOf}
+          onChipContext={onChipContext} onChipHover={copy.setHoverEvent} onEdit={clickEvent} onOpenTodos={() => router.push("/todos")}
+          authorOf={authorOf} picked={pickedIds}
         />
         <p className="cal-hint cal-hint-desktop">{tr("calendar-page.12")}</p>
         <p className="cal-hint cal-hint-touch">{tr("calendar-page.13")}</p>
@@ -318,7 +389,8 @@ export function CalendarPage() {
               todos={todos}
               onCreate={openNewTimed}
               onCreateAllDay={(day) => openNew(day, day)}
-              onEdit={openEdit}
+              onEdit={clickEvent}
+              picked={pickedIds}
               onChangeTimes={(ev, day, s, e) => void changeTimes(ev, day, s, e)}
               onCopyTimes={(ev, day, s, e) => void copy.copyToPlace(ev, day, s, e)}
               onOpenTodos={() => router.push("/todos")}
@@ -339,7 +411,7 @@ export function CalendarPage() {
       {view === "month" && (
       <CalendarSelectedPanel
         selStart={selStart} selEnd={selEnd} selCount={selCount} events={selectedEvents} todos={selectedTodos}
-        onAdd={() => openNew(selStart, selEnd)} onEdit={openEdit} onRemove={(ev) => void removeWithConfirm(ev)}
+        onAdd={() => openNew(selStart, selEnd)} onEdit={clickEvent} picked={pickedIds} onRemove={(ev) => void removeWithConfirm(ev)}
         onToggleTodo={(t) => void toggleTodo(t)} onOpenTodos={() => router.push("/todos")} onEventContext={onChipContext} authorOf={authorOf}
       />
       )}
@@ -350,8 +422,8 @@ export function CalendarPage() {
           inSelection={inSelection} newStart={newStart} newEnd={newEnd}
           onNew={openNew}
           onPickRange={(iso) => { setAnchor(iso); setHead(iso); setRangeMode(true); setMenu(null); }}
-          onPickWeek={(iso) => { const w = (new Date(`${iso}T12:00:00`).getDay() + 6) % 7; setAnchor(addDays(iso, -w)); setHead(addDays(iso, 6 - w)); setMenu(null); }}
-          onToday={() => { setAnchor(today); setHead(today); goTo(new Date()); setWeekStart(mondayOf(today)); }}
+          onPickWeek={(iso) => { const w = weekdayIndex(iso, sunFirst); setAnchor(addDays(iso, -w)); setHead(addDays(iso, 6 - w)); setMenu(null); }}
+          onToday={() => { setAnchor(today); setHead(today); goTo(new Date()); setWeekStart(weekStartOf(today, sunFirst)); }}
           onEdit={openEdit} onRemove={(ev) => void removeWithConfirm(ev)}
           clipboard={copy.clipboard} selectedEventCount={new Set(selectedEvents.map((e) => e.id)).size}
           onNewAtSlot={(day, minute) => openNewTimed(day, minute, Math.min(minute + 60, 1440))} onNewAllDay={(day) => openNew(day, day)}
@@ -361,10 +433,14 @@ export function CalendarPage() {
           onDuplicate={duplicateEvent}
           onCopyTo={(ev, target) => { setMenu(null); void copy.copyTo(ev, target); }}
           onColor={(ev, color) => { setMenu(null); void copy.recolor(ev, color); }}
+          onPick={pickFromMenu} isPicked={(ev) => pickedIds.has(ev.id)}
         />
       )}
 
+      {picking && <CalendarPickBar count={picked.size} onDuplicate={(target) => void duplicatePicked(target)} onRemove={() => void removePicked()} onCancel={stopPick} />}
+
       <CalendarEventModal draft={draft} onClose={() => setDraft(null)} onSave={save} onDelete={remove} />
+      {confirmDialog}
     </div>
   );
 }

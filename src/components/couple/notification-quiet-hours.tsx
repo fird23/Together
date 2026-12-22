@@ -1,5 +1,6 @@
 "use client";
 
+import { formatHour } from "@/lib/clock-prefs";
 import { Moon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 
@@ -12,7 +13,7 @@ type Props = {
 };
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
+const hourLabel = (h: number) => formatHour(h);
 
 /** Тихие часы: в это время пуши не приходят, а в колокольчике уведомления сохраняются. */
 export function NotificationQuietHours({ enabled, from, to, onChange }: Props) {

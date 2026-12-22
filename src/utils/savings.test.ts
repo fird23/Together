@@ -1,25 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { crossedMilestones, finishDate, formatRub, goalProgress, parseRub, planPerWeek, requiredPerWeek, weeklyPace, weeksLeft } from "@/utils/savings";
+import { crossedMilestones, finishDate, formatMoney, goalProgress, parseMoney, planPerWeek, requiredPerWeek, weeklyPace, weeksLeft } from "@/utils/savings";
 
 const TODAY = "2026-11-20";
 const nbsp = (s: string) => s.replace(/[\u00A0\u202F]/g, " ");
 
-describe("formatRub", () => {
+describe("formatMoney", () => {
   it("целые суммы без копеек, с пробелами и знаком рубля", () => {
-    expect(nbsp(formatRub(11500))).toBe("11 500 ₽");
-    expect(nbsp(formatRub(0))).toBe("0 ₽");
+    expect(nbsp(formatMoney(11500))).toBe("11 500 ₽");
+    expect(nbsp(formatMoney(0))).toBe("0 ₽");
   });
   it("копейки показываются, если они есть", () => {
-    expect(nbsp(formatRub(11499.9))).toBe("11 499,90 ₽");
+    expect(nbsp(formatMoney(11499.9))).toBe("11 499,90 ₽");
   });
 });
 
-describe("parseRub", () => {
+describe("parseMoney", () => {
   it.each([["11500", 11500], ["11 500", 11500], ["11 500 ₽", 11500], ["11500,5", 11500.5], ["11500.50", 11500.5], ["11.500", 11500], ["11.500,25", 11500.25], ["  300 р.", 300]])("%s → %s", (input, expected) => {
-    expect(parseRub(input)).toBe(expected);
+    expect(parseMoney(input)).toBe(expected);
   });
   it.each([[""], ["abc"], ["12,345"], ["-5"], ["1e3"], ["12.3.4"]])("«%s» — не сумма", (input) => {
-    expect(parseRub(input)).toBeNull();
+    expect(parseMoney(input)).toBeNull();
   });
 });
 

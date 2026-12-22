@@ -18,6 +18,7 @@ var mode=dark?"dark":"light";
 d.dataset.theme=t;d.dataset.mode=mode;
 d.dataset.patterns=localStorage.getItem("together-patterns")==="off"?"off":"on";
 var dc=localStorage.getItem("together-decor");d.dataset.decor=dc==="off"?"off":(dc==="full"||dc==="on")?"full":"top";
+var ts=localStorage.getItem("together-text-size");d.dataset.textSize=ts==="large"||ts==="xlarge"?ts:"normal";
 var lg=localStorage.getItem(${JSON.stringify(LANG_STORAGE_KEY)});d.lang=lg==="en"?"en":"ru";
 var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",bg[t][mode]);
 }catch(e){}})();`;

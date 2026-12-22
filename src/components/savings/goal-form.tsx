@@ -13,7 +13,8 @@ import { genericError } from "@/lib/errors";
 import { cn } from "@/utils/cn";
 import { previewProduct } from "@/services/price";
 import { normalizeLink } from "@/utils/link";
-import { formatRub, parseRub } from "@/utils/savings";
+import { formatMoney, parseMoney } from "@/utils/savings";
+import { getMoneyCurrency } from "@/utils/money";
 import type { Goal, GoalFields, GoalScope } from "@/services/savings";
 import type { EventColor } from "@/types";
 
@@ -54,6 +55,8 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
   const [image, setImage] = useState<string | null>(goal?.image_url ?? null);
   const [checking, setChecking] = useState(false);
   const [found, setFound] = useState<{ ok: boolean; text: string } | null>(null);
+  // Цену по ссылке определяем только в рублях
+  const canTrack = getMoneyCurrency() === "RUB";
 
   async function fetchFromLink() {
     setError(""); setFound(null);
@@ -69,7 +72,7 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
       if (info.price !== null) {
         setPrice(String(info.price).replace(".", ","));
         setTracked(true);
-        setFound({ ok: true, text: tr("goal-form.6", { v: formatRub(info.price) }) });
+        setFound({ ok: true, text: tr("goal-form.6", { v: formatMoney(info.price) }) });
       } else {
         setTracked(false);
         setFound({ ok: false, text: info.problem === "not-rubles" ? tr("goal-form.7") : tr("goal-form.8") });
@@ -86,11 +89,11 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
     setError("");
     const name = title.trim();
     if (!name) return setError(tr("goal-form.9"));
-    const cost = parseRub(price);
+    const cost = parseMoney(price);
     if (cost === null || cost <= 0 || cost > MAX_PRICE) return setError(tr("goal-form.10"));
     let href: string | null = null;
     try { href = normalizeLink(link); } catch { return setError(tr("goal-form.4")); }
-    const plan = planAmount.trim() ? parseRub(planAmount) : null;
+    const plan = planAmount.trim() ? parseMoney(planAmount) : null;
     if (planAmount.trim() && (plan === null || plan <= 0)) return setError(tr("goal-form.11"));
     setBusy(true);
     try {
@@ -128,7 +131,8 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
       <TextField label={tr("goal-form.15")} value={link} onChange={(e) => { setLink(e.target.value); setFound(null); }} inputMode="url" placeholder="https://" />
       {link.trim() && (
         <div className="-mt-1 rounded-2xl bg-milk p-3">
-          <div className="flex flex-wrap items-center gap-3">
+          {!canTrack && <p className="text-sm text-ink-soft">{tr("goal.link.rubOnly")}</p>}
+          {canTrack && <><div className="flex flex-wrap items-center gap-3">
             {image && <PlainImage src={image} className="size-12 shrink-0 rounded-lg object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
             <Button type="button" variant="secondary" size="sm" onClick={() => void fetchFromLink()} loading={checking}>{tr("goal-form.16")}</Button>
           </div>
@@ -136,7 +140,7 @@ function GoalForm({ goal, hasPartner, onClose, onSubmit }: Omit<Props, "open">) 
           <label className="mt-3 flex items-center justify-between gap-4 text-sm">
             <span>{tr("goal-form.17")}<span className="block text-ink-soft">{tr("goal-form.18")}</span></span>
             <Switch checked={tracked} onChange={setTracked} label={tr("goal-form.17")} disabled={!found?.ok && !goal?.link} />
-          </label>
+          </label></>}
         </div>
       )}
       <TextField label={tr("goal-form.19")} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="11 500" disabled={tracked}

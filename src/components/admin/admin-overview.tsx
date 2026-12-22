@@ -7,6 +7,7 @@ import type { AdminOverview, DayCount, ErrorGroup } from "@/types";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
+import { LoadingState } from "@/components/ui/spinner";
 const USAGE_LABELS: Record<string, string> = lazyI18n(() => ({
   habit_checkins: tr("admin-overview.1"), todos_done: tr("admin-overview.2"), moods: tr("admin-overview.3"), gratitude: tr("dashboard-view.22"), talk_threads: tr("admin-overview.4"),
   talk_replies: tr("admin-overview.5"), calendar_events: tr("notification-settings.4"), wishes: tr("admin-overview.6"), album_items: tr("admin-overview.7"),
@@ -75,7 +76,7 @@ export function AdminOverviewPanels({ onMissing }: { onMissing: () => void }) {
     return () => { alive = false; };
   }, [onMissing]);
 
-  if (loading) return <p className="mb-8 text-sm text-ink-soft">{tr("admin-overview.21")}</p>;
+  if (loading) return <LoadingState label={tr("admin-overview.21")} className="mb-8" />;
   if (!data) return <p className="mb-8 rounded-xl bg-sand-100 px-4 py-3 text-sm text-ink-soft">{tr("admin-overview.22")}</p>;
 
   const { users, couples, usage_7d: usage, push, support } = data;

@@ -3,6 +3,7 @@ import { fetchAllRows } from "@/lib/paged";
 import type { EventColor } from "@/types";
 
 import { tr } from "@/lib/i18n/tr";
+import { reportDbFailure } from "@/lib/errors";
 export type Habit = {
   id: string; couple_id: string; owner_id: string | null; scope: "shared" | "personal"; title: string; created_at: string;
   color?: EventColor | null; icon?: string | null; week_days?: number[] | null; per_week?: number | null;
@@ -55,6 +56,7 @@ export async function loadHabitData(coupleId: string): Promise<HabitData> {
 
 export async function insertHabit(row: Record<string, unknown>): Promise<boolean> {
   const { error } = await db().from("habits").insert(row);
+  if (error) reportDbFailure(error);
   return !error;
 }
 
@@ -64,13 +66,14 @@ export async function setHabitCheckin(habitId: string, userId: string, day: stri
   const { error } = checked
     ? await table.insert({ habit_id: habitId, user_id: userId, day })
     : await table.delete().eq("habit_id", habitId).eq("user_id", userId).eq("day", day);
+  if (error) reportDbFailure(error);
   return !error;
 }
 
 /** Сохраняет число за день: база сама ставит или снимает отметку «выполнено» по норме. Возвращает, достигнута ли норма. */
 export async function saveHabitProgress(habitId: string, day: string, value: number): Promise<boolean> {
   const { data, error } = await db().rpc("set_habit_progress", { p_habit: habitId, p_day: day, p_value: value });
-  if (error) throw new Error("progress failed");
+  if (error) { reportDbFailure(error); throw new Error("progress failed"); }
   return data === true;
 }
 
@@ -82,5 +85,6 @@ export async function updateHabitRow(id: string, fields: Record<string, unknown>
 
 export async function deleteHabitRow(id: string): Promise<boolean> {
   const { error } = await db().from("habits").delete().eq("id", id);
+  if (error) reportDbFailure(error);
   return !error;
 }

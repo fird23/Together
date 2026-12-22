@@ -14,6 +14,8 @@ import { saveSubscription } from "@/services/notifications";
 import { cn } from "@/utils/cn";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+import { LoadingState } from "@/components/ui/spinner";
+import { useConfirm } from "@/hooks/use-confirm";
 const ago = (iso: string) => {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
   if (min < 1) return tr("notification-bell.1");
@@ -29,6 +31,7 @@ const ago = (iso: string) => {
 /** Кнопка уведомлений в шапке: список уведомлений, счётчик непрочитанных и включение на этом устройстве. */
 export function NotificationBell() {
   const { profile } = useWorkspace();
+  const { confirm, confirmDialog } = useConfirm();
   const router = useRouter();
   const push = usePush();
   const inbox = useInbox();
@@ -83,7 +86,7 @@ export function NotificationBell() {
             <p className="font-semibold">{tr("notification-banner.1")}</p>
             <div className="flex items-center gap-1">
               {inbox.unread > 0 && <button type="button" onClick={() => void inbox.readAll()} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-accent-700 hover:bg-sand-100"><Check className="size-3.5" aria-hidden /> {tr("notification-bell.7")}</button>}
-              {items.length > 0 && <button type="button" onClick={() => { if (window.confirm(tr("notification-bell.8"))) void inbox.clear(); }} aria-label={tr("notification-bell.9")} className="grid size-7 place-items-center rounded-lg text-ink-faint hover:bg-sand-100 hover:text-danger"><Trash2 className="size-4" aria-hidden /></button>}
+              {items.length > 0 && <button type="button" onClick={async () => { if (await confirm({ title: tr("notification-bell.8") })) void inbox.clear(); }} aria-label={tr("notification-bell.9")} className="grid size-7 place-items-center rounded-lg text-ink-faint hover:bg-sand-100 hover:text-danger"><Trash2 className="size-4" aria-hidden /></button>}
             </div>
           </div>
 
@@ -98,9 +101,9 @@ export function NotificationBell() {
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
             {inbox.items === null ? (
-              <p className="px-2 py-6 text-center text-sm text-ink-faint">{tr("hero-photo-settings.18")}</p>
+              <LoadingState className="justify-center py-6" />
             ) : inbox.failed && items.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-ink-faint">{tr("notification-bell.10")}</p>
+              <p className="px-3 py-6 text-center text-sm text-ink-faint">{inbox.failed}</p>
             ) : items.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm leading-relaxed text-ink-faint">{tr("notification-bell.11")}</p>
             ) : (
@@ -132,6 +135,7 @@ export function NotificationBell() {
           </div>
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

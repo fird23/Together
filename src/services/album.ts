@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase";
-import { AppError, dbError } from "@/lib/errors";
+import { AppError, dbError, explainDb } from "@/lib/errors";
 import { compressImage } from "@/lib/image";
 import { LONG_CACHE, signedUrls } from "@/lib/signed-urls";
 import { MAX_VIDEO_BYTES, VideoError, compressVideo, fmtMB, isVideo, readVideoMeta } from "@/lib/video";
@@ -19,7 +19,7 @@ export async function listAlbum(coupleId: string, limit?: number): Promise<Album
   };
   let { data, error } = await run(`${BASE_COLUMNS},kind,duration_sec,size_bytes`);
   if (error) ({ data, error } = await run(BASE_COLUMNS)); // миграция 034 ещё не применена: только фото
-  if (error) throw new AppError(tr("album.3", { MIGRATION_HINT: MIGRATION_HINT() }));
+  if (error) throw explainDb(error, tr("album.3", { MIGRATION_HINT: MIGRATION_HINT() }));
   return (data ?? []) as unknown as AlbumPhoto[];
 }
 
@@ -96,7 +96,7 @@ export async function uploadAlbumItem(coupleId: string, userId: string, file: Fi
     }
   } catch (e) {
     if (uploaded.length) await storage.remove(uploaded);
-    if (e instanceof Error && (e as { storage?: boolean }).storage) throw new AppError(video ? tr("album.8", { VIDEO_HINT: VIDEO_HINT() }) : tr("album.9", { MIGRATION_HINT: MIGRATION_HINT() }));
+    if (e instanceof Error && (e as { storage?: boolean }).storage) throw explainDb(e, video ? tr("album.8", { VIDEO_HINT: VIDEO_HINT() }) : tr("album.9", { MIGRATION_HINT: MIGRATION_HINT() }));
     throw e;
   }
 
@@ -105,7 +105,7 @@ export async function uploadAlbumItem(coupleId: string, userId: string, file: Fi
   if (error && !video) ({ error } = await db().from("album_photos").insert(row)); // миграция 034 ещё не применена: фото без служебных колонок
   if (error) {
     await storage.remove(uploaded);
-    throw video ? new AppError(tr("album.10", { VIDEO_HINT: VIDEO_HINT() })) : dbError(error);
+    throw video ? explainDb(error, tr("album.10", { VIDEO_HINT: VIDEO_HINT() })) : dbError(error);
   }
 }
 

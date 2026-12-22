@@ -18,6 +18,7 @@ import { useLoad } from "@/hooks/use-load";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
 import { lazyI18n } from "@/lib/i18n/lazy";
+import { LoadingState } from "@/components/ui/spinner";
 const KINDS: { id: TicketKind; label: string; icon: LucideIcon; hint: string }[] = lazyI18n(() => ([
   { id: "idea", label: tr("admin-view.1"), icon: Lightbulb, hint: tr("support-view.1") },
   { id: "bug", label: tr("admin-view.2"), icon: Bug, hint: tr("support-view.2") },
@@ -158,7 +159,7 @@ export function SupportView() {
         <aside>
           <h2 className="mb-3 font-serif text-xl font-semibold">{tr("support-view.20")}</h2>
           {tickets === null ? (
-            <p className="text-sm text-ink-soft">{tr("hero-photo-settings.18")}</p>
+            <LoadingState />
           ) : listError ? (
             <Alert tone="error">{listError}</Alert>
           ) : tickets.length === 0 ? (

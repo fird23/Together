@@ -9,6 +9,7 @@ import { colorHex } from "@/utils/calendar";
 import type { EventColor } from "@/types";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+import { lastDbFailure } from "@/lib/errors";
 type Target = { id: string; title: string; icon?: string | null; color?: EventColor | null; target_value: number; unit?: string | null };
 
 export const fmtAmount = (n: number) => new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: 2 }).format(n);
@@ -48,7 +49,7 @@ function Body({ habit, dayLabel, current, onClose, onSave }: { habit: Target; da
   async function save(v: number) {
     setPending(true); setError("");
     try { await onSave(v); onClose(); }
-    catch { setError(tr("habit-progress-modal.1")); setPending(false); }
+    catch { setError(lastDbFailure(tr("habit-progress-modal.1"))); setPending(false); }
   }
 
   return (

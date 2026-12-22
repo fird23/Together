@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase";
-import { AppError, dbError } from "@/lib/errors";
+import { AppError, dbError, explainDb } from "@/lib/errors";
 import { TODO_STORED_MAX } from "@/utils/todo-title";
 import type { EventColor, Todo } from "@/types";
 
@@ -16,6 +16,7 @@ export async function listTodos(coupleId: string): Promise<Todo[]> {
   const ordered = await db().from("todos").select(`${COLS},sort_order`).eq("couple_id", coupleId).order("created_at", { ascending: false }).limit(300);
   if (!ordered.error) return (ordered.data ?? []) as Todo[];
   const { data, error } = await db().from("todos").select(COLS).eq("couple_id", coupleId).order("created_at", { ascending: false }).limit(300);
+  if (error) throw explainDb(error, tr("todos.2"));
   return (data ?? []) as Todo[];
 }
 

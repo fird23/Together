@@ -8,7 +8,7 @@ import { VIEW, baseAngle, baseRange, centroid, pop, sectorPath } from "@/utils/m
 
 import { tr } from "@/lib/i18n/tr";
 const hue = (value: string) => ({ "--mood-hue": value }) as CSSProperties;
-const at = (c: { x: number; y: number }, size: number): CSSProperties => ({ left: `${c.x}%`, top: `${c.y}%`, width: `${size}%` });
+const at = (c: { x: number; y: number }, size: number, dy = 0): CSSProperties => ({ left: `${c.x}%`, top: `${c.y + dy}%`, width: `${size}%` });
 
 /**
  * Внешнее кольцо всегда поделено на 12 равных ячеек.
@@ -42,6 +42,8 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<{ over: string | null; moved: boolean } | null>(null);
   const focusFirst = useRef(false);
+  // Касание, открывшее категорию, заканчивается «кликом» уже по новому оттенку под пальцем: его нужно игнорировать
+  const ignoreClick = useRef(false);
 
   const n = MOOD_WHEEL.length;
   const activeIndex = MOOD_WHEEL.findIndex((c) => c.id === open);
@@ -83,6 +85,7 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
     const cat = (e.target as Element).closest<SVGElement>("[data-cat]")?.dataset.cat;
     if (!cat) return;
     drag.current = { over: null, moved: false };
+    ignoreClick.current = true;
     setOpen(cat);
     setPreview(null);
     if (e.pointerType === "touch" && "vibrate" in navigator) navigator.vibrate(8);
@@ -92,8 +95,7 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
     if (!d) return;
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<SVGElement>("[data-cat],[data-mood]");
     const mood = el?.dataset.mood ?? null;
-    const cat = el?.dataset.cat;
-    if (cat && cat !== open) { setOpen(cat); setPreview(null); d.over = null; return; } // перешли на другой сектор
+    // На телефоне категория выбирается касанием, а палец можно вести только к оттенку: так сектор не «убегает» из-под пальца
     if (mood) d.moved = true;
     d.over = mood;
     setPreview(mood);
@@ -101,6 +103,7 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
   function pointerUp() {
     const d = drag.current;
     drag.current = null;
+    if (ignoreClick.current) window.setTimeout(() => { ignoreClick.current = false; }, 500);
     if (d?.moved && d.over) choose(d.over);
   }
 
@@ -175,8 +178,8 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
               d={sectorPath(a1, a2, subRing.subIn, subRing.subOut)} data-mood={id} style={{ ...hue(active.hue), transform: `translate(${shift.x}px, ${shift.y}px)`, ["--i" as string]: k }}
               tabIndex={0} role="button" aria-label={m.label} aria-pressed={selected === id}
               onPointerEnter={(e) => { if (e.pointerType === "mouse") setPreview(id); }}
-              onFocus={() => setPreview(id)} onBlur={() => setPreview(null)}
-              onClick={() => choose(id)} onKeyDown={(e) => keyOnSub(e, id)}
+              onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setPreview(id); }} onBlur={() => setPreview(null)}
+              onClick={() => { if (!ignoreClick.current) choose(id); }} onKeyDown={(e) => keyOnSub(e, id)}
             />
           );
         })}
@@ -189,8 +192,9 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
           const shift = open === cat.id ? pop(baseAngle(i, n), 7) : { x: 0, y: 0 };
           const c = centroid(a1, a2, baseRing.baseIn, baseRing.baseOut);
           return (
-            <span key={cat.id} className={`mw-icon mw-icon-base ${open && open !== cat.id ? "is-dim" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, open ? 12.5 : 11) }}>
+            <span key={cat.id} className={`mw-icon mw-icon-base ${open && open !== cat.id ? "is-dim" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, open ? 12.5 : 11, open ? 0 : -1.8) }}>
               <MoodIcon mood={cat.face} size={44} />
+              {!open && <span className="mw-label mw-label-base">{cat.label}</span>}
             </span>
           );
         })}
@@ -198,10 +202,12 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
       {active && active.moods.map((id, k) => {
         const [a1, a2] = subCell(activeAngle, k, active.moods.length);
         const c = centroid(a1, a2, subRing.subIn, subRing.subOut);
+        const m = moodOf(id)!;
         const shift = preview === id ? pop((a1 + a2) / 2, 6) : { x: 0, y: 0 };
         return (
-          <span key={id} className={`mw-icon mw-icon-sub ${preview === id ? "is-hot" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, SUB_ICON), ["--i" as string]: k } as CSSProperties} aria-hidden="true">
+          <span key={id} className={`mw-icon mw-icon-sub ${preview === id ? "is-hot" : ""}`} style={{ ...at({ x: c.x + (shift.x / VIEW) * 100, y: c.y + (shift.y / VIEW) * 100 }, SUB_ICON, -2.4), ["--i" as string]: k } as CSSProperties} aria-hidden="true">
             <MoodIcon mood={id} size={34} />
+            <span className="mw-label mw-label-sub">{m.label}</span>
           </span>
         );
       })}

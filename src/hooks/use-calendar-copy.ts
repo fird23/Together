@@ -59,6 +59,14 @@ export function useCalendarCopy({ coupleId, userId, reload, setError, shortcutsE
     say(tr("use-calendar-copy.4", { title: ev.title }));
   }, [coupleId, userId, run, say]);
 
+  /** Копии нескольких событий сразу (завтра, через неделю или месяц). Повторы одной серии копируются один раз. */
+  const copyMany = useCallback(async (events: CalendarEvent[], target: CopyTarget) => {
+    if (!coupleId || !userId || !events.length) return;
+    const unique = [...new Map(events.map((e) => [e.id, e])).values()];
+    await run(async () => { for (const ev of unique) await createEvent(coupleId, userId, copyForTarget(ev, target)); }, tr("use-calendar-copy.3"));
+    say(tr("calendar.pick.copied", { n: unique.length }));
+  }, [coupleId, userId, run, say]);
+
   /** Копия блока недели на новое место (перетаскивание с Alt). */
   const copyToPlace = useCallback(async (ev: CalendarEvent, day: string, startMin: number, endMin: number) => {
     if (!coupleId || !userId) return;
@@ -107,5 +115,5 @@ export function useCalendarCopy({ coupleId, userId, reload, setError, shortcutsE
     return () => window.removeEventListener("keydown", onKey);
   }, [shortcutsEnabled]);
 
-  return { clipboard, notice, copyEvent, paste, placeCopy, copyTo, copyToPlace, recolor, removeMany, setHoverEvent, setHoverCell };
+  return { clipboard, notice, copyEvent, paste, placeCopy, copyTo, copyMany, copyToPlace, recolor, removeMany, setHoverEvent, setHoverCell };
 }

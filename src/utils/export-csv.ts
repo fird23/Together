@@ -4,6 +4,7 @@ import { scheduleLabel } from "@/utils/habit-stats";
 import type { CalendarEvent, Todo } from "@/types";
 
 import { tr } from "@/lib/i18n/tr";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { lazyI18n } from "@/lib/i18n/lazy";
 type Cell = string | number | boolean | null | undefined;
 
@@ -36,6 +37,13 @@ export type ExportData = {
   gratitude: { user_id: string; day: string; text: string }[];
   wishes: { owner_id: string; title: string; details: string | null; link: string | null; media_path: string | null; created_at: string }[];
   events: CalendarEvent[];
+  /** Списки «посмотреть» и «почитать». Поле необязательное: у старых наборов данных его нет. */
+  /** Открытки, которые видел этот человек (текст и подпись; картинку можно скачать в приложении). */
+  postcards?: { author_id: string; to_id: string | null; design: { text?: string; sign?: string }; created_at: string; opened_at: string | null }[];
+  /** Холсты и объекты на них с подписями (рисунки и фигуры без текста тоже перечислены). */
+  boards?: { id: string; title: string }[];
+  boardItems?: { board_id: string; kind: string; data: { text?: string }; created_by: string; created_at: string }[];
+  watchlist?: { added_by: string; kind: "watch" | "read"; format: string | null; title: string; note: string | null; link: string | null; media_path: string | null; status: "want" | "doing" | "done"; ratings: Record<string, number>; done_at: string | null; created_at: string }[];
   threads: { id: string; author_id: string; kind: string; body: string; resolved: boolean; created_at: string; media_path?: string | null }[];
   replies: { thread_id: string; author_id: string; body: string; created_at: string; media_path?: string | null }[];
   goals: { id: string; owner_id: string; scope: "shared" | "personal"; title: string; link: string | null; price: number; deadline: string | null; archived_at: string | null; created_at: string }[];
@@ -46,7 +54,7 @@ export type ExportData = {
 /** Файл фото в архиве по ключу «бакет:путь». */
 export type MediaNames = Map<string, string>;
 
-const REPEAT: Record<string, string> = lazyI18n(() => ({ weekly: tr("export-csv.2"), monthly: tr("export-csv.3"), yearly: tr("export-csv.4") }));
+const REPEAT: Record<string, string> = lazyI18n(() => ({ daily: tr("export-csv.11"), weekly: tr("export-csv.2"), monthly: tr("export-csv.3"), yearly: tr("export-csv.4") }));
 const KIND: Record<string, string> = lazyI18n(() => ({ complain: tr("talk-preview.1"), say: tr("talk-preview.2"), ask: tr("talk-preview.3"), suggest: tr("talk-preview.4") }));
 const day10 = (iso?: string | null) => (iso ? iso.slice(0, 10) : "");
 
@@ -75,6 +83,15 @@ export function buildCsvFiles(data: ExportData, media: MediaNames): { name: stri
   add(tr("export-csv.24"), [tr("edit-start-date.2"), tr("export-csv.15"), tr("export-csv.25")], [...data.gratitude].sort((a, b) => a.day.localeCompare(b.day)).map((g) => [g.day, who(g.user_id), g.text]));
   add(tr("export-csv.26"), [tr("export-csv.27"), tr("calendar-event-modal.10"), tr("export-csv.28"), tr("export-csv.29"), tr("export-csv.30"), tr("export-csv.31")],
     data.wishes.map((w) => [who(w.owner_id), w.title, w.details, w.link, mediaFile("talk-media", w.media_path), day10(w.created_at)]));
+  add(tr("export.watch.file"), [tr("export.watch.list"), tr("export.watch.format"), tr("export.watch.title"), tr("export.watch.note"), tr("export-csv.29"), tr("export.watch.status"), tr("export.watch.ratings"), tr("export.watch.by"), tr("export-csv.31"), tr("export.watch.done"), tr("export-csv.30")],
+    (data.watchlist ?? []).map((w) => [w.kind === "watch" ? tr("export.watch.listWatch") : tr("export.watch.listRead"), w.format ? tr(`media.format.${w.format}` as MessageKey) : "", w.title, w.note, w.link,
+      tr((w.status === "want" ? "media.status.want" : `media.status.${w.status}.${w.kind}`) as MessageKey),
+      Object.entries(w.ratings).map(([id, n]) => `${who(id)}: ${n}/5`).join("; "), who(w.added_by), day10(w.created_at), day10(w.done_at), mediaFile("talk-media", w.media_path)]));
+  add(tr("export.cards.file"), [tr("export.cards.from"), tr("export.cards.to"), tr("export.cards.text"), tr("export.cards.sign"), tr("export-csv.31"), tr("export.cards.opened")],
+    (data.postcards ?? []).map((c) => [who(c.author_id), c.to_id ? who(c.to_id) : tr("cards.card.self"), c.design.text ?? "", c.design.sign ?? "", day10(c.created_at), day10(c.opened_at)]));
+  const boardTitle = new Map((data.boards ?? []).map((b) => [b.id, b.title]));
+  add(tr("export.boards.file"), [tr("export.boards.board"), tr("export.boards.kind"), tr("export.boards.text"), tr("export.boards.by"), tr("export-csv.31")],
+    (data.boardItems ?? []).map((i) => [boardTitle.get(i.board_id) ?? "", tr(`export.boards.kind.${i.kind}` as MessageKey), i.data.text ?? "", who(i.created_by), day10(i.created_at)]));
   add(tr("export-csv.32"), [tr("calendar-event-modal.10"), tr("calendar-event-modal.23"), tr("calendar-event-modal.19"), tr("calendar-event-modal.20"), tr("export-csv.33"), tr("export-csv.34"), tr("calendar-event-modal.21")],
     data.events.map((e) => [e.title, e.note, e.start_day, e.end_day, e.start_time, e.end_time, REPEAT[e.repeat ?? "none"] ?? ""]));
 

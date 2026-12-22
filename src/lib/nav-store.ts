@@ -19,7 +19,9 @@ const isNav = (x: unknown): x is NavId => typeof x === "string" && (NAV_IDS as s
 function sanitize(raw: unknown): NavConfig {
   const r = (raw ?? {}) as { items?: unknown; plus?: unknown };
   const plus = typeof r.plus === "boolean" ? r.plus : true;
-  const items = Array.isArray(r.items) ? [...new Set(r.items.filter(isNav))].slice(0, maxNavItems(plus)) : [];
+  // Копилка переехала на страницу «Желания»: старый пункт панели заменяем на неё
+  const upgraded = Array.isArray(r.items) ? r.items.map((x) => (x === "savings" ? "wishlist" : x === "cards" ? "album" : x)) : [];
+  const items = upgraded.length ? [...new Set(upgraded.filter(isNav))].slice(0, maxNavItems(plus)) : [];
   return items.length >= MIN_NAV_ITEMS ? { items, plus } : { ...DEFAULT_NAV, plus };
 }
 

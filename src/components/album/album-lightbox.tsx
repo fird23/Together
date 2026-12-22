@@ -8,6 +8,7 @@ import { albumUrls, deleteAlbumPhoto, updateAlbumPhoto } from "@/services/album"
 import type { AlbumPhoto } from "@/types";
 
 import { tr, currentLocale } from "@/lib/i18n/tr";
+import { useConfirm } from "@/hooks/use-confirm";
 const longDate = (day: string) =>
   new Intl.DateTimeFormat(currentLocale(), { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${day}T12:00:00`));
 
@@ -23,6 +24,7 @@ export function AlbumLightbox({
   onChanged: () => void;
   nameOf: (userId: string) => string;
 }) {
+  const { confirm, confirmDialog } = useConfirm();
   const i = Math.min(index, photos.length - 1);
   const photo = photos[i];
   const [full, setFull] = useState<Record<string, string>>({});
@@ -61,7 +63,7 @@ export function AlbumLightbox({
   }
 
   async function remove() {
-    if (!window.confirm(photo.kind === "video" ? tr("album-lightbox.3") : tr("album-lightbox.4"))) return;
+    if (!(await confirm({ title: photo.kind === "video" ? tr("album-lightbox.3") : tr("album-lightbox.4") }))) return;
     setBusy(true); setError("");
     try { await deleteAlbumPhoto(photo); onChanged(); }
     catch (e) { setError(e instanceof Error ? e.message : genericError()); }
@@ -84,6 +86,7 @@ export function AlbumLightbox({
   const field = "w-full rounded-xl bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/50 outline-none ring-1 ring-white/20 focus:ring-white/60";
 
   return (
+    <>
     <MediaViewer
       items={viewerItems}
       index={i}
@@ -119,5 +122,7 @@ export function AlbumLightbox({
         </>
       }
     />
+    {confirmDialog}
+    </>
   );
 }
