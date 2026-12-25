@@ -7,7 +7,7 @@ const KEY = "together-dashboard-layout";
 
 /** Верхние блоки. У тех, кто настраивал главную раньше, они появляются вверху, а не внизу. */
 export const CORE_IDS = ["hero", "calendar", "mood"] as const;
-export const BLOCK_IDS = [...CORE_IDS, "habits", "wishlist", "todos", "talk", "gratitude", "album", "memories", "weekly", "savings"] as const;
+export const BLOCK_IDS = [...CORE_IDS, "habits", "activity", "todos", "wishlist", "talk", "album", "gratitude", "savings", "memories", "weekly"] as const;
 export type BlockId = (typeof BLOCK_IDS)[number];
 export type Layout = { order: BlockId[]; collapsed: BlockId[]; hidden: BlockId[] };
 

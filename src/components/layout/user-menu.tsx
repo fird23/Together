@@ -75,7 +75,7 @@ export function UserMenu() {
         aria-label={t("menu.open")}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="block rounded-full ring-offset-2 ring-offset-milk transition hover:ring-2 hover:ring-accent-300 focus-visible:ring-2 focus-visible:ring-accent-600"
+        className="grid size-10 place-items-center rounded-full transition hover:bg-sand-100 hover:ring-2 hover:ring-accent-300 focus-visible:outline-2 focus-visible:outline-accent-600"
         onClick={(e) => {
           if (!canHover()) { e.preventDefault(); setOpen((v) => !v); } else setOpen(false);
         }}

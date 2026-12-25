@@ -41,6 +41,7 @@ const WishlistPreview = lazy(() => import("@/components/wishlist/wishlist-previe
 const SavingsPreview = lazy(() => import("@/components/savings/savings-preview").then((m) => m.SavingsPreview));
 const TodosPreview = lazy(() => import("@/components/todos/todos-preview").then((m) => m.TodosPreview));
 const TalkPreview = lazy(() => import("@/components/talk/talk-preview").then((m) => m.TalkPreview));
+const ActivityPreview = lazy(() => import("@/components/activity/activity-preview").then((m) => m.ActivityPreview));
 const AlbumPreview = lazy(() => import("@/components/album/album-preview").then((m) => m.AlbumPreview));
 const MemoriesCard = lazy(() => import("@/components/couple/memories-card").then((m) => m.MemoriesCard));
 const GratitudeCard = lazy(() => import("@/components/gratitude/gratitude-card").then((m) => m.GratitudeCard));
@@ -88,6 +89,7 @@ export function DashboardView() {
     talk: { wide: true, eyebrow: tr("dashboard-view.18"), title: tr("dashboard-view.19"), hint: tr("dashboard-view.20"), className: "dashboard-talk-section", feature: "talk", node: <TalkPreview /> },
     gratitude: { wide: true, eyebrow: tr("dashboard-view.21"), title: tr("dashboard-view.22"), hint: tr("dashboard-view.23"), className: "dashboard-gratitude-section", feature: "gratitude", node: <GratitudeCard /> },
     album: { wide: true, eyebrow: tr("dashboard-view.24"), title: tr("dashboard-view.25"), hint: tr("dashboard-view.26"), className: "dashboard-album-section", feature: "album", node: <AlbumPreview /> },
+    activity: { wide: true, eyebrow: tr("dash.activity.eyebrow"), title: tr("dash.activity.title"), hint: tr("dash.activity.hint"), className: "dashboard-activity-section", feature: "activity", node: <ActivityPreview /> },
     memories: { wide: true, eyebrow: tr("dashboard-view.27"), title: tr("dashboard-view.28"), hint: tr("dashboard-view.29"), className: "dashboard-memories-section", feature: "memories", node: <MemoriesCard /> },
     savings: { wide: true, eyebrow: tr("dashboard-view.30"), title: tr("dashboard-view.31"), hint: tr("dashboard-view.32"), className: "dashboard-savings-section", feature: "savings", node: <SavingsPreview /> },
     weekly: { wide: true, eyebrow: tr("dashboard-view.33"), title: tr("dashboard-view.34"), hint: tr("dashboard-view.35"), className: "dashboard-weekly-section", feature: "weekly", node: <WeeklySummary editing={editing} /> },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MOODS, MOOD_WHEEL, moodOf, wheelCategoryOf } from "@/lib/moods";
-import { CENTER, RING, VIEW, baseAngle, baseRange, centroid, pop, sectorPath, subRange, subWidth } from "@/utils/mood-wheel";
+import { CENTER, RING, VIEW, baseAngle, baseRange, centroid, pop, sectorPath, subRange, subWidth, wheelDragStep } from "@/utils/mood-wheel";
 
 describe("круг эмоций: состав", () => {
   it("все эмоции круга существуют и не повторяются", () => {
@@ -47,3 +47,23 @@ describe("круг эмоций: геометрия", () => {
     expect(pop(90, 6).x).toBeCloseTo(6);
   });
 });
+
+describe("жест по кругу эмоций", () => {
+  it("над другой категорией раскрывается она, а подсветка оттенка пропадает", () => {
+    expect(wheelDragStep("joy", { cat: "sad" })).toEqual({ open: "sad", preview: null, over: null, moved: false });
+  });
+  it("над оттенком он подсвечивается и будет выбран при отпускании", () => {
+    expect(wheelDragStep("joy", { mood: "happy", cat: null })).toEqual({ open: "joy", preview: "happy", over: "happy", moved: true });
+  });
+  it("над пустым местом категория остаётся, выбор снимается", () => {
+    expect(wheelDragStep("joy", null)).toEqual({ open: "joy", preview: null, over: null, moved: false });
+    expect(wheelDragStep(null, {})).toEqual({ open: null, preview: null, over: null, moved: false });
+  });
+  it("палец можно вести от категории к категории и затем к оттенку", () => {
+    let open: string | null = "joy";
+    for (const cat of ["calm", "sad", "anger"]) open = wheelDragStep(open, { cat }).open;
+    expect(open).toBe("anger");
+    expect(wheelDragStep(open, { mood: "irritated" }).over).toBe("irritated");
+  });
+});
+

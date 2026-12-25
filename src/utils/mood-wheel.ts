@@ -51,3 +51,18 @@ export function pop(angle: number, distance: number): { x: number; y: number } {
   const a = (angle * Math.PI) / 180;
   return { x: f(distance * Math.sin(a)), y: f(-distance * Math.cos(a)) };
 }
+
+/** Что под пальцем: категория, оттенок или ничего. */
+export type WheelTarget = { cat?: string | null; mood?: string | null } | null;
+export type WheelDrag = { open: string | null; preview: string | null; over: string | null; moved: boolean };
+
+/**
+ * Шаг жеста «коснулся и ведёшь палец по кругу». Над другой категорией раскрывается она (палец можно вести от сектора к сектору),
+ * над оттенком он подсвечивается и выбирается при отпускании, над пустым местом подсветка пропадает, а раскрытая категория остаётся.
+ */
+export function wheelDragStep(open: string | null, target: WheelTarget): WheelDrag {
+  if (target?.mood) return { open, preview: target.mood, over: target.mood, moved: true };
+  if (target?.cat) return { open: target.cat, preview: null, over: null, moved: false };
+  return { open, preview: null, over: null, moved: false };
+}
+

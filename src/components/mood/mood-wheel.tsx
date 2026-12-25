@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { MoodIcon } from "@/components/mood/mood-icons";
 import { MOOD_WHEEL, moodOf, wheelCategoryOf } from "@/lib/moods";
-import { VIEW, baseAngle, baseRange, centroid, pop, sectorPath } from "@/utils/mood-wheel";
+import { VIEW, baseAngle, baseRange, centroid, pop, sectorPath, wheelDragStep } from "@/utils/mood-wheel";
 
 import { tr } from "@/lib/i18n/tr";
 const hue = (value: string) => ({ "--mood-hue": value }) as CSSProperties;
@@ -33,14 +33,16 @@ function subCell(angle: number, k: number, count: number): [number, number] {
 /**
  * Круг эмоций. Внутреннее кольцо: восемь базовых эмоций. Наведите или нажмите на одну, и сектор выступает вперёд,
  * а снаружи раскрываются её оттенки на дуге того же цвета. Остальные сектора притухают.
- * На телефоне быстрее всего жестом: коснитесь сектора, не отпуская проведите к оттенку (можно перейти и к другому сектору) и отпустите.
+ * На телефоне быстрее всего жестом: коснитесь сектора, не отпуская ведите палец: над другим сектором раскрывается он, над оттенком тот подсвечивается; отпустите на оттенке, чтобы выбрать.
  * В центре видно название того, на что указываете. С клавиатуры: Tab, Enter, стрелки, Esc.
  */
 export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ over: string | null; moved: boolean } | null>(null);
+  const drag = useRef<{ over: string | null; moved: boolean; touch: boolean } | null>(null);
+  const openRef = useRef<string | null>(null);
+  const lastTick = useRef<string | null>(null);
   const focusFirst = useRef(false);
   // Касание, открывшее категорию, заканчивается «кликом» уже по новому оттенку под пальцем: его нужно игнорировать
   const ignoreClick = useRef(false);
@@ -52,6 +54,8 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
   const shownMood = moodOf(preview ?? (active ? active.face : selected));
   const shownLabel = preview ? shownMood?.label : active ? active.label : moodOf(selected)?.label;
   const centerHue = preview ? moodOf(preview)?.hue : active?.hue ?? moodOf(selected)?.hue;
+
+  useEffect(() => { openRef.current = open; }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -82,23 +86,36 @@ export function MoodWheel({ selected, onSelect }: { selected: string; onSelect: 
 
   function pointerDown(e: ReactPointerEvent) {
     if (e.pointerType === "mouse") return; // мышью: наведение и щелчок
-    const cat = (e.target as Element).closest<SVGElement>("[data-cat]")?.dataset.cat;
-    if (!cat) return;
-    drag.current = { over: null, moved: false };
+    const el = (e.target as Element).closest<SVGElement>("[data-cat],[data-mood]");
+    if (!el) return;
+    const touch = e.pointerType === "touch";
     ignoreClick.current = true;
-    setOpen(cat);
-    setPreview(null);
-    if (e.pointerType === "touch" && "vibrate" in navigator) navigator.vibrate(8);
+    // Нажатие сразу на оттенок тоже начинает жест: можно скользить между оттенками и отпустить на нужном
+    if (el.dataset.mood) {
+      drag.current = { over: el.dataset.mood, moved: true, touch };
+      lastTick.current = el.dataset.mood;
+      setPreview(el.dataset.mood);
+    } else {
+      drag.current = { over: null, moved: false, touch };
+      lastTick.current = null;
+      openRef.current = el.dataset.cat ?? null;
+      setOpen(el.dataset.cat ?? null);
+      setPreview(null);
+    }
+    if (touch && "vibrate" in navigator) navigator.vibrate(8);
   }
   function pointerMove(e: ReactPointerEvent) {
     const d = drag.current;
     if (!d) return;
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<SVGElement>("[data-cat],[data-mood]");
-    const mood = el?.dataset.mood ?? null;
-    // На телефоне категория выбирается касанием, а палец можно вести только к оттенку: так сектор не «убегает» из-под пальца
-    if (mood) d.moved = true;
-    d.over = mood;
-    setPreview(mood);
+    const step = wheelDragStep(openRef.current, { cat: el?.dataset.cat, mood: el?.dataset.mood });
+    d.over = step.over;
+    if (step.moved) d.moved = true;
+    setPreview(step.preview);
+    if (step.open !== openRef.current) { openRef.current = step.open; setOpen(step.open); }
+    // Лёгкий «щелчок» при переходе на новый сектор или оттенок
+    const tick = step.over ?? step.open;
+    if (tick && tick !== lastTick.current) { lastTick.current = tick; if (d.touch && "vibrate" in navigator) navigator.vibrate(4); }
   }
   function pointerUp() {
     const d = drag.current;

@@ -7,7 +7,7 @@ import { NAV_IDS, type NavId } from "@/lib/nav-items";
 const KEY = "together-bottom-nav";
 
 export type NavConfig = { items: NavId[]; plus: boolean };
-export const DEFAULT_NAV: NavConfig = { items: ["dashboard", "calendar", "todos", "talk"], plus: true };
+export const DEFAULT_NAV: NavConfig = { items: ["dashboard", "calendar", "todos", "activity"], plus: true };
 export const maxNavItems = (plus: boolean) => (plus ? 4 : 5);
 export const MIN_NAV_ITEMS = 2;
 

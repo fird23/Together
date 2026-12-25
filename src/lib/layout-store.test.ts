@@ -14,7 +14,7 @@ describe("настройка блоков главной", () => {
     const layout = sanitize(old);
     expect(layout.order.slice(0, 3)).toEqual(["hero", "calendar", "mood"]);
     expect(layout.order.slice(3, 6)).toEqual(["wishlist", "habits", "todos"]);
-    expect(layout.order[layout.order.length - 1]).toBe("savings"); // новые обычные блоки внизу
+    expect(layout.order[layout.order.length - 1]).toBe("weekly"); // новые обычные блоки внизу
     expect(layout.collapsed).toEqual(["todos"]);
   });
   it("сохранённый порядок верхних блоков уважается", () => {
@@ -28,5 +28,13 @@ describe("настройка блоков главной", () => {
     expect(layout.order).toHaveLength(BLOCK_IDS.length);
     expect(layout.collapsed).toEqual(["habits"]);
     expect(layout.hidden).toEqual([]);
+  });
+  it("порядок блоков по умолчанию: дела выше вишлиста, активность после привычек, альбом после разговоров, копилка после благодарности", () => {
+    const order = sanitize(null).order as string[];
+    const at = (id: string) => order.indexOf(id);
+    expect(at("todos")).toBeLessThan(at("wishlist"));
+    expect(at("activity")).toBe(at("habits") + 1);
+    expect(at("album")).toBe(at("talk") + 1);
+    expect(at("savings")).toBe(at("gratitude") + 1);
   });
 });

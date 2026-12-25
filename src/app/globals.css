@@ -2552,3 +2552,66 @@ html[data-text-size="xlarge"] { font-size:125%; }
 .lock-forgot { margin-top:18px; min-height:44px; padding:0 14px; border-radius:12px; color:var(--c-ink-soft); font-size:14px; font-weight:600; text-decoration:underline; }
 @keyframes lock-shake { 0%,100% { transform:translateX(0); } 20%,60% { transform:translateX(-9px); } 40%,80% { transform:translateX(9px); } }
 @media (prefers-reduced-motion:reduce) { .lock-dots.shake { animation:none; } }
+
+/* ---------- Окно за сердечком: быстрые действия и разделы ---------- */
+.qa-group + .qa-group { margin-top:18px; }
+.qa-group h3 { margin:0 0 10px; color:var(--c-ink-soft); font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+.qa-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+.qa-tile { display:flex; min-height:84px; flex-direction:column; align-items:center; justify-content:flex-start; gap:7px; padding:10px 4px 8px; border-radius:16px; color:var(--c-ink); text-align:center; transition:background-color .15s ease,transform .1s ease; }
+.qa-tile > span { display:grid; width:44px; height:44px; flex:0 0 44px; place-items:center; border-radius:14px; }
+.qa-tile b { display:-webkit-box; overflow:hidden; font-size:12.5px; font-weight:650; line-height:1.2; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.qa-tile:active { transform:scale(.97); }
+.qa-tile:focus-visible { outline:2px solid var(--c-accent-600); outline-offset:2px; }
+.qa-tile-add { background:var(--c-accent-50); }
+.qa-tile-add > span { background:var(--c-accent-600); color:var(--c-on-accent); }
+.qa-tile-add:hover { background:var(--c-accent-100); }
+.qa-tile-page { background:var(--c-milk); box-shadow:inset 0 0 0 1px var(--c-sand-200); }
+.qa-tile-page > span { background:var(--c-paper); color:var(--c-ink-soft); box-shadow:inset 0 0 0 1px var(--c-sand-200); }
+.qa-tile-page:hover { background:var(--c-sand-100); }
+.qa-tile-page.is-current { box-shadow:inset 0 0 0 2px var(--c-accent-600); }
+.qa-tile-page.is-current > span { background:var(--c-accent-50); color:var(--c-accent-700); }
+
+/* ---------- Статусы списков «посмотреть/почитать»: подпись над счётчиком, длинные слова не вылезают ---------- */
+.media-status-tabs button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-width:0; padding:4px 2px; line-height:1.15; font-size:13px; }
+.media-status-tabs button > span { font-size:12px; font-weight:700; opacity:.75; }
+.media-actions { min-width:0; }
+.media-step, .media-back { max-width:100%; white-space:normal; text-align:center; line-height:1.15; padding-top:6px; padding-bottom:6px; }
+.media-body { overflow:hidden; }
+
+/* ---------- Холст: тема, выделение, горячие клавиши ---------- */
+.board-root { --board-ink:#2b2733; }
+[data-mode="dark"] .board-root { --board-ink:#f3eef9; }
+.board-svg[data-tool="hand"], .board-svg[data-space="true"] { cursor:grab; }
+.board-svg[data-tool="marquee"] { cursor:crosshair; }
+.board-count { margin:0; color:var(--c-ink-soft); font-size:12px; font-weight:650; }
+.board-tool-text span { font-size:15px; font-weight:800; letter-spacing:-.02em; }
+.board-theme { display:inline-flex; }
+.board-icon-btn:disabled { opacity:.35; }
+@media (max-width:520px) { .board-help-btn { display:none; } }
+.board-help { display:grid; gap:8px; margin:0; }
+.board-help > div { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.board-help dt { display:flex; flex:0 0 auto; flex-wrap:wrap; gap:4px; }
+.board-help dd { margin:0; color:var(--c-ink-soft); font-size:14px; text-align:right; }
+.board-help kbd { padding:2px 8px; border-radius:7px; background:var(--c-sand-100); box-shadow:inset 0 -1px 0 var(--c-sand-300); font:600 12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--c-ink); }
+
+/* ---------- Холст: меню фигур и инструментов, контекстные кнопки ---------- */
+.board-tool-menu { position:relative; }
+.board-tool-menu > i { position:absolute; right:5px; bottom:5px; width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid currentColor; opacity:.55; }
+.board-pop { position:fixed; z-index:90; padding:8px; border-radius:16px; background:var(--c-paper); box-shadow:0 12px 36px rgb(var(--c-shadow)/.28), 0 0 0 1px var(--c-sand-200); }
+.board-shapes-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+.board-shapes-grid button { display:grid; height:44px; place-items:center; border-radius:12px; color:var(--c-ink); }
+.board-shapes-grid button:hover { background:var(--c-sand-100); }
+.board-shapes-grid button.active, .board-tools-list button.active { background:var(--c-accent-600); color:var(--c-on-accent); }
+.board-tools-list { display:grid; gap:2px; margin:0; padding:0; list-style:none; }
+.board-tools-list button { display:grid; grid-template-columns:36px 1fr; grid-template-rows:auto auto; column-gap:10px; align-items:center; width:100%; padding:8px 10px; border-radius:12px; text-align:left; color:var(--c-ink); }
+.board-tools-list button:hover:not(.active) { background:var(--c-sand-100); }
+.board-tools-list button > span { grid-row:1 / 3; display:grid; width:36px; height:36px; place-items:center; border-radius:10px; background:var(--c-accent-50); color:var(--c-accent-700); }
+.board-tools-list button.active > span { background:rgb(255 255 255/.2); color:inherit; }
+.board-tools-list b { font-size:14px; font-weight:650; }
+.board-tools-list small { font-size:12px; line-height:1.3; opacity:.75; }
+.board-context { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+.board-context button { min-height:36px; padding:0 12px; border-radius:10px; background:var(--c-accent-50); color:var(--c-accent-700); font-size:13px; font-weight:650; }
+.board-context button:hover:not(:disabled) { background:var(--c-accent-100); }
+.board-context button:disabled { opacity:.4; }
+.board-edit { user-select:text; -webkit-user-select:text; }
+@media (min-width:760px) { .board-context { flex-direction:column; align-items:stretch; max-width:84px; } .board-context button { padding:0 6px; font-size:12px; } }
